@@ -7,6 +7,7 @@ import {Sound} from './audio.js';
 import {Input} from './input.js';
 import {Hud,fmt} from './hud.js';
 import {Race} from './race.js';
+import {KEYS,owner,Pad,Half} from './duo.js';
 import {Net,newCode,online,top,post} from './net.js';
 const $=s=>document.querySelector(s),base=new URL('../',import.meta.url).href,V=(...a)=>new T.Vector3(...a);
 const mem={get(k,d){try{const v=localStorage.getItem('isiganwa.'+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem('isiganwa.'+k,JSON.stringify(v))}catch{}}};
@@ -26,7 +27,7 @@ const TIMES={ // light for each time of day
   night:{sky:null,el:38,sun:0x9db8ff,si:.6,hemi:1.5,fog:0x0b111c,fd:.00030,exp:1.15,top:0x0a1122,lamps:1}};
 const Q={low:{px:1,shadow:0,post:0,view:420,grid:12,trees:.45,aniso:2},medium:{px:1.25,shadow:1024,post:0,view:700,grid:16,trees:.75,aniso:4},high:{px:1.75,shadow:2048,post:1,view:1000,grid:24,trees:1,aniso:8}};
 const phone=matchMedia('(pointer:coarse)').matches;
-const opt=Object.assign({trip:'zaria',swap:0,time:'day',rain:0,gears:'auto',quality:phone?'low':'high',steer:'wheel',mode:'power',shoot:1,hit:'umuriro',aid:'vuba',name:''},mem.get('options',{}));if(!['clock','power','friends'].includes(opt.mode))opt.mode='power';
+const opt=Object.assign({trip:'zaria',swap:0,time:'day',rain:0,gears:'auto',quality:phone?'low':'high',steer:'wheel',mode:'power',shoot:1,hit:'umuriro',aid:'vuba',hit2:'inkuba',aid2:'ingabo',name:''},mem.get('options',{}));if(!(phone?['clock','power','friends']:['clock','power','friends','duo']).includes(opt.mode))opt.mode='power';
 if(!TRIPS.some(t=>t.id===opt.trip))opt.trip='zaria';if(!TIMES[opt.time])opt.time='day';if(!Q[opt.quality])opt.quality='medium';
 
 let R,scene,cam,sun,hemi,dome,composer,fx,bloom,pm,tex={},route,world,car,model,rain,ghostT=0,state='load',view=mem.get('view',0),fov=62,shake=0,camP=V(),camL=V(),t0=0,time=0,count=0,lapS=0,done=false,wrong=0,mute=mem.get('mute',false),lights=null,orbit=0,envT=null,race=null,clock=0,cps=[],roster=null,room=null,guest=false,goMsg=null,sent=0;
@@ -77,13 +78,42 @@ async function loadTrip(){
   await new Promise(r=>setTimeout(r,30));endRace();if(world){world.dispose();world=null}route=new Route(d,a,b);world=new World(scene,route,tex,Q[opt.quality],{names:names(),look:t.look||'country'});car=new Car(route);car.auto=opt.gears==='auto';setTime();hud.route(route,names());
   const i=route.startI;let left=1,total=0,h=0;while(left>0){left=world.update(route.x[i],route.z[i],i,6);total=Math.max(total,left);hud.build(1-left/Math.max(1,total));if(++h%2===0)await new Promise(r=>setTimeout(r,0));if(job!==loadTrip.n)return}
   toMenu();if(room)net.send({t:'ready',v:1})}
-function endRace(){if(race){race.dispose();race=null}}
+function endRace(){if(race){race.dispose();race=null}if(duo){duo[1].model.group.visible=false;duo=null;document.body.classList.remove('duo');if(world)world.eyes.length=1;model.group.visible=true;size()}}
 function park(){car.reset(route.startI-(route.loop?3:2),route.hw*.45);for(let i=0;i<240;i++)car.step(1/300,{gas:0,brake:0,steer:0,hand:0,hold:1});car.v.set(0,0,0)}
 function toMenu(){if(room&&state!=='load'&&state!=='menu'){if(guest){hud.toast('Leaving the room');leaveRoom()}else net.send({t:'lobby'})}endRace();model.group.visible=true;hud.race(null);showTop();state='menu';document.body.dataset.state='menu';park();orbit=0;hud.menu(mem.get(bestKey(),null));snap()}
 function drive(){snd.start();if(inp.touch.on&&opt.steer==='tilt'&&inp.tilt==null)inp.askTilt().then(ok=>{inp.useTilt=ok;if(!ok)hud.toast('Tilt is not available here, so use the wheel')});inp.useTilt=opt.steer==='tilt'&&inp.tilt!=null;
-  const friends=room&&goMsg;if(opt.mode==='friends'&&!friends)return;endRace();if(opt.mode==='clock')park();else{const p=friends?goMsg.players:null;race=new Race({scene,route,car,kit:[opt.hit,opt.aid],power:friends?!!goMsg.o.power:true,seed:friends?goMsg.seed:1+Math.random()*9999|0,friends:p&&p.filter(q=>q.id!==room.you),myId:p?room.you:'me',myName:p?p.find(q=>q.id===room.you).name:'You',send:p?m=>net.send(m):null,on:raceNews});settle()}goMsg=null;cps=[];clock=0;
+  const friends=room&&goMsg;if(opt.mode==='friends'&&!friends)return;endRace();if(opt.mode==='duo'){startDuo();return}if(opt.mode==='clock')park();else{const p=friends?goMsg.players:null;race=new Race({scene,route,car,kit:[opt.hit,opt.aid],power:friends?!!goMsg.o.power:true,seed:friends?goMsg.seed:1+Math.random()*9999|0,friends:p&&p.filter(q=>q.id!==room.you),myId:p?room.you:'me',myName:p?p.find(q=>q.id===room.you).name:'You',send:p?m=>net.send(m):null,on:raceNews});settle()}goMsg=null;cps=[];clock=0;
   hud.race(race,phone);state='count';document.body.dataset.state='drive';count=3.6;time=0;done=false;lapS=0;wrong=0;hud.start();hud.msg('');snap(1)}
-function settle(){for(let i=0;i<240;i++)car.step(1/300,{gas:0,brake:0,steer:0,hand:0,hold:1});car.v.set(0,0,0)}
+function settle(c=car){for(let i=0;i<240;i++)c.step(1/300,{gas:0,brake:0,steer:0,hand:0,hold:1});c.v.set(0,0,0)}
+// ---- two players on one computer
+let duo=null,model2=null,halves=null;
+const eye=()=>({camP:V(),camL:V(),fov:62,first:true,shake:0,o:{},h:0});
+function startDuo(){
+  if(!model2){model2=buildCar({color:0xd3222b,plate:'ISIGANWA'});scene.add(model2.group);halves=[0,1].map(i=>new Half($('#duo'),i,hud.ic))}
+  if(world)while(world.update(route.x[route.startI],route.z[route.startI],route.startI,6,1)>0);
+  const two=new Car(route);two.wet=car.wet;car.auto=two.auto=true;
+  race=new Race({scene,route,car,kit:[opt.hit,opt.aid],myName:'Player 1',duo:{car:two,name:'Player 2',color:'#d3222b',kit:[opt.hit2,opt.aid2]},power:true,seed:1+Math.random()*9999|0,on:duoNews});settle(car);settle(two);
+  duo=race.own.map((c,i)=>({c,car:c.car,model:i?model2:model,pad:new Pad(KEYS[i]),half:halves[i],...eye()}));document.body.classList.add('duo');
+  hud.race(race,phone);state='count';document.body.dataset.state='drive';count=3.6;time=0;done=false;hud.start();hud.msg('');size()}
+function duoNews(w,a,b,c){const p=c&&duo&&duo.find(p=>p.c===c);
+  if(w==='got'){snd.beep(1180,.09,.14);snd.beep(1760,.14,.1)}if(w==='sound')snd.power(a,.8);if(w==='warn'&&p){p.half.say(a);snd.beep(620,.2,.16)}if(w==='block'&&p)p.half.say('Blocked');if(w==='empty'&&p){p.half.empty(a);snd.beep(180,.09,.1)}if(w==='fine'&&p)p.half.say('No damage');
+  if(w==='hurt'&&p){p.shake=Math.min(.6,p.shake+a*.012);snd.thump(clamp(a/45,.25,1))}if(w==='back'&&p)p.first=true;if(w==='home'&&p){p.half.say(race.own.every(o=>o===c||o.end==null)?'You won!':'You made it!');snd.beep(880,.5)}
+  if(w==='wreck'){snd.boom(.9);const q=duo&&duo.find(p=>p.c===a);if(q){q.shake=.7;q.half.say('Wrecked')}if(b&&b!==a){const h=duo.find(p=>p.c===b);h&&h.half.say('You got them!')}}}
+// after the finish: brake to a stop, without going into reverse
+const halt=(c,steer)=>({gas:0,brake:c.speed>1.5?.55:0,steer,analog:1,hand:c.speed>1.5?0:1,hold:1});
+function countdown(dt){const c0=Math.ceil(count);count-=dt;const c=Math.ceil(count);if(c!==c0){if(c>0&&c<=3){hud.msg(String(c));snd.beep(440,.16)}else if(c<=0){hud.msg('Go!');snd.beep(880,.45);state='drive';setTimeout(()=>hud.msg(''),900)}}}
+function logicDuo(dt){
+  if(state==='count')countdown(dt);const s=state;if(s==='drive')time+=dt;
+  for(const p of duo){let I=p.pad.read(inp.k,dt);if(s==='count')I={...I,gas:0,brake:0,hand:0,hold:1};if(s==='done'||p.c.end!=null)I=halt(p.car,I.steer);const c=p.car;
+    if(p.c.alive)c.update(dt,I);else{c.rpm=900;c.thr=0}if(s==='count')c.rpm=lerp(c.rpm,inp.k[p.pad.k.gas]?4300:900,.12)}
+  race.update(dt,s!=='count',time);const o=race.order();
+  for(const p of duo){const c=p.car;if(c.hit>.15&&!p.h){snd.thump(clamp(c.hit,.2,1));p.shake=Math.min(.5,c.hit*.6);p.h=1}if(c.hit<.1)p.h=0;p.shake*=Math.exp(-dt*6);p.half.tick(p.c,o.indexOf(p.c)+1,(race.goal()-p.c.s)*route.step);const away=s==='drive'&&p.c.end==null&&(c.v.x*c.o.tx+c.v.z*c.o.tz)<-3;p.w=away?(p.w||0)+dt:0;if(p.w>1.2){p.w=-1;p.half.say('Wrong way')}}
+  const first=o[0].end;if(s==='drive'&&first!=null&&(o[1].end!=null&&time>o[1].end+2||time>first+30)){state='done';document.body.dataset.state='done';hud.duel(race,names())}}
+// put one player's car and camera in charge while their half is worked out and drawn
+function as(p,f){const k=[car,model,camP,camL,fov,first,shake,camera.o,cam.aspect,cam.fov];car=p.car;model=p.model;camP=p.camP;camL=p.camL;fov=p.fov;first=p.first;shake=p.shake;camera.o=p.o;f();p.fov=fov;p.first=first;p.shake=shake;[car,model,camP,camL,fov,first,shake]=k;camera.o=k[7];cam.aspect=k[8];cam.fov=k[9]}
+function drawDuo(dt){const w=innerWidth/2,h=innerHeight;R.setScissorTest(true);duo.forEach((p,i)=>as(p,()=>{
+    cam.aspect=w/h;cam.fov=fov;cam.updateProjectionMatrix();camera(dt);for(const q of duo){const m=q.c;q.model.group.visible=m.alive&&!(m.safe>0&&(race.t*9|0)%2);if(q!==p){q.model.glass.opacity=.62;q.model.glass.side=T.DoubleSide}q.model.update(q.car,{brake:q.car.gear===0?0:q.car.brk,lights,night:opt.time==='night'})}
+    if(view===2)model.drawDials(Math.abs(car.speed)*3.6,car.rpm,car.gear===0?'R':car.gear===1?'N':String(car.gear-1));race.P.update(i?0:dt,p.c.s,race.all,h*R.getPixelRatio()/2/Math.tan(cam.fov*Math.PI/360));around(i?0:dt);R.setViewport(i*w,0,w,h);R.setScissor(i*w,0,w,h);R.render(scene,cam)}));R.setScissorTest(false);R.setViewport(0,0,innerWidth,h);cam.updateProjectionMatrix()}
 // what happens in the race: words, sounds and shakes
 function raceNews(w,a,b){const n=c=>c?c.me?'You':c.name:'';
   if(w==='got'){snd.beep(1180,.09,.16);snd.beep(1760,.14,.12)}if(w==='sound'){const d=b?b.p.distanceTo(car.p):0;if(d<90)snd.power(a,1-d/110)}if(w==='warn'){hud.warn(a);snd.beep(620,.2,.2)}if(w==='block')hud.warn('Blocked');
@@ -93,11 +123,11 @@ function raceNews(w,a,b){const n=c=>c?c.me?'You':c.name:'';
 function finish(){if(race){race.me.end=time;state='done';done=true;document.body.dataset.state='done';snd.beep(880,.5);if(room)net.send({t:'end',time});hud.result(race,names(),room?guest?'guest':'host':null);return}
   if(online)post({road:roadKey(),time,cp:cps.slice(0,9),dev,name:opt.name,phone}).then(r=>{if(r)hud.place(r.place);showTop()});
   done=true;state='done';document.body.dataset.state='done';const k=bestKey(),b=mem.get(k,null),nb=b==null||time<b;if(nb)mem.set(k,time);snd.beep(880,.5);hud.finish(time,nb?null:b,names(),route.length/time*3.6)}
-function act(a){
+function act(a,e){
   if(a==='mute'){mute=!mute;mem.set('mute',mute);hud.toast(mute?'Sound off':'Sound on')}
-  if((a==='attack'||a==='help')&&race&&state==='drive')race.use(race.me,a==='attack'?0:1);
+  if((a==='attack'||a==='help')&&race&&state==='drive')race.use(duo?race.own[owner(e.code)]:race.me,a==='attack'?0:1);if(a==='reset2'){if(duo&&state==='drive'){const p=duo[1];if(p.c.alive)p.car.reset(p.car.i,-route.hw*.4)}return}
   if(a==='full')full();if(a==='enter'){if(document.activeElement&&document.activeElement.matches('button,a'))return;if(state==='menu')go()}
-  if(state==='drive'||state==='count'){if(a==='view'){view=(view+1)%3;mem.set('view',view);snap(1);hud.toast(['Behind the car','Bonnet','Inside'][view])}if(a==='lights')lights=!lights;if(a==='pause')pause(true);if(a==='reset'&&state==='drive'&&(!race||race.me.alive))car.reset(car.i,route.hw*.4);if(a==='up'||a==='down'){if(car.auto){car.auto=false;hud.toast('Manual gears')}car.shift(a==='up'?1:-1)}}
+  if(state==='drive'||state==='count'){if(a==='view'){view=(view+1)%3;mem.set('view',view);snap(1);hud.toast(['Behind the car','Bonnet','Inside'][view])}if(a==='lights')lights=!lights;if(a==='pause')pause(true);if(a==='reset'&&state==='drive'&&(!race||race.me.alive))car.reset(car.i,route.hw*.4);if((a==='up'||a==='down')&&!duo){if(car.auto){car.auto=false;hud.toast('Manual gears')}car.shift(a==='up'?1:-1)}}
   else if(a==='pause'&&state==='pause')pause(false)}
 function pause(p){if(p){if(room)hud.toast('Your friends are still driving');pause.was=state;state='pause';document.body.dataset.state='pause';hud.pause()}else{state=pause.was||'drive';document.body.dataset.state='drive'}}
 function full(){const d=document,e=d.documentElement;try{const p=d.fullscreenElement||d.webkitFullscreenElement?(d.exitFullscreen||d.webkitExitFullscreen).call(d):(e.requestFullscreen||e.webkitRequestFullscreen).call(e);if(p&&p.catch)p.catch(()=>hud.toast('Full view is not available here'));if(phone&&screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{})}catch{hud.toast('Full view is not available here')}}
@@ -113,8 +143,8 @@ function camera(dt){
 function setFov(v){fov+=(v-fov)*.12;if(cam.aspect<1)v*=1.2;if(Math.abs(cam.fov-fov)>.05){cam.fov=fov;cam.updateProjectionMatrix()}}
 function logic(dt){
   inp.update(dt);const s=state;let I=inp;if(s==='menu'||s==='load')I={gas:0,brake:0,steer:Math.sin(orbit*2)*.0,hand:0,hold:1};
-  if(s==='count'){const c0=Math.ceil(count);count-=dt;const c=Math.ceil(count);if(c!==c0){if(c>0&&c<=3){hud.msg(String(c));snd.beep(440,.16)}else if(c<=0){hud.msg('Go!');snd.beep(880,.45);state='drive';setTimeout(()=>hud.msg(''),900)}}I={gas:0,brake:0,steer:inp.steer,analog:inp.analog,hand:0,hold:1};}
-  if(s==='done')I={gas:0,brake:.55,steer:inp.steer,analog:inp.analog,hand:0,hold:1};
+  if(s==='count'){countdown(dt);I={gas:0,brake:0,steer:inp.steer,analog:inp.analog,hand:0,hold:1};}
+  if(s==='done')I=halt(car,inp.steer);
   if(race&&!race.me.alive){car.rpm=900;car.thr=0}else car.update(dt,I);if(race&&s!=='menu'){if(state==='drive'||state==='done')clock+=dt;race.update(dt,state==='drive'||state==='done'||state==='pause',state==='done'?clock:time);if(room&&(sent+=dt)>.1&&state!=='count'){sent=0;net.send({t:'s',d:race.packet()})}hud.raceTick(race,state==='done')}if(s==='count'){car.rpm=lerp(car.rpm,inp.gas?4200+Math.random()*250:900,.12)}
   if(car.hit>.15&&!logic.h){snd.thump(clamp(car.hit,.2,1));shake=Math.min(.5,car.hit*.6);logic.h=1}if(car.hit<.1)logic.h=0;shake*=Math.exp(-dt*6);if(car.shifted){car.shifted=0}
   if(state==='drive'){time+=dt;clock=time;const dl=car.i-lapS;let p=car.i-route.startI;if(route.loop){if(p<-route.n/2)p+=route.n;prog(p)}else if(cps.length<9&&car.i>=route.startI+(route.endI-route.startI)*(cps.length+1)/10)cps.push(time);if(!route.loop)if(car.i>=route.endI)finish();
@@ -122,16 +152,19 @@ function logic(dt){
   hud.update(car,route,time,route.loop?logic.lap||0:clamp((car.i-route.startI)/(route.endI-route.startI),0,1),state,car.auto)}
 function prog(p){ // a lap only counts if the whole loop was driven
   const f=clamp(p/route.n,0,1),l=logic.lap||0;if(Math.abs(f-l)<.2)logic.lap=f;if(time<1)logic.lap=0;if(cps.length<9&&logic.lap>=(cps.length+1)/10)cps.push(time);const back=car.i-route.startI;if(logic.lap>.97&&back>=0&&back<20&&f<.03){logic.lap=0;finish()}}
+// sun, sky and rain follow the car that is being drawn
+function around(dt){const f=Cc.set(0,0,-1).applyQuaternion(car.q);
+  const s=48,g=2*s/(sun.shadow.mapSize.x||1024),dir=sun.userData.dir;B.copy(car.p);if(state!=='menu')B.addScaledVector(f,24);B.x=Math.round(B.x/g/4)*g*4;B.z=Math.round(B.z/g/4)*g*4;sun.target.position.copy(B);sun.position.copy(B).addScaledVector(dir,220);sun.target.updateMatrixWorld();
+  dome.scale.setScalar(100);dome.position.copy(cam.position);if(rain.visible){const u=rain.material.uniforms;u.t.value=(u.t.value+dt)%1000;u.o.value.copy(cam.position);u.vel.value.copy(car.v)}}
 function draw(dt){
   camera(dt);const f=A.set(0,0,-1).applyQuaternion(car.q);if(race){const m=race.me;model.group.visible=m.alive&&!(m.safe>0&&(race.t*9|0)%2);race.P.update(dt,m.s,race.all,innerHeight*R.getPixelRatio()/2/Math.tan(cam.fov*Math.PI/360))}else model.group.visible=true;model.update(car,{brake:car.gear===0?0:car.brk,lights:state==='menu'?true:lights,night:opt.time==='night'});if(view===2)model.drawDials(Math.abs(car.speed)*3.6,car.rpm,car.gear===0?'R':car.gear===1?'N':String(car.gear-1));
-  const s=48,g=2*s/(sun.shadow.mapSize.x||1024),dir=sun.userData.dir;B.copy(car.p);if(state!=='menu')B.addScaledVector(f,24);B.x=Math.round(B.x/g/4)*g*4;B.z=Math.round(B.z/g/4)*g*4;sun.target.position.copy(B);sun.position.copy(B).addScaledVector(dir,220);sun.target.updateMatrixWorld();
-  dome.scale.setScalar(100);dome.position.copy(cam.position);if(rain.visible){const u=rain.material.uniforms;u.t.value=(u.t.value+dt)%1000;u.o.value.copy(cam.position);u.vel.value.copy(car.v)}
+  around(dt);
   if(Q[opt.quality].post){fx.uniforms.k.value=state==='menu'?0:clamp((car.v.length()-14)/60,0,1)*(view?.10:.16);composer.render(dt)}else R.render(scene,cam)}
 let last=0,fps=60,slow=0;
 function frame(n){requestAnimationFrame(frame);R.info.reset();const dt=Math.min(.05,(n-last)/1000||.016),raw=(n-last)/1000;last=n;if(!car||!world||state==='load'||window.__hold)return;
-  if(state!=='pause'||room){logic(dt);world.update(car.p.x,car.p.z,car.i,1);draw(dt)}snd.update(car,view===2,opt.rain,!mute&&(state==='drive'||state==='count'||state==='done'));
+  if(duo){if(state!=='pause'){logicDuo(dt);duo.forEach((p,i)=>world.update(p.car.p.x,p.car.p.z,p.car.i,1,i));drawDuo(dt)}}else if(state!=='pause'||room){logic(dt);world.update(car.p.x,car.p.z,car.i,1);draw(dt)}snd.update(car,view===2,opt.rain,!mute&&(state==='drive'||state==='count'||state==='done'));
   // if the device can't keep up, step the graphics down once
-  if(raw<.5&&state==='drive'){fps+=(1/Math.max(raw,.004)-fps)*.03;if(fps<29&&time>4){slow+=dt;if(slow>3){slow=0;fps=45;const k=opt.quality==='high'?'medium':opt.quality==='medium'?'low':null;if(k){opt.quality=k;world.q=Q[k];world.lk=null;setQuality();hud.toast(`Graphics set to ${k} for a smoother drive`)}}}else slow=0}}
+  if(raw<.5&&state==='drive'){fps+=(1/Math.max(raw,.004)-fps)*.03;if(fps<29&&time>4){slow+=dt;if(slow>3){slow=0;fps=45;const k=opt.quality==='high'?'medium':opt.quality==='medium'?'low':null;if(k){opt.quality=k;world.q=Q[k];world.again();setQuality();hud.toast(`Graphics set to ${k} for a smoother drive`)}}}else slow=0}}
 // ---- friends
 const roadKey=()=>`${opt.trip}.${opt.swap&&!trip().loop?1:0}`;
 async function showTop(){const k=roadKey();hud.top(null);if(!online||opt.mode!=='clock')return;const t=await top(k);if(k===roadKey()&&opt.mode==='clock')hud.top(t)}
@@ -148,11 +181,11 @@ function heard(m){
   else if(race){if(m.t==='s')race.hear(m.id,m.d);else if(m.t==='left'){const c=race.all.find(o=>o.id===m.id);if(c)hud.toast(`${c.name} left`);race.gone(m.id)}else race.heard(m)}}
 async function start(){
   try{initGL()}catch(e){console.error(e);hud.fail('This browser can’t show 3D graphics. Try Chrome, Edge or Safari on another device.');return}
-  hud.bind({opt,TRIPS,names,save:()=>mem.set('options',opt),best:()=>mem.get(bestKey(),null),bestOf:id=>mem.get(`best.${id}.0`,null),drive:go,trip:()=>{shareSet();loadTrip()},time:()=>{shareSet();setTime();lights=TIMES[opt.time].lamps>0||!!opt.rain},mode:()=>{if(opt.mode!=='friends'&&room)leaveRoom();hud.sync();showTop()},make:()=>enter(newCode(),1),enter:c=>enter(c,0),leave:leaveRoom,share:shareSet,isGuest:()=>guest,use:()=>act('attack'),help:()=>act('help'),online,quality:()=>{world.q=Q[opt.quality];world.lk=null;setQuality()},gears:()=>{car.auto=opt.gears==='auto'},resume:()=>pause(false),menu:toMenu,again:()=>{if(room){if(!guest)net.send({t:'lobby'})}else drive()},full,view:()=>act('view'),reset:()=>act('reset'),pause:()=>act('pause')});
+  hud.bind({opt,TRIPS,names,save:()=>mem.set('options',opt),best:()=>mem.get(bestKey(),null),bestOf:id=>mem.get(`best.${id}.0`,null),drive:go,trip:()=>{shareSet();loadTrip()},time:()=>{shareSet();setTime();lights=TIMES[opt.time].lamps>0||!!opt.rain},mode:()=>{if(opt.mode!=='friends'&&room)leaveRoom();hud.sync();showTop()},make:()=>enter(newCode(),1),enter:c=>enter(c,0),leave:leaveRoom,share:shareSet,isGuest:()=>guest,use:()=>act('attack'),help:()=>act('help'),online,quality:()=>{world.q=Q[opt.quality];world.again();setQuality()},gears:()=>{car.auto=opt.gears==='auto'},resume:()=>pause(false),menu:toMenu,again:()=>{if(room){if(!guest)net.send({t:'lobby'})}else drive()},full,view:()=>act('view'),reset:()=>act('reset'),pause:()=>act('pause')});
   if(phone||matchMedia('(any-pointer:coarse)').matches&&innerWidth<1100){inp.touch.on=true;document.body.classList.add('touch')}inp.bindTouch(document);
   await loadTex();setQuality();requestAnimationFrame(frame);await loadTrip();window.ok=1;const h=location.hash.match(/^#r-([A-Z2-9]{5})$/i);if(h&&online){opt.mode='friends';hud.sync();hud.code(h[1].toUpperCase())}}
 // used by the automatic checks
-window.game={run(secs){ // drives by itself, without drawing, to check timing and finishing
+window.game={get duo(){return duo},duoStep(secs){for(let t=0;t<secs;t+=1/60){logicDuo(1/60);if(t%.1<.017)duo.forEach((p,i)=>world.update(p.car.p.x,p.car.p.z,p.car.i,3,i))}},duoDraw(){duo.forEach((p,i)=>{while(world.update(p.car.p.x,p.car.p.z,p.car.i,20,i)>0);});drawDuo(.016);drawDuo(.016)},run(secs){ // drives by itself, without drawing, to check timing and finishing
     window.__hold=1;let t=0;inp.update=function(){const r=route,sp=car.speed,k=r.w(car.i+Math.round((5+sp*.55)/r.step)),dx=r.x[k]-car.p.x,dz=r.z[k]-car.p.z,f=car.f||{x:r.tx[car.i],z:r.tz[car.i]};let vt=60;for(let j=0;j<45;j++)vt=Math.min(vt,Math.sqrt(7/Math.max(Math.abs(r.k[r.w(car.i+j)]),1e-4)+12*j*r.step));this.gas=sp<vt?1:0;this.brake=sp>vt+1?.8:0;this.hand=0;this.analog=1;this.steer=clamp(Math.atan2(f.x*dz-f.z*dx,f.x*dx+f.z*dz)*3.2,-1,1)};
     let worst=0;while(t<secs&&state!=='done'){if(race&&Math.random()<.02)race.use(race.me,Math.random()<.5?0:1);logic(1/60);if(race)race.P.update(1/60,race.me.s,race.all,700);t+=1/60;if((t*60|0)%4===0){const a=performance.now();world.update(car.p.x,car.p.z,car.i,1);worst=Math.max(worst,performance.now()-a)}}return `${state} after ${time.toFixed(1)} s, at ${car.i} of ${route.n}, slowest world piece ${worst.toFixed(0)} ms, pieces ${world.chunks.size}+${world.cells.size}`+(race?' | '+race.order().map(c=>`${c.name} ${c.end!=null?c.end.toFixed(1):((race.goal()-c.s)*route.step|0)+' m left'}`).join(', '):'')},opt,get car(){return car},get route(){return route},get state(){return state},get race(){return race},get room(){return room},get info(){return R.info.render},inp,TIMES,async go(o,at,v,secs=1.2,drv){window.__hold=1;Object.assign(opt,o);setQuality();if(o.trip||o.swap!==undefined||!world)await loadTrip();else setTime();if(v===-1){document.body.dataset.state='menu';for(let i=0;i<3;i++){orbit=at||0;camera(.01);setFov(42);fov=42}draw(.016);R.info.autoReset;return 1}
     view=v;drive();state='drive';hud.msg('');const i=Math.round(at);car.reset(i,0);while(world.update(car.p.x,car.p.z,car.i,20)>0);const sp=drv??20;car.v.set(route.tx[i]*sp,0,route.tz[i]*sp);car.wh.forEach(h=>h.om=sp/SPEC.R);car.gear=4;time=12;for(let t=0;t<secs;t+=1/60){const r=route,k=r.w(car.i+Math.round((5+car.speed*.5)/r.step)),dx=r.x[k]-car.p.x,dz=r.z[k]-car.p.z,f=car.f||V(r.tx[i],0,r.tz[i]);inp.update=function(){this.gas=.7;this.brake=0;this.hand=0;this.analog=1;this.steer=clamp(Math.atan2(f.x*dz-f.z*dx,f.x*dx+f.z*dz)*3,-1,1)};logic(1/60);camera(1/60)}fov=cam.fov;R.info.reset();draw(1/60);return R.info.render.calls+' draws '+R.info.render.triangles+' triangles'},get world(){return world},shot(p,l){cam.position.set(...p);cam.up.set(0,1,0);cam.lookAt(...l);cam.fov=55;cam.updateProjectionMatrix();dome.position.copy(cam.position);R.info.reset();R.render(scene,cam);return R.domElement.toDataURL('image/jpeg',.85)},snap(){draw(.016);return R.domElement.toDataURL('image/jpeg',.85)}};

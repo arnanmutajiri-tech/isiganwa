@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Isiganwa</title>
-<meta name="claude:search" content="A 3D driving game on real Rwandan roads. Pick a start and finish such as Zaria Court to Kigali Airport or Musanze to Gisenyi, choose the time of day and weather, and race a yellow hatchback against other cars with glowing power-ups on the road, or drive against the clock. Keyboard, game controller or touch. Arcade racing game, kart-style power-ups, time trial.">
+<meta name="claude:search" content="A 3D driving game on real Rwandan roads. Pick a start and finish such as Zaria Court to Kigali Airport or Musanze to Gisenyi, choose the time of day and weather, and race a yellow hatchback against other cars with glowing power-ups on the road, race a friend on one keyboard with a split screen, or drive against the clock. Keyboard, game controller or touch. Arcade racing game, kart-style power-ups, time trial.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#101114">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -28,10 +28,11 @@
 </main>
 <aside id="card">
   <div class="stripe"></div>
-  <div id="mode" data-opt="mode" role="group" aria-label="Kind of race"><button type="button" value="power">Power race</button><button type="button" value="friends">With friends</button><button type="button" value="clock">Against the clock</button></div>
+  <div id="mode" data-opt="mode" role="group" aria-label="Kind of race"><button type="button" value="power">Power race</button><button type="button" value="friends">Friends</button><button type="button" value="duo" class="nt">2 players</button><button type="button" value="clock">Clock</button></div>
   <img id="pic" class="pic" alt="" hidden>
   <p id="fromto"><b id="from"></b><b id="dest"></b></p>
-  <div id="kit"><p>Your attack</p><div data-opt="hit" role="group" aria-label="Your attack"><button type="button" value="umuriro">Fireball</button><button type="button" value="inkuba">Lightning</button><button type="button" value="umuyaga">Wind</button></div><p>Your help</p><div data-opt="aid" role="group" aria-label="Your help"><button type="button" value="vuba">Boost</button><button type="button" value="ingabo">Shield</button><button type="button" value="garage">Repair</button></div></div>
+  <div id="kit" class="kit"><p id="k1">Your attack</p><div data-opt="hit" role="group" aria-label="Your attack"><button type="button" value="umuriro">Fireball</button><button type="button" value="inkuba">Lightning</button><button type="button" value="umuyaga">Wind</button></div><p id="k2">Your help</p><div data-opt="aid" role="group" aria-label="Your help"><button type="button" value="vuba">Boost</button><button type="button" value="ingabo">Shield</button><button type="button" value="garage">Repair</button></div></div>
+  <div id="kit2" class="kit" hidden><p>Player 2 attack</p><div data-opt="hit2" role="group" aria-label="Player 2 attack"><button type="button" value="umuriro">Fireball</button><button type="button" value="inkuba">Lightning</button><button type="button" value="umuyaga">Wind</button></div><p>Player 2 help</p><div data-opt="aid2" role="group" aria-label="Player 2 help"><button type="button" value="vuba">Boost</button><button type="button" value="ingabo">Shield</button><button type="button" value="garage">Repair</button></div></div>
   <p id="meta"><span id="dist"></span><span id="best"></span></p>
   <div id="friends" hidden>
     <p id="off">Racing with friends opens when Isiganwa goes online.</p>
@@ -54,6 +55,7 @@
   <div id="warn"></div><div id="hurt"></div>
   <div id="msg"></div><div id="wrong" hidden>Wrong way</div>
 </div>
+<div id="duo" aria-hidden="true"></div>
 <div id="touch">
   <div id="twheel"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="#0c0d0f" stroke-opacity=".75" stroke-width="13"/><circle cx="50" cy="50" r="42" fill="none" stroke="#f4f2ec" stroke-opacity=".55" stroke-width="1.5"/><path d="M12 50h24M64 50h24M50 64v24" stroke="#0c0d0f" stroke-opacity=".75" stroke-width="10"/><circle cx="50" cy="50" r="15" fill="#0c0d0f" fill-opacity=".8"/><path d="M50 3v11" stroke="#f2b705" stroke-width="5"/></svg></div>
   <button id="thand" type="button">Hand<br>brake</button><button id="tbrake" type="button">Brake</button><button id="tgas" type="button">Gas</button><button id="tuse" type="button" aria-label="Attack"><b></b></button><button id="tswap" type="button" aria-label="Help"><b></b></button>

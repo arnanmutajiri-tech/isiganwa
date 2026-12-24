@@ -2,8 +2,8 @@
 import {clamp} from './route.js';
 export class Input{
   constructor(on){this.on=on;this.k={};this.s=0;this.gas=0;this.brake=0;this.hand=0;this.steer=0;this.analog=0;this.touch={gas:0,brake:0,hand:0,steer:0,on:false};this.tilt=null;this.pb=[];
-    const map={KeyC:'view',KeyR:'reset',KeyP:'pause',Escape:'pause',KeyF:'full',KeyL:'lights',KeyM:'mute',KeyX:'up',KeyZ:'down',Enter:'enter',KeyQ:'attack',Period:'attack',KeyE:'help',Slash:'help'};
-    addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||(e.target.matches&&e.target.matches('input')))return;if(/^(Arrow|Space|Slash)/.test(e.code)&&!(e.target.closest&&e.target.closest('button,select,input'))&&document.body.dataset.state==='drive')e.preventDefault();if(!e.repeat&&map[e.code])on(map[e.code],e);this.k[e.code]=1});
+    const map={KeyC:'view',KeyR:'reset',KeyP:'pause',Escape:'pause',KeyF:'full',KeyL:'lights',KeyM:'mute',KeyX:'up',KeyZ:'down',Enter:'enter',KeyQ:'attack',Period:'attack',KeyE:'help',Slash:'help',Backspace:'reset2'};
+    addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||(e.target.matches&&e.target.matches('input')))return;if(/^(Arrow|Space|Slash|Backspace)/.test(e.code)&&!(e.target.closest&&e.target.closest('button,select,input'))&&document.body.dataset.state==='drive')e.preventDefault();if(!e.repeat&&map[e.code])on(map[e.code],e);this.k[e.code]=1});
     addEventListener('keyup',e=>{this.k[e.code]=0});addEventListener('blur',()=>{this.k={}})}
   bindTouch(el){const T=this.touch,wheel=el.querySelector('#twheel'),press=(id,f)=>{const b=el.querySelector(id);b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch{}b.classList.add('on');f(1,e,b)});b.addEventListener('pointermove',e=>{if(b.classList.contains('on'))f(1,e,b)});for(const n of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,()=>{b.classList.remove('on');f(0)})};
     const lvl=(e,b)=>{const r=b.getBoundingClientRect();return clamp(1.15-(e.clientY-r.top)/r.height*.75,.4,1)};press('#tgas',(d,e,b)=>T.gas=d?lvl(e,b):0);press('#tbrake',(d,e,b)=>T.brake=d?lvl(e,b):0);press('#thand',d=>T.hand=d);

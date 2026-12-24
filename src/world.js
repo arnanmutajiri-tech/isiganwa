@@ -29,7 +29,7 @@ const BLACK=lin('#0d0d0d'),WHITE=lin('#d9d8d2'),STEEL=lin('#8b9195'),WOOD=lin('#
 // how each picture is folded into a building: e = height of the walls, ridge = where the roof top starts and ends, side = strip used on the sides
 const FRONT={L3:{e:1,top:.9,in:.045,side:[.24,.6],roof:'#b9ab93'},L5:{e:.8,ridge:[.46,.54],in:.09,side:[.09,.34],roof:'#8a6a5c'},L6:{e:1,top:.92,in:.055,side:[.06,.94],roof:'#8b949a',glass:1},L7:{e:.885,ridge:[.29,.71],in:.065,side:[.07,.2],roof:'#5b4238'},L8:{e:.64,ridge:[.3,.72],in:.03,side:[.15,.45],roof:'#7e4433'}};
 export class World{
-  constructor(scene,route,tex,q,info={}){this.tex=tex;this.names=info.names||['',''];this.L=LOOKS[info.look]||LOOKS.country;this.kerb=this.L.kerb.map(lin);this.paint=this.L.paint?this.L.paint.map(lin):PAINT;this.scene=scene;this.r=route;this.q=q;this.root=new T.Group();scene.add(this.root);this.chunks=new Map();this.cells=new Map();this.jobs=[];this.mats(tex);this.makeFar();this.night=0;
+  constructor(scene,route,tex,q,info={}){this.eyes=[];this.tex=tex;this.names=info.names||['',''];this.L=LOOKS[info.look]||LOOKS.country;this.kerb=this.L.kerb.map(lin);this.paint=this.L.paint?this.L.paint.map(lin):PAINT;this.scene=scene;this.r=route;this.q=q;this.root=new T.Group();scene.add(this.root);this.chunks=new Map();this.cells=new Map();this.jobs=[];this.mats(tex);this.makeFar();this.night=0;
     const X=(lo)=>(lo-29.7)*111320*Math.cos(1.75*Math.PI/180)-route.ox,Z=la=>-(la+1.72)*110574-route.oz;
     if(route.length>20000||route.far.x<-52000){const w=this.water=new T.Mesh(new T.PlaneGeometry(X(29.33)-X(28.9),Z(-2.1)-Z(-1.67)),new T.MeshStandardMaterial({color:0x1d3f4d,roughness:.08,metalness:.1,envMapIntensity:1.2}));w.rotation.x=-Math.PI/2;w.position.set((X(29.33)+X(28.9))/2,1462.9,(Z(-2.1)+Z(-1.67))/2);this.root.add(w)}
     this.gate(route.startI,1);if(!route.loop){this.gate(route.endI,0);this.landmark(route.endI,this.names[1],1)}this.landmark(route.startI,this.names[0],0)}
@@ -97,15 +97,18 @@ float dw=smoothstep(.25,.75,vColor.r+(d.g-.35)*.9);vec3 c0=mix(mix(g,f*1.02,vCol
     const cv=document.createElement('canvas');cv.width=1024;cv.height=160;const q=cv.getContext('2d');q.font='800 150px "Saira Extra Condensed","Arial Narrow",Arial,sans-serif';q.textAlign='center';q.textBaseline='middle';q.fillStyle='#fff';q.fillText(name.toUpperCase(),512,88,1000);const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;const sw=Math.min(W*.95,24),sh=sw*160/1024,m=new T.MeshBasicMaterial({map:t,transparent:true,side:T.DoubleSide,color:0xffffff}),o=new T.Mesh(new T.PlaneGeometry(sw,sh),m);const e=end?.45:-.2,fx=nx*Math.cos(e)-ux*Math.sin(e),fz=nz*Math.cos(e)-uz*Math.sin(e);o.position.set(...p(-W*.12,FRONT[key]&&FRONT[key].ridge?0:b-1.5,H+(FRONT[key]?-.2:.7)+sh/2));o.rotation.y=Math.atan2(fx,fz);this.root.add(o);this.place=this.place||[];this.place.push({name,k,x,z,l,g:{position:{x,y,z},rotation:{y:Math.atan2(nx,nz)}}})}
 
   // ---- what to show round the car
-  update(x,z,i,max=1){
-    const R=this.q.view,cx=Math.floor(x/CELL),cz=Math.floor(z/CELL),rc=Math.ceil(R/CELL),key=cx*65536+cz,ci=i/this.r.CH|0;
-    if(key!==this.lk||ci!==this.lc){this.lk=key;this.lc=ci;this.jobs=[];
-      for(let a=-rc;a<=rc;a++)for(let b=-rc;b<=rc;b++){const d=Math.hypot((cx+a+.5)*CELL-x,(cz+b+.5)*CELL-z);if(d>R+CELL*.7)continue;const k=(cx+a)*65536+cz+b;if(!this.cells.has(k))this.jobs.push([d,0,cx+a,cz+b,k])}
-      const n=this.r.nch,far=Math.ceil(R/(this.r.CH*this.r.step));for(let a=-Math.ceil(far*.5);a<=far;a++){let c=ci+a;if(this.r.loop)c=((c%n)+n)%n;if(c<0||c>=n||this.chunks.has(c))continue;this.jobs.push([Math.abs(a)*this.r.CH*this.r.step*(a<0?1.5:.9),1,c])}
-      this.jobs.sort((a,b)=>a[0]-b[0]);
-      for(const[k,m]of this.cells){if(Math.hypot(m.cx-x,m.cz-z)>R*1.35+CELL){this.root.remove(m);m.geometry.dispose();this.cells.delete(k)}}
-      for(const[c,g]of this.chunks){let d=c-ci;if(this.r.loop){if(d>n/2)d-=n;if(d<-n/2)d+=n}if(d>far*1.3+1||d<-far*.75-1){this.root.remove(g);g.traverse(o=>o.geometry&&o.geometry.dispose());this.chunks.delete(c)}}}
-    let n=0;while(n<max&&this.jobs.length){const j=this.jobs.shift();if(j[1])this.chunk(j[2]);else this.cell(j[2],j[3],j[4]);n++}return this.jobs.length}
+  // e is the driver to look after: 0, or 1 for the second player on a split screen
+  update(x,z,i,max=1,e=0){
+    const R=this.q.view,cx=Math.floor(x/CELL),cz=Math.floor(z/CELL),rc=Math.ceil(R/CELL),key=cx*65536+cz,ci=i/this.r.CH|0,E=this.eyes[e]=this.eyes[e]||{jobs:[]};E.x=x;E.z=z;
+    if(key!==E.lk||ci!==E.lc){E.lk=key;E.lc=ci;E.jobs=[];
+      for(let a=-rc;a<=rc;a++)for(let b=-rc;b<=rc;b++){const d=Math.hypot((cx+a+.5)*CELL-x,(cz+b+.5)*CELL-z);if(d>R+CELL*.7)continue;const k=(cx+a)*65536+cz+b;if(!this.cells.has(k))E.jobs.push([d,0,cx+a,cz+b,k])}
+      const n=this.r.nch,far=Math.ceil(R/(this.r.CH*this.r.step));for(let a=-Math.ceil(far*.5);a<=far;a++){let c=ci+a;if(this.r.loop)c=((c%n)+n)%n;if(c<0||c>=n||this.chunks.has(c))continue;E.jobs.push([Math.abs(a)*this.r.CH*this.r.step*(a<0?1.5:.9),1,c])}
+      E.jobs.sort((a,b)=>a[0]-b[0]);
+      for(const[k,m]of this.cells)if(this.eyes.every(o=>Math.hypot(m.cx-o.x,m.cz-o.z)>R*1.35+CELL)){this.root.remove(m);m.geometry.dispose();this.cells.delete(k)}
+      for(const[c,g]of this.chunks)if(this.eyes.every(o=>{let d=c-o.lc;if(this.r.loop){if(d>n/2)d-=n;if(d<-n/2)d+=n}return d>far*1.3+1||d<-far*.75-1})){this.root.remove(g);g.traverse(o=>o.geometry&&o.geometry.dispose());this.chunks.delete(c)}}
+    let n=0;while(n<max&&E.jobs.length){const j=E.jobs.shift();if(j[1]?this.chunks.has(j[2]):this.cells.has(j[4]))continue;if(j[1])this.chunk(j[2]);else this.cell(j[2],j[3],j[4]);n++}return E.jobs.length}
+  // look at everything again, for example after the graphics setting changed
+  again(){for(const e of this.eyes)e.lk=null}
   cell(cx,cz,key){
     const r=this.r,x0=cx*CELL,z0=cz*CELL,mid=r.nearest(x0+CELL/2,z0+CELL/2,6),near=mid&&mid.d<190,n=near?this.q.grid:6,s=CELL/n,w=n+3,P=[],N=[],U=[],C=[],H=new Float32Array(w*w),Q=[];
     for(let j=0;j<w;j++)for(let i=0;i<w;i++){const x=x0+(i-1)*s,z=z0+(j-1)*s,q=near?r.nearest(x,z,2):null;Q.push(q);H[j*w+i]=q?r.ground(x,z,q):r.dem(x,z)}
