@@ -1,7 +1,7 @@
 // Rules of a race room and of the leaderboard. Plain JavaScript, so it runs on Cloudflare and in the local tests.
 // real loops, one lap in metres. Players choose 1, 2 or 3 laps, and each has its own times: .l1, .l2 and .0 for three
-export const LOOPS={remera:3862,convention:2076};
-export const ROADS={convention:6228,remera:11586,zaria:2855,ulk:8949,nyamirambo:4768,'musanze-gisenyi':59800,'kigali-musanze':91300,'kigali-gisenyi':151100};
+export const LOOPS={remera:3862,convention:2076,nyarutarama:3573};
+export const ROADS={nyarutarama:10719,convention:6228,remera:11586,zaria:2855,ulk:8949,nyamirambo:4768,'musanze-gisenyi':59800,'kigali-musanze':91300,'kigali-gisenyi':151100};
 // how long a race is, from its leaderboard name
 export const metres=k=>{const[id,v]=String(k).split('.'),l=LOOPS[id];return!ROADS[id]?0:v==='l1'?l||0:v==='l2'?2*l||0:ROADS[id]};
 const TIMES=['sunrise','day','sunset','night'],BAD=/f+u+c+k|sh[i1]t|b[i1]tch|n[i1]gg|c+u+n+t|d[i1]ck|p[o0]rn|r[a4]pe|h[i1]tler|inyenzi|interahamwe/i;

@@ -2,12 +2,13 @@
 // parked cars, shop boards and street names. The numbers come from tools/real.py
 import * as T from '../vendor/three.js';
 import {clamp,lerp,hash} from './route.js';
-import {conventionArea} from './convention.js';
+import {conventionArea,knownBlocks} from './convention.js';
+import {golfCourse} from './golf.js';
 const col=new T.Color(),lin=h=>{col.set(h);return[col.r,col.g,col.b]};
 const dec=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new Int16Array(u.buffer)};
 const WALL=['#efe7d6','#e8dcc2','#f3f0e8','#dfc9a4','#d8b98f','#e6d3b5','#cfd3cf','#e9cdb0','#c98f66','#b9a58a','#f1e3b8','#d9dfdc','#bcc9c4','#e2b48c','#ece6da','#c9b7a0'].map(lin);
 const BOLD=['#e3b85a','#5d88ab','#b5584a','#6f9c7c','#d08a55','#5f9296'].map(lin);
-const CONC=lin('#98938a'),TANK=lin('#16181b'),TANK2=lin('#2b5f9e'),STEEL=lin('#8b9195'),DARK=lin('#17191c'),GLASS=lin('#1b2329'),SKIN=['#6b4430','#7d5239','#573626'].map(lin),CLOTH=['#e4e1d8','#34527f','#96403a','#c99f45','#3f7153','#2c2f35','#75528a','#b8704a','#8fa9bd','#d8c3a5'].map(lin),CARS=['#e9eaea','#c7cbce','#8e9398','#23262a','#f1f1ef','#7a1f24','#24476f','#b9b3a4'].map(lin);
+const CONC=lin('#98938a'),FOOT=['#a58d72','#9a8a78','#b39b80'].map(lin),TANK=lin('#16181b'),TANK2=lin('#2b5f9e'),STEEL=lin('#8b9195'),DARK=lin('#17191c'),GLASS=lin('#1b2329'),SKIN=['#6b4430','#7d5239','#573626'].map(lin),CLOTH=['#e4e1d8','#34527f','#96403a','#c99f45','#3f7153','#2c2f35','#75528a','#b8704a','#8fa9bd','#d8c3a5'].map(lin),CARS=['#e9eaea','#c7cbce','#8e9398','#23262a','#f1f1ef','#7a1f24','#24476f','#b9b3a4'].map(lin);
 // where things are in kigali-street.webp (tools/street-pics.py): left, bottom, right, top
 export const ST={block:[.00073,.37646,.56079,.99854],gate:[.00073,.00928,.37524,.36377],wall:[.38159,.00928,.69263,.36377],moto:[.56714,.43506,.99536,.99658]};
 const PLR=lin('#b3202a'),PLW=lin('#e6e4de'),VEST=['#b3202a','#b3202a','#1d6b45','#c5d62f'].map(lin),HELM=['#b3202a','#1c1e22','#1f7a48','#2456a0'].map(lin);
@@ -40,6 +41,9 @@ vec3 c=textureGrad(cT,q,a*k,b*k).rgb;cK=textureGrad(cM,q,a*k,b*k).rgb;diffuseCol
       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.1,cK.g);').replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor=mix(metalnessFactor,.35,cK.g);')
       .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.76,.5)*.17*max(0.,1.-cN*1.4)*(1.-cK.g);totalEmissiveRadiance+=vec3(1.,.72,.38)*cN*cK.b*step(.5,cH)*(.4+cH*.8)*clamp(.16+3.2*dot(diffuseColor.rgb,vec3(.333)),0.,1.)*.75;')};
     this.mPic=new T.MeshStandardMaterial({map:t.street,vertexColors:true,roughness:.85,alphaTest:.5});this.bounce(this.mPic);this.mTile=new T.MeshStandardMaterial({map:t.tiles,vertexColors:true,roughness:.85});
+    // bougainvillea: green leaves with clusters of pink on top, thin at the edges; it repeats from left to right
+    if(this.w.L.flowers){const N=512,e=document.createElement('canvas');e.width=N;e.height=N/2;const g=e.getContext('2d');for(let k=0;k<2600;k++){const t=k/2600,X=hash(k,51)*N,q=hash(k,52),top=.5+.32*Math.sin(X/N*12.566)+.12*Math.sin(X/N*37.7+1),Y=(.5+(q-.5)*top*(.75+.5*hash(k,53)))*N/2,pink=t>.35&&hash(X/26|0,Y/22|0)<.72,z=4+hash(k,54)*5,v=hash(k,55);g.fillStyle=pink?`hsl(${322+v*14} ${68+v*14}% ${34+v*26}%)`:`hsl(${92+v*18} 38% ${14+v*16}%)`;for(const o of[0,N,-N]){g.beginPath();g.ellipse(X+o,Y,z,z*.6,v*6.3,0,7);g.fill()}}
+      const f=new T.CanvasTexture(e);f.colorSpace=T.SRGBColorSpace;f.wrapS=T.RepeatWrapping;f.anisotropy=4;this.mFlower=new T.MeshStandardMaterial({map:f,vertexColors:true,alphaTest:.4,side:T.DoubleSide,roughness:.9});this.bounce(this.mFlower)}
     // one picture with all the words: shop boards, bus stops, street names
     const names=[...d.bus.map(b=>['b',b[2]||'Bus stop']),...d.signs.map(s=>['s',s[2]])],all=this.txt=new Map(),c=document.createElement('canvas');c.width=c.height=2048;const x=c.getContext('2d');let n=0;x.textAlign='center';x.textBaseline='middle';
     const cell=(key,txt,bg,fg,border)=>{if(all.has(key)||n>=88)return;const X=n%4*512,Y=(n/4|0)*93;n++;x.fillStyle=bg;x.fillRect(X,Y,512,93);if(border){x.strokeStyle=border;x.lineWidth=6;x.strokeRect(X+7,Y+7,498,79)}x.fillStyle=fg;x.font='700 58px Saira,Arial,sans-serif';x.fillText(txt,X+256,Y+50,470);all.set(key,[X/2048+.001,1-(Y+92)/2048,(X+511)/2048,1-(Y+1)/2048])};
@@ -59,14 +63,16 @@ vec3 c=textureGrad(cT,q,a*k,b*k).rgb;cK=textureGrad(cM,q,a*k,b*k).rgb;diffuseCol
   car(P,x,y,z,a,c,q){const co=Math.cos(a),si=Math.sin(a),B=(u,h,w,H,l,k)=>P.box(x+u*co,y+h,z+u*si,w,H,l,a,k),van=q<.22,L=van?4.7:4.2;B(0,.28,L,van?.75:.55,1.75,c);B(van?-.25:-.2,van?1.03:.83,van?3.9:2.3,.56,1.56,GLASS);B(van?-.3:-.25,van?1.59:1.39,van?3.7:1.7,.06,1.5,c);for(const u of[-1,1])B(u*L*.31,0,.62,.6,1.8,DARK)}
   house(b,W,R,P,S,ox,oz,Pc,Rt){const r=this.r,h1=hash(b.id,1),h2=hash(b.id,2),h3=hash(b.id,3),h4=hash(b.id,4),co=Math.cos(b.r),si=Math.sin(b.r),a=b.a/2,e=b.b/2,close=b.d<200;
     let fl=clamp(Math.round((b.h-1.1)/3.05),1,14);if(b.ar<45)fl=1;const shop=b.d<34&&(fl>1||h1<.55)&&b.ar>45||b.ar>420&&fl>1,whole=fl>=4&&fl<=7&&b.d<45&&hash(b.id,12)<(shop?.4:.8),office=!whole&&fl>=4&&b.ar>330&&h2<.6,flat=fl>=3||shop&&fl===2&&h3<.65||b.ar>900,F=3.1,H=fl*F+(fl===1?-.15:0);
-    const X=(u,v)=>[b.x+u*co-v*si,b.z+u*si+v*co],c4=[X(-a,e),X(a,e),X(a,-e),X(-a,-e)],g=c4.map(p=>r.ground(p[0],p[1])),base=Math.max(...g)*.65+Math.min(...g)*.35+.15,low=Math.min(...g)-.8,L=p=>[p[0]-ox,p[1]-oz];
+    const X=(u,v)=>[b.x+u*co-v*si,b.z+u*si+v*co],c4=[X(-a,e),X(a,e),X(a,-e),X(-a,-e)],g=c4.map(p=>r.ground(p[0],p[1]));let base=Math.max(...g)*.65+Math.min(...g)*.35+.15;const low=Math.min(...g)-.8,L=p=>[p[0]-ox,p[1]-oz];
     const tint=(shop&&h4<.13?BOLD[h1*97%1*BOLD.length|0]:WALL[h1*89%1*WALL.length|0]).map(v=>v*(.86+.2*h3)),up=office?5:whole||fl>=3&&h4<.45?4:h4<.72?6:2,gr=shop?(fl<3?(h2<.36?0:h2<.54?1:h2<.78?8:9):h2<.42?0:h2<.72?1:h2<.86?8:9):fl>1?(h2<.5?3:6):b.ar<30?7:h2<.62?3:h2<.85?6:2;
     // which side looks at the road
     let face=-1;if(b.d<45){const q=r.nearest(b.x,b.z,3);if(q){let m=-1;[[0,1],[1,0],[0,-1],[-1,0]].forEach(([u,v],i)=>{const nx=u*co-v*si,nz=u*si+v*co,d=nx*(r.x[q.i]-b.x)+nz*(r.z[q.i]-b.z);if(d>m){m=d;face=i}})}}
+    // the ground floor meets the ground on the side of the road, so that shops open onto the pavement
+    if(face>=0&&fl>1){const e2=[[0,1],[1,2],[2,3],[3,0]][face];base=clamp((g[e2[0]]+g[e2[1]])/2+.15,Math.max(...g)-Math.min(7,H-1.5),Math.max(...g)+.15)}
     for(let s=0;s<4;s++){const p=L(c4[s]),q=L(c4[(s+1)%4]),len=s%2?b.b:b.a,front=face>=0?s===face||office:s%2===0||office,n=w=>Math.max(1,Math.round(len/w)),sd=b.id*4%4096+s;
       // some blocks of flats wear the whole picture on the side that looks at the road
       if(s===face&&whole){const m=Math.max(1,Math.round(len/(H*1.7))),k=len/m/(H*1.7);if(k>.62&&k<1.5){if(low<base)P.quad([p[0],low,p[1]],[q[0],low,q[1]],[q[0],base,q[1]],[p[0],base,p[1]],null,CONC);const t2=tint.map(v=>.55+v*.5);for(let j=0;j<m;j++){const A=[lerp(p[0],q[0],j/m),lerp(p[1],q[1],j/m)],D=[lerp(p[0],q[0],(j+1)/m),lerp(p[1],q[1],(j+1)/m)];Pc.quad([A[0],base,A[1]],[D[0],base,D[1]],[D[0],base+H,D[1]],[A[0],base+H,A[1]],ST.block,t2)}continue}}
-      if(low<base-.1)P.quad([p[0],low,p[1]],[q[0],low,q[1]],[q[0],base,q[1]],[p[0],base,p[1]],null,CONC);
+      if(low<base-.1)P.quad([p[0],low,p[1]],[q[0],low,q[1]],[q[0],base,q[1]],[p[0],base,p[1]],null,base-low>2.2?FOOT[b.id%3]:CONC);
       const g0=front||(!shop&&s%2===0)?gr:7,u0=front||s%2===0||fl>3?up:7;W.add(p,q,base,base+(fl>1?F:H),n(FW[g0]),1,g0,sd,tint);if(fl>1)W.add(p,q,base+F,base+H,n(FW[u0]),fl-1,u0,sd+977,tint);
       if(shop&&front&&b.d<40&&len>3.5){const m=n(FW[gr]),nx=-(q[1]-p[1])/len*.12,nz=(q[0]-p[0])/len*.12;for(let j=0;j<m;j++){if(hash(b.id+j,8)<.35)continue;const uv=this.txt.get('h'+(hash(b.id+j,9)*SHOPS.length|0)),own=gr>7,t0=(j+(own?.17:.08))/m,t1=(j+(own?.83:.92))/m,y=base+(own?(fl>1?F:H)*(gr===8?.735:.815):fl>1?F-.12:H-.75),hh=own?.46:.72,A=[lerp(p[0],q[0],t0)+nx,lerp(p[1],q[1],t0)+nz],D=[lerp(p[0],q[0],t1)+nx,lerp(p[1],q[1],t1)+nz];S.quad([A[0],y,A[1]],[D[0],y,D[1]],[D[0],y+hh,D[1]],[A[0],y+hh,A[1]],uv,[1,1,1]);if(b.d<25){const up2=[0,1];P.quad([A[0],y+hh,A[1]],[D[0],y+hh,D[1]],[D[0]-nx,y+hh,D[1]-nz],[A[0]-nx,y+hh,A[1]-nz],null,CONC)}}}}
     const y=base+H,V=(u,v,yy)=>{const p=X(u,v);return[p[0]-ox,yy,p[1]-oz]};
@@ -123,7 +129,7 @@ function arenaCut(u,v){const p=Math.floor(u),x=u-p-.5,y=v-.5;if(v<.025||v>.975||
 // Petit Stade: squares in turn with diamonds round the middle and slats running to the middle, two by two
 function petitCut(u,v){const a=u*2,b=v*2,p=Math.floor(a)+Math.floor(b),x=fr(a)-.5,y=fr(b)-.5,X=Math.abs(x),Y=Math.abs(y);if(X>.468||Y>.468||X<.012||Y<.012)return true;return p%2?fr((X-Y)*8+.25)<.55:X+Y<.09||fr((X+Y)*8)<.55}
 const tube=(P,x,y,z,r0,r1,h,c,n=8)=>{for(let i=0;i<n;i++){const s=i/n*6.283,t=(i+1)/n*6.283;P.quad([x+Math.cos(t)*r0,y,z+Math.sin(t)*r0],[x+Math.cos(s)*r0,y,z+Math.sin(s)*r0],[x+Math.cos(s)*r1,y+h,z+Math.sin(s)*r1],[x+Math.cos(t)*r1,y+h,z+Math.sin(t)*r1],null,c)}};
-export function landmarks(world,Geo){const r=world.r,out=conventionArea(world,Geo,{tx2,words});
+export function landmarks(world,Geo){const r=world.r,out=[...conventionArea(world,Geo,{words}),...knownBlocks(world,Geo,{words})];golfCourse(world,Geo);
   for(const[name,X0,Z0,rad]of r.real.land||[]){if(!['Amahoro Stadium','BK Arena','Petit Stade'].includes(name))continue;const x=X0+(r.dx||0),z=Z0+(r.dz||0),N=72,pt=(i,k)=>{const j=((i%N)+N)%N,a=j/N*Math.PI*2;return[Math.cos(a)*rad[j]*k,Math.sin(a)*rad[j]*k]},g=new T.Group();let y=-1e9,lo=1e9;for(let i=0;i<N;i+=6){const p=pt(i,1),h=r.ground(x+p[0],z+p[1]);y=Math.max(y,h);lo=Math.min(lo,h)}y=lerp(lo,y,.6);
     const round=name!=='Petit Stade',len=[0];for(let i=0;i<N;i++){const a=pt(i,1),b=pt(i+1,1);len.push(len[i]+Math.hypot(a[0]-b[0],a[1]-b[1]))}const per=len[N];
     // a band round the building from one ring to the next; rings are [size, height]
