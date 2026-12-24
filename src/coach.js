@@ -6,6 +6,8 @@ const PRESS={
   steer:{keys:['← →','A D'],touch:['Wheel','#twheel']},
   hit:{keys:['Q','Full stop'],touch:['Attack','#tuse']},
   aid:{keys:['E','Slash'],touch:['Help','#tswap']},
+  both:{keys:['1','2'],touch:['Next, by attack','#tnexthit','Next, by help','#tnextaid'],join:'and'},
+  nextaid:{keys:['2','L'],touch:['Next, by help','#tnextaid']},
   back:{keys:['Hold Z'],touch:['Hold Look back','#tback']},
   rear:{keys:['Hold Z','Q'],touch:['Hold Look back','#tback','Attack','#tuse'],join:'and'}};
 class Card{ // the box with the words and the keys
@@ -27,7 +29,8 @@ export class Lesson{
     {text:'Look behind you. Someone is coming.',press:'back',rear:15,start(){this.held=0},ok(I,dt){this.held=I.back?this.held+dt:0;return this.held>.8}},
     {text:'Keep looking behind you, and shoot.',press:'rear',rear:15,start(){this.shot=0},ok:()=>this.shot===2,fill:0},
     {text:'Now they shoot at you. Wait until the fireball is close, then swerve.',press:'steer',rear:70,start(){this.ball=null;this.tries=0;this.wait=3},ok(I,dt){return this.dodge(dt)}},
-    {text:'Use your help. This one is Boost. You can also bring Shield or Repair.',press:'aid',start(){this.help=0},ok:()=>this.help,fill:1}];
+    {text:'Use your help. This one is Boost.',press:'aid',start(){this.help=0},ok:()=>this.help,fill:1},
+    {text:'You have every power. Change your attack, then change your help.',press:'both',start(){this.c1=this.c2=0},ok:()=>this.c1&&this.c2}];
   get step(){return this.steps[this.i]}
   next(){this.i++;this.t=0;this.pause=0;const s=this.step;if(!s){this.card.close();this.over=1;this.done();return}if(s.start)s.start.call(this);this.card.show(`${this.i+1} of ${this.steps.length}`,s.text,s.press)}
   // where the two other cars should be, in metres from the player
@@ -36,7 +39,7 @@ export class Lesson{
     const b=this.ball,d=(me.s-b.s)*st;b.v=Math.max(me.v,0)+15;b.life=5;if(!this.close&&d<26){this.close=1;this.say('Swerve now!')}
     if(this.hurt){this.ball=null;this.wait=3;if(++this.tries>2)return 1;this.card.show(`${this.i+1} of ${this.steps.length}`,'It hit you. Try again, and swerve when it is close.','steer');return 0}
     if(d<-3){b.life=0;return 1}return r.balls.includes(b)?0:1}
-  heard(w,b){if(w==='got')this.got=1;if(w==='hurt')this.hurt=1;if(w==='hit')this.shot=b?2:1;if(w==='aid')this.help=1}
+  heard(w,b){if(w==='got')this.got=1;if(w==='hurt')this.hurt=1;if(w==='hit')this.shot=b?2:1;if(w==='aid')this.help=1;if(w==='nexthit')this.c1=1;if(w==='nextaid')this.c2=1}
   tick(dt,I){if(this.over)return;for(const c of this.race.all)c.hp=100;if(this.pause){this.pause-=dt;if(this.pause<=0)this.next();return}
     const s=this.step;this.t+=dt;if(s.fill!=null&&!this.race.me.ammo[s.fill])this.race.me.ammo[s.fill]=1;
     if(this.t>.6&&s.ok.call(this,I,dt)){this.pause=1.3;this.card.show('',GOOD[this.i%GOOD.length])}}
@@ -49,6 +52,7 @@ export class Tips{
   pick(){const r=this.race,m=r.me,st=r.r.step,a=r.ahead(m),b=r.behind(m),old=(k,s)=>r.t-(this.used[k]??-99)>s,[h,g]=m.kit,near=h==='umuyaga'?12:h==='inkuba'?300:160;
     const ball=r.balls.find(b=>b.to===m&&Math.abs(b.s-m.s)*st<70);if(ball&&old('dodge',9)){this.used.dodge=r.t;return['A fireball is after you. Swerve when it is close.','steer','dodge']}
     if(m.ammo[1]&&g==='garage'&&m.hp<55&&old('aid',6))return['Your car is damaged. Repair it.','aid'];
+    if(m.ammo[1]&&m.hp<45&&old('nextaid',12))return['Your car is damaged. Change your help to Repair.','nextaid'];
     if(m.ammo[1]&&g==='ingabo'&&m.hp<80&&!m.shield&&old('aid',12))return['Put up your shield.','aid'];
     if(m.ammo[0]&&a&&(a.s-m.s)*st<near&&old('hit',14))return[h==='umuyaga'?'Blow away the cars next to you.':'Shoot the car in front.','hit'];
     if(m.ammo[0]&&h!=='umuyaga'&&b&&(m.s-b.s)*st<60&&old('rear',26))return['Someone is behind you. Look back and shoot.','rear'];

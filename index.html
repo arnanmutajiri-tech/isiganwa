@@ -34,7 +34,7 @@
   <div id="laps" data-opt="laps" role="group" aria-label="How many laps"><button type="button" value="1">1 lap</button><button type="button" value="2">2 laps</button><button type="button" value="3">3 laps</button></div>
   <div id="skill" data-opt="skill" role="group" aria-label="How hard"><button type="button" value="0">Beginner</button><button type="button" value="1">Intermediate</button><button type="button" value="2">Pro</button></div>
   <div id="kit" class="kit"><p id="k1">Your attack</p><div data-opt="hit" role="group" aria-label="Your attack"><button type="button" value="umuriro">Fireball</button><button type="button" value="inkuba">Lightning</button><button type="button" value="umuyaga">Wind</button></div><p id="k2">Your help</p><div data-opt="aid" role="group" aria-label="Your help"><button type="button" value="vuba">Boost</button><button type="button" value="ingabo">Shield</button><button type="button" value="garage">Repair</button></div></div>
-  <div id="kit2" class="kit" hidden><p>Player 2 attack</p><div data-opt="hit2" role="group" aria-label="Player 2 attack"><button type="button" value="umuriro">Fireball</button><button type="button" value="inkuba">Lightning</button><button type="button" value="umuyaga">Wind</button></div><p>Player 2 help</p><div data-opt="aid2" role="group" aria-label="Player 2 help"><button type="button" value="vuba">Boost</button><button type="button" value="ingabo">Shield</button><button type="button" value="garage">Repair</button></div></div>
+  <div id="kit2" class="kit" hidden><p>Player 2 starts with</p><div data-opt="hit2" role="group" aria-label="Player 2 attack"><button type="button" value="umuriro">Fireball</button><button type="button" value="inkuba">Lightning</button><button type="button" value="umuyaga">Wind</button></div><p>and this help</p><div data-opt="aid2" role="group" aria-label="Player 2 help"><button type="button" value="vuba">Boost</button><button type="button" value="ingabo">Shield</button><button type="button" value="garage">Repair</button></div></div>
   <p id="meta"><span id="lv"></span><span id="dist"></span><span id="best"></span></p>
   <div id="friends" hidden>
     <p id="off">Racing with friends is switched off right now.</p>
@@ -53,7 +53,7 @@
   <canvas id="map" width="220" height="220"></canvas>
   <div id="speed"><div id="rev"></div><div class="v"><span id="gear">1</span><span id="kmh">0</span><small>km/h</small></div></div>
   <div id="place"><b id="pos">1</b><span id="posn"></span></div>
-  <div id="power"><div id="hp"><i id="hpb"></i></div><div id="slots"><div class="slot"><i></i><kbd>Q</kbd><b></b><span></span></div><div class="slot"><i></i><kbd>E</kbd><b></b><span></span></div></div></div>
+  <div id="power"><div id="hp"><i id="hpb"></i></div><div id="slots"><div class="slot"><i></i><kbd>Q</kbd><b></b><span></span><div class="alt"><kbd>1</kbd><em></em><em></em></div></div><div class="slot"><i></i><kbd>E</kbd><b></b><span></span><div class="alt"><kbd>2</kbd><em></em><em></em></div></div></div></div>
   <div id="warn"></div><div id="hurt"></div>
   <div id="coach" hidden><small id="cstep"></small><p id="ctext"></p><div id="ckeys"></div></div>
   <div id="msg"></div><div id="wrong" hidden>Wrong way</div>
@@ -61,7 +61,7 @@
 <div id="duo" aria-hidden="true"></div>
 <div id="touch">
   <div id="twheel"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="#0c0d0f" stroke-opacity=".75" stroke-width="13"/><circle cx="50" cy="50" r="42" fill="none" stroke="#f4f2ec" stroke-opacity=".55" stroke-width="1.5"/><path d="M12 50h24M64 50h24M50 64v24" stroke="#0c0d0f" stroke-opacity=".75" stroke-width="10"/><circle cx="50" cy="50" r="15" fill="#0c0d0f" fill-opacity=".8"/><path d="M50 3v11" stroke="#f2b705" stroke-width="5"/></svg></div>
-  <button id="thand" type="button">Hand<br>brake</button><button id="tbrake" type="button">Brake</button><button id="tgas" type="button">Gas</button><button id="tback" type="button">Look<br>back</button><button id="tuse" type="button" aria-label="Attack"><b></b></button><button id="tswap" type="button" aria-label="Help"><b></b></button>
+  <button id="thand" type="button">Hand<br>brake</button><button id="tbrake" type="button">Brake</button><button id="tgas" type="button">Gas</button><button id="tback" type="button">Look<br>back</button><button id="tuse" type="button" aria-label="Attack"><b></b></button><button id="tswap" type="button" aria-label="Help"><b></b></button><button id="tnexthit" class="chg" type="button" aria-label="Change your attack"><i></i>Next</button><button id="tnextaid" class="chg" type="button" aria-label="Change your help"><i></i>Next</button>
 </div>
 <div id="tools"><button id="brace" type="button">Race now</button><button id="bview" type="button">View</button><button id="breset" type="button">Reset</button><button id="bpause" type="button">Pause</button></div>
 

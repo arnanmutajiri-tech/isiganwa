@@ -2,7 +2,7 @@
 import {clamp} from './route.js';
 export class Input{
   constructor(on){this.on=on;this.k={};this.s=0;this.gas=0;this.brake=0;this.hand=0;this.steer=0;this.analog=0;this.touch={gas:0,brake:0,hand:0,steer:0,on:false};this.tilt=null;this.pb=[];
-    const map={KeyC:'view',KeyR:'reset',KeyP:'pause',Escape:'pause',KeyF:'full',KeyL:'lights',KeyM:'mute',KeyN:'mute',KeyX:'up',KeyV:'down',Enter:'enter',KeyQ:'attack',Period:'attack',KeyE:'help',Slash:'help',Backspace:'reset2'};
+    const map={KeyC:'view',KeyR:'reset',KeyP:'pause',Escape:'pause',KeyF:'full',KeyH:'lights',Digit1:'nexthit',KeyK:'nexthit',Digit2:'nextaid',KeyL:'nextaid',KeyM:'mute',KeyN:'mute',KeyX:'up',KeyV:'down',Enter:'enter',KeyQ:'attack',Period:'attack',KeyE:'help',Slash:'help',Backspace:'reset2'};
     addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||(e.target.matches&&e.target.matches('input')))return;if(/^(Arrow|Space|Slash|Backspace)/.test(e.code)&&!(e.target.closest&&e.target.closest('button,select,input'))&&document.body.dataset.state==='drive')e.preventDefault();if(!e.repeat&&map[e.code])on(map[e.code],e);this.k[e.code]=1});
     addEventListener('keyup',e=>{this.k[e.code]=0});addEventListener('blur',()=>{this.k={}})}
   bindTouch(el){const T=this.touch,wheel=el.querySelector('#twheel'),press=(id,f)=>{const b=el.querySelector(id);b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch{}b.classList.add('on');f(1,e,b)});b.addEventListener('pointermove',e=>{if(b.classList.contains('on'))f(1,e,b)});for(const n of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,()=>{b.classList.remove('on');f(0)})};
@@ -13,7 +13,7 @@ export class Input{
   update(dt){const k=this.k,T=this.touch,K=(...a)=>a.some(c=>k[c])?1:0;let gas=K('ArrowUp','KeyW'),br=K('ArrowDown','KeyS'),st=K('ArrowRight','KeyD')-K('ArrowLeft','KeyA'),hand=K('Space'),back=K('KeyZ'),an=0;
     if(T.on){gas=Math.max(gas,T.gas);br=Math.max(br,T.brake);hand=Math.max(hand,T.hand);back=Math.max(back,T.back||0);if(!T.held)T.steer+=clamp(-T.steer,-dt*4,dt*4);let v=this.useTilt&&this.tilt!=null?this.tilt:T.steer;if(!st){st=Math.sign(v)*Math.abs(v)**1.25;an=1}if(this.wheelEl)this.wheelEl.style.transform=`rotate(${v*109}deg)`}
     let g=null;try{for(const p of navigator.getGamepads?navigator.getGamepads():[])if(p&&p.connected&&p.axes.length>=2){g=p;break}}catch{}
-    if(g){const b=i=>g.buttons[i]?g.buttons[i].value:0,x=g.axes[0]||0;gas=Math.max(gas,b(7));br=Math.max(br,b(6));hand=Math.max(hand,b(0)>.5?1:0);if(b(11)>.5||b(13)>.5)back=1;if(Math.abs(x)>.07){st=Math.sign(x)*((Math.abs(x)-.07)/.93)**1.5;an=1}[[3,'view'],[9,'pause'],[8,'reset'],[5,'up'],[4,'down'],[1,'attack'],[2,'help'],[12,'lights']].forEach(([i,n])=>{const p=b(i)>.5;if(p&&!this.pb[i])this.on(n);this.pb[i]=p})}
+    if(g){const b=i=>g.buttons[i]?g.buttons[i].value:0,x=g.axes[0]||0;gas=Math.max(gas,b(7));br=Math.max(br,b(6));hand=Math.max(hand,b(0)>.5?1:0);if(b(11)>.5||b(13)>.5)back=1;if(Math.abs(x)>.07){st=Math.sign(x)*((Math.abs(x)-.07)/.93)**1.5;an=1}[[3,'view'],[9,'pause'],[8,'reset'],[5,'up'],[4,'down'],[1,'attack'],[2,'help'],[12,'lights'],[14,'nexthit'],[15,'nextaid']].forEach(([i,n])=>{const p=b(i)>.5;if(p&&!this.pb[i])this.on(n);this.pb[i]=p})}
     // keys are on or off, so ease the steering in and out
     if(!an){const r=st&&Math.sign(st)!==Math.sign(this.s)&&this.s?7:st?3.2:5;this.s+=clamp(st-this.s,-dt*r,dt*r)}else this.s=st;this.gas=gas;this.brake=br;this.hand=hand;this.back=back;this.steer=this.s;this.analog=an;return this}
 }

@@ -3,7 +3,7 @@ import * as T from '../vendor/three.js';
 import {clamp,lerp,hash} from './route.js';
 import {SPEC} from './physics.js';
 import {rivalCar} from './car-model.js';
-import {Powers,POWERS,LIGHTS,ATTACKS,HELPS} from './powers.js';
+import {Powers,POWERS,LIGHTS,ATTACKS,HELPS,others} from './powers.js';
 export const COLORS=['#f2b705','#d3222b','#1f6fd6','#1f9d57','#e9e7df','#e8702a','#7d3fc4'];
 const NAMES=['Keza','Manzi','Ineza','Shema','Teta'],V=(...a)=>new T.Vector3(...a),FULL=3;
 const label=(txt,col)=>{const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.font='700 40px Saira,Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineWidth=8;x.strokeStyle='rgba(0,0,0,.7)';x.strokeText(txt,128,32,240);x.fillStyle=col==='#f2b705'?col:'#fff';x.fillText(txt,128,32,240);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;const s=new T.Sprite(new T.SpriteMaterial({map:t,transparent:true,depthWrite:false,fog:false,toneMapped:false}));s.scale.set(2.4,.6,1);s.position.y=1.75;s.renderOrder=7;return s};
@@ -28,7 +28,9 @@ class Racer{
     else{this.v=0;this.vl=0}
     this.lat+=this.vl*dt;const e=r.hw-.7;if(Math.abs(this.lat)>e){this.lat=clamp(this.lat,-e,e);this.vl*=-.3}
     this.s+=this.v*dt/st;const yt=Math.atan2(this.vl,Math.max(this.v,6));this.yaw+=(yt-this.yaw)*Math.min(1,dt*7);
-    if(this.race.power&&go&&this.end==null){this.wait=(this.wait??this.race.ai.wait*.7+Math.random()*3)-dt;if(this.wait<=0){this.wait=this.race.ai.wait+Math.random()*this.race.ai.more;const a=this.race.ahead(this),sl=Math.random()<.55?0:1,k=this.kit[sl];const ok=k==='garage'?this.hp<65:k==='umuriro'||k==='inkuba'?a&&(a.s-this.s)*st<(k==='inkuba'?380:230):k==='umuyaga'?this.race.all.some(o=>o!==this&&o.alive&&o.p.distanceTo(this.p)<13):true;const rear=k==='umuriro'&&!ok&&(b=>b&&(this.s-b.s)*st<90&&Math.random()<.5)(this.race.behind(this));if(ok||rear)this.race.use(this,sl,rear?1:0)}}}
+    if(this.race.power&&go&&this.end==null){this.wait=(this.wait??this.race.ai.wait*.7+Math.random()*3)-dt;if(this.wait<=0){this.wait=this.race.ai.wait+Math.random()*this.race.ai.more;const a=this.race.ahead(this),sl=Math.random()<.55?0:1,good=k=>k==='garage'?this.hp<65:k==='umuriro'||k==='inkuba'?a&&(a.s-this.s)*st<(k==='inkuba'?380:230):k==='umuyaga'?this.race.all.some(o=>o!==this&&o.alive&&o.p.distanceTo(this.p)<13):true;
+      // they can change powers too: keep the one in hand if it helps now, or sometimes take another that does
+      if(!good(this.kit[sl])||Math.random()<.35){const L=(sl?HELPS:ATTACKS).filter(good);if(L.length)this.kit[sl]=L[Math.random()*L.length|0]}if(sl&&this.hp<50)this.kit[1]='garage';const k=this.kit[sl],ok=good(k);const rear=k==='umuriro'&&!ok&&(b=>b&&(this.s-b.s)*st<90&&Math.random()<.5)(this.race.behind(this));if(ok||rear)this.race.use(this,sl,rear?1:0)}}}
   // in the lesson: stay at the asked distance from the player, in their lane
   follows(dt,go){const m=this.race.me,st=this.race.r.step,g=this.race.want?this.race.want(this):100,off=m.s+g/st-this.s;this.brk=0;this.v=go?clamp(m.v+off*st*.45,0,74):0;if(Math.abs(off*st)>60)this.s+=off*Math.min(1,dt*.8);this.vl=clamp((clamp(m.lat,-3,3)-this.lat)*1.2,-2.5,2.5);this.lat+=this.vl*dt;this.s+=this.v*dt/st;this.yaw+=(Math.atan2(this.vl,Math.max(this.v,6))-this.yaw)*Math.min(1,dt*7)}
   // friend's car: move smoothly between the places they send
@@ -64,6 +66,8 @@ export class Race{
       if(o.car){const b=o.car;b.p.x-=nx*best*.5;b.p.z-=nz*best*.5;if(rv<0){const j=-rv*.6;b.v.x-=nx*j;b.v.z-=nz*j;b.w.y+=clamp((nx-nz)*j*.1,-.6,.6);if(-rv>2)b.hit=Math.max(b.hit,clamp(-rv/14,.1,.7))}}else if(!o.net){const r=this.r,q=this.P.where(o.s,o.lat),side=-(nx*-q.tz+nz*q.tx),along=-(nx*q.tx+nz*q.tz);o.lat+=side*best*.5;o.s+=along*best*.5/r.step;if(rv<0){o.vl+=clamp(side*-rv*.7,-6,6);o.v=Math.max(0,o.v+along*-rv*.55);o.spin+=clamp(side*rv*.03,-.3,.3)}}}
   }
   apart(){const L=this.all;for(let i=1;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j];if(a.net||b.net||a.car||b.car||!a.alive||!b.alive)continue;const ds=Math.abs(a.s-b.s)*this.r.step,dl=a.lat-b.lat;if(ds<3.9&&Math.abs(dl)<1.95){const p=(1.95-Math.abs(dl))*.12*(dl<0?-1:1);a.lat+=p;b.lat-=p}}}
+  // change to the next attack (slot 0) or the next help (slot 1)
+  change(c,sl){if(!this.power||c.end!=null)return;c.kit[sl]=others(c.kit[sl],sl)[0];if(c.me)this.on('change',sl,null,c)}
   // ---- using a power
   // rear = 1 sends it at the cars behind
   use(c,sl,rear=0){if(!this.power||!c.alive||c.end!=null||c.cool>0)return;const k=c.kit[sl];if(!c.ammo[sl]){if(c.me)this.on('empty',sl,null,c);return}if(k==='garage'&&c.hp>=100){if(c.me)this.on('fine',null,null,c);return}c.ammo[sl]--;c.cool=.45;let ids=null;if(k==='inkuba'){ids=this.all.filter(o=>o!==c&&o.alive&&o.end==null&&(rear?o.s<c.s:o.s>c.s)&&Math.abs(o.s-c.s)*this.r.step<450).sort((a,b)=>rear?b.s-a.s:a.s-b.s).slice(0,3).map(o=>o.id)}if(k==='umuriro'){const a=rear?this.behind(c):this.ahead(c);ids=a&&Math.abs(a.s-c.s)*this.r.step<320?[a.id]:[]}

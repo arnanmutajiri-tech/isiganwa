@@ -35,6 +35,10 @@ try:
               if n=='6':
                   g.wait_for_timeout(300);down('q','#tuse');up('q','#tuse');g.wait_for_timeout(300);up('z','#tback')
               if n=='8':down('e','#tswap');up('e','#tswap')
+              if n=='9':
+                  print('  powers before',g.evaluate('game.race.me.kit'))
+                  for k,v in(('1','#tnexthit'),('2','#tnextaid')):down(k,v);up(k,v)
+                  print('  powers after',g.evaluate('game.race.me.kit'));g.wait_for_timeout(300);g.screenshot(path=f'{out}/changed.jpg',type='jpeg',quality=80)
           if t[0][:1]=='7' and 'close' in g.evaluate("document.querySelector('#warn').textContent+''").lower()+'x':pass
           if t[0][:1]=='7':g.evaluate("game.race.balls.length?(window.free=1,game.inp.steer=0):0")
           g.wait_for_timeout(120)

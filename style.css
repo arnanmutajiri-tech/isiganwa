@@ -108,3 +108,7 @@ footer{right:calc(34px + var(--sr));bottom:14px;font-size:13px;max-width:calc(10
 #trips .w{overflow:hidden}#trips b{white-space:nowrap}
 @media(max-height:620px){#done{grid-template-columns:1fr 1fr;gap:6px 8px;padding-bottom:14px;width:min(460px,88vw)}#done>*{grid-column:1/-1}#done #again,#done #dmenu{grid-column:auto}#done .stripe{margin-bottom:6px;height:8px}#dt{font-size:40px}#dt:empty,#da:empty{display:none}#done #board li:nth-child(n+4):not(.me){display:none}#done #board li{padding:2px 10px}}
 @media(max-height:860px){#dpic{display:none}}
+/* changing powers during the race */
+.alt{display:flex;gap:4px;align-items:center;margin-top:5px}#slots .alt kbd,.two .alt kbd{position:static;font-size:14px;min-width:22px;padding:1px 5px}.alt em{width:24px;height:24px;background:center/cover;opacity:.8}.two .alt em{width:20px;height:20px}
+.chg{display:none}.touch.powers #touch .chg{display:grid;justify-items:center;align-content:center;gap:2px;width:46px;height:76px;padding:0;font-size:12px;bottom:calc(24px + min(178px,46vh) + var(--sb))}.chg i{width:28px;height:28px;background:center/cover}#touch #tnexthit{left:calc(104px + var(--sl))}#touch #tnextaid{left:calc(238px + var(--sl))}.touch.powers #touch #tswap{left:calc(158px + var(--sl))}
+.touch.powers #coach{left:calc(292px + var(--sl));right:calc(112px + var(--sr));transform:none;margin:0 auto;width:fit-content;max-width:none}

@@ -8,8 +8,10 @@ export const POWERS={
   umuyaga:{name:'Umuyaga',say:'Wind blast',color:'#7ff0ff'},
   ingabo:{name:'Ingabo',say:'Shield',color:'#3f8dff'},
   garage:{name:'Garage',say:'Repair',color:'#43e07a'}};
-// each driver brings one attack and one help
+// three attacks and three helps
 export const ATTACKS=['umuriro','inkuba','umuyaga'],HELPS=['vuba','ingabo','garage'];
+// every driver can change to any of them during the race; these are the ones that come next
+export const others=(k,slot)=>{const L=slot?HELPS:ATTACKS,i=L.indexOf(k);return[L[(i+1)%3],L[(i+2)%3]]};
 // the lights on the road: red ones refill your attack, green ones refill your help
 export const LIGHTS={hit:{color:'#ff3b2f',slot:0},aid:{color:'#43e07a',slot:1}};
 const ART={...POWERS,...LIGHTS},ROWS=['hah','aha','hha','aah','haa','ahh'];
