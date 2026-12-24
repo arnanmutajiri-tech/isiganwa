@@ -2,6 +2,7 @@
 // parked cars, shop boards and street names. The numbers come from tools/real.py
 import * as T from '../vendor/three.js';
 import {clamp,lerp,hash} from './route.js';
+import {conventionArea} from './convention.js';
 const col=new T.Color(),lin=h=>{col.set(h);return[col.r,col.g,col.b]};
 const dec=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new Int16Array(u.buffer)};
 const WALL=['#efe7d6','#e8dcc2','#f3f0e8','#dfc9a4','#d8b98f','#e6d3b5','#cfd3cf','#e9cdb0','#c98f66','#b9a58a','#f1e3b8','#d9dfdc','#bcc9c4','#e2b48c','#ece6da','#c9b7a0'].map(lin);
@@ -122,8 +123,8 @@ function arenaCut(u,v){const p=Math.floor(u),x=u-p-.5,y=v-.5;if(v<.025||v>.975||
 // Petit Stade: squares in turn with diamonds round the middle and slats running to the middle, two by two
 function petitCut(u,v){const a=u*2,b=v*2,p=Math.floor(a)+Math.floor(b),x=fr(a)-.5,y=fr(b)-.5,X=Math.abs(x),Y=Math.abs(y);if(X>.468||Y>.468||X<.012||Y<.012)return true;return p%2?fr((X-Y)*8+.25)<.55:X+Y<.09||fr((X+Y)*8)<.55}
 const tube=(P,x,y,z,r0,r1,h,c,n=8)=>{for(let i=0;i<n;i++){const s=i/n*6.283,t=(i+1)/n*6.283;P.quad([x+Math.cos(t)*r0,y,z+Math.sin(t)*r0],[x+Math.cos(s)*r0,y,z+Math.sin(s)*r0],[x+Math.cos(s)*r1,y+h,z+Math.sin(s)*r1],[x+Math.cos(t)*r1,y+h,z+Math.sin(t)*r1],null,c)}};
-export function landmarks(world,Geo){const r=world.r,out=[];
-  for(const[name,X0,Z0,rad]of r.real.land||[]){const x=X0+(r.dx||0),z=Z0+(r.dz||0),N=72,pt=(i,k)=>{const j=((i%N)+N)%N,a=j/N*Math.PI*2;return[Math.cos(a)*rad[j]*k,Math.sin(a)*rad[j]*k]},g=new T.Group();let y=-1e9,lo=1e9;for(let i=0;i<N;i+=6){const p=pt(i,1),h=r.ground(x+p[0],z+p[1]);y=Math.max(y,h);lo=Math.min(lo,h)}y=lerp(lo,y,.6);
+export function landmarks(world,Geo){const r=world.r,out=conventionArea(world,Geo,{tx2,words});
+  for(const[name,X0,Z0,rad]of r.real.land||[]){if(!['Amahoro Stadium','BK Arena','Petit Stade'].includes(name))continue;const x=X0+(r.dx||0),z=Z0+(r.dz||0),N=72,pt=(i,k)=>{const j=((i%N)+N)%N,a=j/N*Math.PI*2;return[Math.cos(a)*rad[j]*k,Math.sin(a)*rad[j]*k]},g=new T.Group();let y=-1e9,lo=1e9;for(let i=0;i<N;i+=6){const p=pt(i,1),h=r.ground(x+p[0],z+p[1]);y=Math.max(y,h);lo=Math.min(lo,h)}y=lerp(lo,y,.6);
     const round=name!=='Petit Stade',len=[0];for(let i=0;i<N;i++){const a=pt(i,1),b=pt(i+1,1);len.push(len[i]+Math.hypot(a[0]-b[0],a[1]-b[1]))}const per=len[N];
     // a band round the building from one ring to the next; rings are [size, height]
     const band=(G,A,B,c,uv=8,vh=1,f=null)=>{const n=Math.round(per/uv);for(let i=0;i<N;i++){const a=pt(i+1,A[0]),b=pt(i,A[0]),p=pt(i+1,B[0]),q=pt(i,B[0]),e=f?f(i+1):0,h=f?f(i):0;const P=[[a[0],A[1],a[1]],[b[0],A[1],b[1]],[q[0],B[1]+h,q[1]],[p[0],B[1]+e,p[1]]],U=[-len[i+1]/per*n,0,-len[i]/per*n,vh];

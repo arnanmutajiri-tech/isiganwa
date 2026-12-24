@@ -8,10 +8,12 @@ R=[dict(id='zaria-airport',a='Zaria Court',b='Kigali Airport',pts=[(30.11139,-1.
  dict(id='nyarutarama-ulk',a='Nyarutarama',b='ULK, Gisozi',pts=[(30.1018,-1.9448),(30.0575,-1.9215)],hw=4.6,near=130),
  dict(id='nyamirambo',a='Nyamirambo',b='full lap',pts=[(30.05353,-1.97833),(30.05667,-1.971),(30.05867,-1.96667),(30.0556,-1.96383),(30.05067,-1.969),(30.04907,-1.97333)],hw=4.8,near=130,loop=1),
  dict(id='zaria-loop',a='Zaria Court',b='full lap',pts=[(30.1121,-1.95775),(30.1175,-1.95565),(30.1220,-1.9516),(30.12445,-1.9499),(30.1210,-1.9481),(30.1168,-1.9508),(30.1138,-1.9535),(30.1112,-1.9572)],hw=5.2,near=0,loop=1,any=1),
+ dict(id='kcc-loop',a='Convention Centre',b='full lap',pts=[(30.0975,-1.95358),(30.0964,-1.95378),(30.0957,-1.9537),(30.0945,-1.95405),(30.0931,-1.9539),(30.09235,-1.95414),(30.0919,-1.9543),(30.0914,-1.9564),(30.0929,-1.9571),(30.0951,-1.95682),(30.0981,-1.95612),(30.0984,-1.9545)],hw=5.4,near=0,loop=1,any=1,svc=1),
  dict(id='kigali-gisenyi',a='Kigali',b='Gisenyi',pts=[(30.0588,-1.9440),(30.0445,-1.9395),(29.6349,-1.4998),(29.2585,-1.7022)],stops=[('Kigali',0),('Musanze',2),('Gisenyi',3)],hw=3.8,near=75,hs=45)]
 LA=1.75; M=111320*math.cos(math.radians(LA)); MY=110574; O=(29.7,-1.72)
 XY=lambda c:np.stack([(np.asarray(c)[:,0]-O[0])*M,-(np.asarray(c)[:,1]-O[1])*MY],-1)
 WT=dict(motorway=1,trunk=1,primary=1,secondary=1.05,tertiary=1.35,unclassified=2.2,residential=2.4,living_street=3)
+if any(r.get('svc') and r['id'] in ONLY for r in R): WT['service']=1.6
 G=collections.defaultdict(list);NM={};k6=lambda c:(round(c[0],6),round(c[1],6)); streets=[]
 for r in json.load(open(D+'/seg_all.json')):
     c=r['class']

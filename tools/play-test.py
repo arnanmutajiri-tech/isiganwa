@@ -12,7 +12,7 @@ try:
         g.add_init_script("localStorage.setItem('isiganwa.options',JSON.stringify({quality:'low'}))")
         g.goto('http://localhost:8130/index.html');g.wait_for_function('window.ok',timeout=30000)
         if touch:
-            g.tap('#trips button[data-id=ulk]');g.wait_for_function("document.body.dataset.state==='menu'&&game.opt.trip==='ulk'");g.tap('#go')
+            g.tap('#trips button[data-id=zaria]');g.wait_for_function("document.body.dataset.state==='menu'&&game.opt.trip==='zaria'");g.tap('#go')
         else: g.click('#go')
         g.wait_for_function("game.state==='drive'",timeout=25000)
         if touch:

@@ -88,3 +88,7 @@ footer{right:calc(34px + var(--sr));bottom:14px;font-size:13px;text-shadow:0 1px
 .low{position:absolute;left:24px;right:24px;bottom:22px;display:flex;justify-content:space-between;align-items:flex-end}.sp b{font:800 84px/.8 "Saira Extra Condensed","Arial Narrow",Arial,sans-serif}.sp small{margin-left:6px;font-size:16px}.bar{height:10px;background:rgba(12,13,15,.6);margin-bottom:8px}.bar i{display:block;height:100%;background:#43e07a}.two{display:flex;gap:8px}.two .slot{width:72px}.two .slot i{height:72px}.two .slot span{font-size:15px;white-space:nowrap}.two .slot b{top:44px}.half:nth-child(2) .who b{color:#ff6a60}.touch .nt{display:none}.duo #tools #bview,.duo #tools #breset{display:none}
 @media(max-height:620px){[data-mode=duo] .kit p{display:block}[data-mode=duo] #meta{display:none}}
 @media(prefers-reduced-motion:reduce){.pop{animation:none}*{transition:none!important}}
+#laps{margin-top:12px}#laps[hidden]{display:none}.guest #laps button:not([aria-pressed=true]){opacity:.35}
+@media(max-height:620px),(max-width:640px){#laps{margin-top:8px}#meta #dist{display:none}#fromto b{display:inline;font-size:27px;margin-right:8px}#meta{margin:6px 0}#best:empty{display:none}}
+@media(max-width:640px){.kit p{display:none}.kit{gap:6px;margin:8px 0}#card{padding-bottom:calc(66px + var(--sb))}[data-mode=duo] .kit p{display:block}}
+@media(max-height:620px) and (min-width:641px){#card{bottom:44px}#mode{margin-bottom:8px}}

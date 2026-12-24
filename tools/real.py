@@ -1,6 +1,6 @@
 # Adds the real neighbourhood to a road made by routes.py: every building with its true shape, height and roof colour,
 # real trees, bus stops, crossings, and a map of what the ground is.  real.py data.json workdir outdir
-#  workdir holds: b.json (buildings), lu.json, inf.json (Overture), chm.npz (tree heights), hgt.npz (building heights), far.npy (satellite colours)
+#  workdir (filled by tools/sources/fetch.py and tools/overture.py) holds: b.json (buildings), lu.json, inf.json (Overture), chm.npz (tree heights), hgt.npz (building heights), far.npy (satellite colours)
 import sys,json,math,base64,re,numpy as np,shapely,shapely.affinity as af
 from PIL import Image,ImageDraw,ImageFilter
 from shapely.geometry import LineString,Polygon,Point
@@ -20,8 +20,9 @@ def grid(a,box):
         lo,la=LO(x,z);u=(lo-W)/(E-W)*w-.5;v=(N-la)/(N-S)*h-.5
         return nd.map_coordinates(a,[v,u],order=o,mode='nearest') if a.ndim==2 else np.stack([nd.map_coordinates(a[...,i],[v,u],order=o,mode='nearest') for i in range(3)],-1)
     return f
-H=np.load(D+'/hgt.npz');hb=(30.098,-1.971,30.137,-1.936);hh=grid(np.where(H['h']>0,H['h'],0),hb);hp=grid(np.clip(H['p'],0,1),hb)
-sb=(30.062,-2.008,30.172,-1.898);rgb=np.load(D+'/far.npy');sat=grid(rgb,sb)
+H=np.load(D+'/hgt.npz');hb=tuple(H['box']) if 'box' in H else (30.098,-1.971,30.137,-1.936);hh=grid(np.where(H['h']>0,H['h'],0).astype(np.float32),hb);hp=grid(np.clip(H['p'],0,1).astype(np.float32),hb)
+import os
+sb=json.load(open(D+'/far.json')) if os.path.exists(D+'/far.json') else (30.062,-2.008,30.172,-1.898);rgb=np.load(D+'/far.npy');sat=grid(rgb,sb)
 c=np.load(D+'/chm.npz');R=6378137;cb=[c['b'][0]/R*180/math.pi]+[0]*3
 lat=lambda y:math.degrees(2*math.atan(math.exp(y/R))-math.pi/2);cb=(math.degrees(c['b'][0]/R),lat(c['b'][1]),math.degrees(c['b'][2]/R),lat(c['b'][3]));chm=c['a']
 # ---- buildings as one to four rectangles
@@ -55,7 +56,7 @@ def rects(P):
         if h>w:w,h,a=h,w,a+math.pi/2
         res.append((p.x,p.y,w,h,(a+math.pi)%(2*math.pi)-math.pi))
     return res
-BLD=[];LAND=[];mask=[];gone=[Polygon(p) for p in KEEP.get('clear',[])];stops=[];sig={};names=[]
+BLD=[];LAND=[];BLOCK=[];mask=[];gone=[Polygon(p) for p in KEEP.get('clear',[])];stops=[];sig={};names=[]
 def roofcol(x,z,A):
     s=max(2,math.sqrt(A)*.25);o=np.array([(0,0),(s,s),(-s,s),(s,-s),(-s,-s)]);return sat(x+o[:,0],z+o[:,1]).mean(0)
 for r in json.load(open(D+'/b.json')):
@@ -68,9 +69,14 @@ for r in json.load(open(D+'/b.json')):
     if dist>FAR or (dist>NEAR and p.area<40):continue
     nm=(r['names'] or {}).get('primary')
     for l in KEEP.get('land',[]):
-        if p.contains(Point(*XY(np.array([l[1:3]]))[0])):
+        if p.contains(Point(*XY(np.array([l[1:3]]))[0])) and (len(l)<4 or p.area<l[3]):
             t=[line_.intersection(p.exterior) for line_ in (LineString([(o.x,o.y),(o.x+math.cos(a)*400,o.y+math.sin(a)*400)]) for a in np.arange(72)*2*math.pi/72)]
             LAND.append([l[0],round(o.x-q[0,0],1),round(o.y-q[0,1],1),[round(max(math.hypot(g2.x-o.x,g2.y-o.y) for g2 in getattr(i,'geoms',[i])),1) for i in t]]);break
+    else:l=None
+    if l:mask.append(p);continue
+    # big modern buildings with a known look: their exact outline, a height and a kind of front
+    for l in KEEP.get('blocks',[]):
+        if p.contains(Point(*XY(np.array([l[1:3]]))[0])):BLOCK.append([l[0],l[3],l[4],[[round(x-q[0,0],1),round(z-q[0,1],1)] for x,z in np.array(shapely.geometry.polygon.orient(p.simplify(1.2)).exterior.coords)[:-1]]]);break
     else:l=None
     if l:mask.append(p);continue
     if any(g2.contains(o) for g2 in gone):mask.append(p);continue
@@ -99,7 +105,7 @@ bld=np.array(rows)
 # ---- what the ground is, about one metre for each dot: red = asphalt, green = grass and trees, blue = paving stones
 x0,z0=q.min(0)-380;x1,z1=q.max(0)+380;SZ=max(x1-x0,z1-z0);cx,cz=(x0+x1)/2,(z0+z1)/2;x0,z0=cx-SZ/2,cz-SZ/2;N=2048;k=N/SZ
 gx,gz=np.meshgrid(x0+(np.arange(N)+.5)/k,z0+(np.arange(N)+.5)/k);s=sat(gx,gz)
-gr=np.clip((s[...,1]/s[...,0]-.80)/.32,0,1)*np.clip(1.5-s.mean(-1)/1400,0,1)
+gr=np.clip((s[...,1]/s[...,0]-KEEP.get('dry',.80))/.32,0,1)*np.clip(1.5-s.mean(-1)/1400,0,1)
 CH=grid(chm.astype(np.float32),cb)(gx,gz);gr=np.maximum(gr*.9,np.clip(CH/4,0,1)*.8)
 def layer(polys=[],lines=[],val=255):
     im=Image.new('L',(N*2,N*2),0);w=ImageDraw.Draw(im);T=lambda c:[((x-x0)*k*2,(z-z0)*k*2) for x,z in c]
@@ -128,6 +134,7 @@ grass=[c for r,g in lu if r['class'] in('grass','garden','park') for c in ring(g
 hard=[c for r,g in lu if r['class']=='pitch' for c in ring(g)]
 A=np.maximum(layer(park),layer(lines=paved));Dd=layer(lines=dirt);B=np.maximum(np.maximum(layer(lines=brick),.5*Dd),layer([np.array(p) for p in KEEP.get('brick',[])]))
 KG=layer([np.array(p) for p in KEEP.get('grass',[])]);B=B*(1-KG);G=np.clip(np.maximum(gr,.75*layer(grass)),0,1)*(1-A)*(1-np.minimum(1,B*1.7));G=np.maximum(G,layer([np.array(p) for p in KEEP.get('grass',[])])*(1-A)*(1-B))
+if KEEP.get('lawn'):G=np.maximum(G,layer([np.array(p) for p in KEEP['lawn']]+([q] if KEEP.get('lawn_inside') else []))*.9*(1-A)*(1-np.minimum(1,B*1.7)))
 Image.fromarray((np.stack([A,G,B*(1-A)],-1)*255).astype(np.uint8)).save(f'{OUT}/{ID}-ground.webp',quality=72,method=6)
 # ---- trees: the tops in the tree height map, away from roads and houses
 hm=nd.gaussian_filter(chm.astype(np.float32),1.1);top=(nd.maximum_filter(hm,5)==hm)&(hm>2.4);j,i=np.nonzero(top)
@@ -174,7 +181,7 @@ if len(CAR)>420:CAR=[CAR[i] for i in sorted(rng.choice(len(CAR),420,replace=Fals
 print('parked cars',len(CAR),'landmarks',[l[0] for l in LAND]);print('bus stops',bus);print('crossings',cross);print('street signs',sg)
 Image.fromarray((np.clip(rgb/2700,0,1)**(1/2.2)*255).astype(np.uint8)).save(f'{OUT}/{ID}-sky.webp',quality=80,method=6)
 L=[LO(0,0)]
-d['real']=dict(b=b64(bld[:,[0,1,2,3,4,5,6,7,8,9]].ravel(),'<i2'),nb=len(bld),t=b64(np.array(T).ravel(),'<i2'),nt=len(T),g=[x0,z0,SZ],sat=[(sb[0]-29.7)*M,-(sb[3]+1.72)*MY,(sb[2]-29.7)*M,-(sb[1]+1.72)*MY],land=LAND,places=[[n,round(x-q[0,0],1),round(z-q[0,1],1),a+math.pi] for n,x,z,a in KEEP.get('places',[])],cars=b64(np.array(CAR or [[0]*3]).ravel(),'<i2'),nc=len(CAR),bus=bus,cross=cross,signs=sg)
+d['real']=dict(b=b64(bld[:,[0,1,2,3,4,5,6,7,8,9]].ravel(),'<i2'),nb=len(bld),t=b64(np.array(T).ravel(),'<i2'),nt=len(T),g=[x0,z0,SZ],sat=[(sb[0]-29.7)*M,-(sb[3]+1.72)*MY,(sb[2]-29.7)*M,-(sb[1]+1.72)*MY],land=LAND,block=BLOCK,places=[[n,round(x-q[0,0],1),round(z-q[0,1],1),a+math.pi] for n,x,z,a in KEEP.get('places',[])],cars=b64(np.array(CAR or [[0]*3]).ravel(),'<i2'),nc=len(CAR),bus=bus,cross=cross,signs=sg)
 d['bd']=b64(np.zeros(7),'<i2');d['nb']=0
 d['credit']='Roads and buildings © OpenStreetMap contributors, Overture Maps Foundation (ODbL). Building heights: Google Open Buildings 2.5D (CC BY 4.0). Trees: Meta and WRI canopy map (CC BY 4.0). Land colours: contains modified Copernicus Sentinel data 2026. Hills: Mapzen Terrain Tiles on AWS.'
 s=json.dumps(d,separators=(',',':'));open(f'{OUT}/{ID}.json','w').write(s);print('KB',len(s)//1000)

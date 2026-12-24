@@ -5,8 +5,9 @@ A 3D racing game on real Rwandan roads. No build step: open `index.html` through
 - `tools/street-pics.py` and `tools/city-atlas.py` cut the shops, homes, flats, paving and moto taxi out of Arnan's pictures.
 - `server/` the online rooms and leaderboard (Cloudflare Workers, free plan). `src/config.js` holds its address.
 - `data/` roads, hills and buildings from OpenStreetMap contributors and Overture Maps (ODbL). Building heights: Google Open Buildings 2.5D (CC BY 4.0). Trees: Meta and WRI canopy height map (CC BY 4.0). Land and roof colours: contains modified Copernicus Sentinel data 2026.
-- `tools/real.py` adds the real neighbourhood to a road made by `tools/routes.py`; `tools/city-atlas.py` makes the wall pictures.
+- `src/convention.js` the Convention Centre hill: dome, hall, hotel, the office blocks and the square.
+- `tools/sources/fetch.py` gets building heights, tree heights and satellite colours for a new place. `tools/real.py` adds the real neighbourhood to a road made by `tools/routes.py`; `tools/city-atlas.py` makes the wall pictures.
 - Tests: `node tools/drive-test.mjs`, `python3 tools/play-test.py`, `python3 tools/friends-test.py`, `python3 tools/duo-test.py`.
 
 ## Switching on the online rooms
-In Cloudflare: Workers & Pages, Create application, GitHub, pick this repository. Worker name `isiganwa-rooms`, deploy command `npx wrangler deploy --config server/wrangler.jsonc`, no build command. Save and Deploy. Then put the `workers.dev` address in `src/config.js`, and the site's address in `SITES` in `server/wrangler.jsonc`. With Settings, Builds connected to this repository, every push to `main` updates the server too. A new road also needs its length in `ROADS` in `server/core.js`.
+In Cloudflare: Workers & Pages, Create application, GitHub, pick this repository. Worker name `isiganwa-rooms`, deploy command `npx wrangler deploy --config server/wrangler.jsonc`, no build command. Save and Deploy. Then put the `workers.dev` address in `src/config.js`, and the site's address in `SITES` in `server/wrangler.jsonc`. With Settings, Builds connected to this repository, every push to `main` updates the server too. A new road also needs its length in `ROADS` in `server/core.js` (a loop also goes in `LOOPS`). Roads marked `off` in `src/main.js` are kept but not shown on the menu.

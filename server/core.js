@@ -1,11 +1,15 @@
 // Rules of a race room and of the leaderboard. Plain JavaScript, so it runs on Cloudflare and in the local tests.
-export const ROADS={remera:11586,zaria:2855,ulk:8949,nyamirambo:4768,'musanze-gisenyi':59800,'kigali-musanze':91300,'kigali-gisenyi':151100};
+// real loops, one lap in metres. Players choose 1, 2 or 3 laps, and each has its own times: .l1, .l2 and .0 for three
+export const LOOPS={remera:3862,convention:2076};
+export const ROADS={convention:6228,remera:11586,zaria:2855,ulk:8949,nyamirambo:4768,'musanze-gisenyi':59800,'kigali-musanze':91300,'kigali-gisenyi':151100};
+// how long a race is, from its leaderboard name
+export const metres=k=>{const[id,v]=String(k).split('.'),l=LOOPS[id];return!ROADS[id]?0:v==='l1'?l||0:v==='l2'?2*l||0:ROADS[id]};
 const TIMES=['sunrise','day','sunset','night'],BAD=/f+u+c+k|sh[i1]t|b[i1]tch|n[i1]gg|c+u+n+t|d[i1]ck|p[o0]rn|r[a4]pe|h[i1]tler|inyenzi|interahamwe/i;
 export const cleanName=s=>{s=String(s||'').normalize('NFKC').replace(/[^\p{L}\p{N} .'-]/gu,'').replace(/\s+/g,' ').trim().slice(0,14);return!s||BAD.test(s.replace(/[ .'-]/g,''))?'Driver':s};
 export const COLORS=['#d3222b','#1f6fd6','#1f9d57','#e9e7df','#e8702a','#7d3fc4'];
 const num=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b;
 export class Room{
-  constructor(){this.p=new Map();this.o={trip:'zaria',swap:0,time:'day',rain:0,power:1};this.phase='lobby';this.n=0;this.t0=0}
+  constructor(){this.p=new Map();this.o={trip:'zaria',swap:0,laps:3,time:'day',rain:0,power:1};this.phase='lobby';this.n=0;this.t0=0}
   say(m,not){const s=JSON.stringify(m);for(const[id,c]of this.p)if(id!==not)try{c.send(s)}catch{}}
   state(){const players=[...this.p].map(([id,c])=>({id,name:c.name,color:c.color,ready:c.ready}));for(const[id,c]of this.p)try{c.send(JSON.stringify({t:'room',you:id,host:this.host,players,o:this.o,phase:this.phase}))}catch{}}
   // returns the player's id, or a reason why they can't come in
@@ -20,9 +24,9 @@ export class Room{
     else if(m.t==='pick'){if(this.phase==='race'&&num(m.r,0,5000)&&num(m.k,0,2))this.say({t:'pick',id,r:m.r|0,k:m.k|0},id)}
     else if(m.t==='boom'){if(this.phase==='race')this.say({t:'boom',id,by:this.p.has(m.by)?m.by:null},id)}
     else if(m.t==='ready'){const r=!!m.v;if(c.ready!==r){c.ready=r;this.state()}}
-    else if(m.t==='set'){if(id!==this.host||this.phase==='race'||!m.o)return;const o=m.o;if(!ROADS[o.trip]||!TIMES.includes(o.time))return;const trip=o.trip!==this.o.trip||!!o.swap!==!!this.o.swap;this.o={trip:o.trip,swap:o.swap?1:0,time:o.time,rain:o.rain?1:0,power:o.power===0?0:1};if(trip)for(const x of this.p.values())x.ready=false;this.state()}
+    else if(m.t==='set'){if(id!==this.host||this.phase==='race'||!m.o)return;const o=m.o;if(!ROADS[o.trip]||!TIMES.includes(o.time))return;const trip=o.trip!==this.o.trip||!!o.swap!==!!this.o.swap;this.o={trip:o.trip,swap:o.swap?1:0,laps:o.laps===1||o.laps===2?o.laps:3,time:o.time,rain:o.rain?1:0,power:o.power===0?0:1};if(trip)for(const x of this.p.values())x.ready=false;this.state()}
     else if(m.t==='start'){if(id!==this.host||this.phase==='race'||[...this.p.values()].some(x=>!x.ready))return;this.phase='race';this.t0=now;for(const x of this.p.values())x.end=null;this.say({t:'go',seed:1+Math.floor(Math.random()*9999),players:[...this.p].map(([i,x])=>({id:i,name:x.name,color:x.color})),o:this.o})}
-    else if(m.t==='end'){const took=(now-this.t0)/1000;if(this.phase!=='race'||c.end!=null||!num(m.time,ROADS[this.o.trip]/75,took+3))return;c.end=m.time;this.say({t:'end',id,time:m.time},id);this.over()}
+    else if(m.t==='end'){const took=(now-this.t0)/1000;if(this.phase!=='race'||c.end!=null||!num(m.time,metres(this.o.trip+(LOOPS[this.o.trip]&&this.o.laps<3?'.l'+this.o.laps:''))/75,took+3))return;c.end=m.time;this.say({t:'end',id,time:m.time},id);this.over()}
     else if(m.t==='lobby'){if(id===this.host&&this.phase!=='lobby'){this.phase='lobby';this.say({t:'back'});this.state()}}
   }
 }
@@ -30,9 +34,9 @@ export class Room{
 export class Board{
   constructor(q){this.q=q;q('CREATE TABLE IF NOT EXISTS best(road TEXT,dev TEXT,name TEXT,time REAL,at INTEGER,phone INTEGER,PRIMARY KEY(road,dev))');q('CREATE TABLE IF NOT EXISTS week(road TEXT,dev TEXT,wk INTEGER,name TEXT,time REAL,phone INTEGER,PRIMARY KEY(road,dev,wk))')}
   static week(now){return Math.floor((now/864e5-4)/7)} // weeks start on Monday
-  top(road,now=Date.now()){if(!road||!ROADS[road.split('.')[0]])return null;return{all:this.q('SELECT name,time,phone FROM best WHERE road=? ORDER BY time LIMIT 10',road),week:this.q('SELECT name,time,phone FROM week WHERE road=? AND wk=? ORDER BY time LIMIT 10',road,Board.week(now))}}
+  top(road,now=Date.now()){if(!road||!metres(road))return null;return{all:this.q('SELECT name,time,phone FROM best WHERE road=? ORDER BY time LIMIT 10',road),week:this.q('SELECT name,time,phone FROM week WHERE road=? AND wk=? ORDER BY time LIMIT 10',road,Board.week(now))}}
   // ten times along the road must rise steadily and stay below what the car can do
-  static fair(road,time,cp){const L=ROADS[road.split('.')[0]];if(!L||!/^[a-z-]+\.[01]$/.test(road)||!num(time,L/68,86400)||!Array.isArray(cp)||cp.length!==9)return false;let p=0;for(const t of[...cp,time]){if(!Number.isFinite(t)||t-p<L/10/72)return false;p=t}return true}
+  static fair(road,time,cp){const L=metres(road);if(!L||!/^[a-z-]+\.([01]|l[12])$/.test(road)||!num(time,L/68,86400)||!Array.isArray(cp)||cp.length!==9)return false;let p=0;for(const t of[...cp,time]){if(!Number.isFinite(t)||t-p<L/10/72)return false;p=t}return true}
   add(e,now=Date.now()){if(!e||!Board.fair(String(e.road),e.time,e.cp)||!/^[a-z0-9]{16}$/.test(e.dev))return null;const name=cleanName(e.name),t=Math.round(e.time*100)/100,ph=e.phone?1:0,wk=Board.week(now);
     this.q('INSERT INTO best VALUES(?,?,?,?,?,?) ON CONFLICT(road,dev) DO UPDATE SET name=excluded.name,time=excluded.time,at=excluded.at,phone=excluded.phone WHERE excluded.time<best.time',e.road,e.dev,name,t,now,ph);
     this.q('INSERT INTO week VALUES(?,?,?,?,?,?) ON CONFLICT(road,dev,wk) DO UPDATE SET name=excluded.name,time=excluded.time,phone=excluded.phone WHERE excluded.time<week.time',e.road,e.dev,wk,name,t,ph);this.q('DELETE FROM week WHERE wk<?',wk-1);

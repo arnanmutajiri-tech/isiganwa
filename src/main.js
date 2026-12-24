@@ -13,14 +13,16 @@ const $=s=>document.querySelector(s),base=new URL('../',import.meta.url).href,V=
 const mem={get(k,d){try{const v=localStorage.getItem('isiganwa.'+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem('isiganwa.'+k,JSON.stringify(v))}catch{}}};
 
 const PICS=['L3','L5','L6','L7','L8']; // pictures of the finish buildings
+// off: kept for later, not on the menu
 export const TRIPS=[
-  {id:'remera',file:'zaria-loop',a:'Zaria Court',b:'Amahoro Stadium, 3 laps',km:3.9,loop:1,laps:3,look:'remera'},
+  {id:'remera',file:'zaria-loop',a:'Zaria Court',b:'Amahoro Stadium loop',km:3.9,loop:1,look:'remera'},
+  {id:'convention',file:'kcc-loop',a:'Convention Centre',b:'Kigali Heights loop',km:2.1,loop:1,look:'convention'},
   {id:'zaria',file:'zaria-airport',a:'Zaria Court',b:'Kigali Airport',km:2.9,look:'avenue'},
-  {id:'ulk',file:'nyarutarama-ulk',a:'Nyarutarama',b:'ULK, Gisozi',km:9,look:'garden'},
-  {id:'nyamirambo',file:'nyamirambo',a:'Nyamirambo',b:'One full lap',km:4.8,loop:1,look:'street'},
-  {id:'musanze-gisenyi',file:'kigali-gisenyi',a:'Musanze',b:'Gisenyi',km:59.8,s:[1,2]},
-  {id:'kigali-musanze',file:'kigali-gisenyi',a:'Kigali',b:'Musanze',km:91.3,s:[0,1]},
-  {id:'kigali-gisenyi',file:'kigali-gisenyi',a:'Kigali',b:'Gisenyi',km:151.1,s:[0,2]}];
+  {id:'ulk',file:'nyarutarama-ulk',a:'Nyarutarama',b:'ULK, Gisozi',km:9,look:'garden',off:1},
+  {id:'nyamirambo',file:'nyamirambo',a:'Nyamirambo',b:'One full lap',km:4.8,loop:1,look:'street',off:1},
+  {id:'musanze-gisenyi',file:'kigali-gisenyi',a:'Musanze',b:'Gisenyi',km:59.8,s:[1,2],off:1},
+  {id:'kigali-musanze',file:'kigali-gisenyi',a:'Kigali',b:'Musanze',km:91.3,s:[0,1],off:1},
+  {id:'kigali-gisenyi',file:'kigali-gisenyi',a:'Kigali',b:'Gisenyi',km:151.1,s:[0,2],off:1}];
 const TIMES={ // light for each time of day
   sunrise:{sky:'sunrise',el:9,sun:0xffc48a,si:3.1,hemi:.42,fog:0xe7bf97,fd:.00020,exp:1.0,top:0x8fa6c4,lamps:.0},
   day:{sky:'day',el:50,sun:0xfff2df,si:3.9,hemi:.55,fog:0xb7cbdc,fd:.00012,exp:.92,top:0x2f6db5,lamps:0},
@@ -28,8 +30,8 @@ const TIMES={ // light for each time of day
   night:{sky:null,el:38,sun:0x9db8ff,si:.6,hemi:1.5,fog:0x0b111c,fd:.00030,exp:1.15,top:0x0a1122,lamps:1}};
 const Q={low:{px:1,shadow:0,post:0,view:420,grid:12,trees:.45,aniso:2},medium:{px:1.25,shadow:1024,post:0,view:700,grid:16,trees:.75,aniso:4},high:{px:1.75,shadow:2048,post:1,view:1000,grid:24,trees:1,aniso:8}};
 const phone=matchMedia('(pointer:coarse)').matches;
-const opt=Object.assign({trip:'remera',swap:0,time:'day',rain:0,gears:'auto',quality:phone?'low':'high',steer:'wheel',mode:'power',shoot:1,hit:'umuriro',aid:'vuba',hit2:'inkuba',aid2:'ingabo',name:''},mem.get('options',{}));if(!(phone?['clock','power','friends']:['clock','power','friends','duo']).includes(opt.mode))opt.mode='power';
-if(!TRIPS.some(t=>t.id===opt.trip))opt.trip='remera';if(!TIMES[opt.time])opt.time='day';if(!Q[opt.quality])opt.quality='medium';
+const opt=Object.assign({trip:'remera',laps:3,swap:0,time:'day',rain:0,gears:'auto',quality:phone?'low':'high',steer:'wheel',mode:'power',shoot:1,hit:'umuriro',aid:'vuba',hit2:'inkuba',aid2:'ingabo',name:''},mem.get('options',{}));if(!(phone?['clock','power','friends']:['clock','power','friends','duo']).includes(opt.mode))opt.mode='power';
+if(!TRIPS.some(t=>t.id===opt.trip&&!t.off)){opt.trip='remera';opt.swap=0}if(![1,2,3].includes(opt.laps))opt.laps=3;if(!TIMES[opt.time])opt.time='day';if(!Q[opt.quality])opt.quality='medium';
 
 let R,scene,cam,sun,hemi,dome,composer,fx,bloom,pm,tex={},route,world,car,model,rain,ghostT=0,state='load',view=mem.get('view',0),fov=62,shake=0,camP=V(),camL=V(),t0=0,time=0,count=0,lapS=0,done=false,wrong=0,mute=mem.get('mute',false),lights=null,orbit=0,back=0,envT=null,race=null,clock=0,cps=[],roster=null,room=null,guest=false,goMsg=null,sent=0;
 const snd=new Sound(),hud=new Hud(),cache={};
@@ -71,12 +73,14 @@ function setQuality(){const q=Q[opt.quality];R.shadowMap.enabled=!!q.shadow;sun.
   for(const k in tex)if(tex[k]){tex[k].anisotropy=q.aniso}scene.traverse(o=>{if(o.material)o.material.needsUpdate=true});size()}
 const trip=()=>TRIPS.find(t=>t.id===opt.trip);
 export const names=()=>{const t=trip();return opt.swap&&!t.loop?[t.b,t.a]:[t.a,t.b]};
-const bestKey=()=>`best.${opt.trip}.${opt.swap&&!trip().loop?1:0}`;
+// loops keep their times apart for 1, 2 and 3 laps
+const laps=()=>trip().loop?opt.laps:1,kind=()=>trip().loop?opt.laps===3?'0':'l'+opt.laps:opt.swap?'1':'0';
+const bestKey=()=>`best.${opt.trip}.${kind()}`;
 async function loadTrip(){
   const t=trip(),job=loadTrip.n=(loadTrip.n||0)+1;state='load';document.body.dataset.state='load';hud.loading(names());
   try{cache[t.file]=cache[t.file]||await hud.fetch(`${base}data/${t.file}.json`)}catch(e){hud.fail();return}if(job!==loadTrip.n)return;
   const d=cache[t.file];if(d.real&&!d.tex){const L=new T.TextureLoader(),one=(f,c)=>L.loadAsync(`${base}data/${t.file}-${f}.webp`).then(x=>{if(c)x.colorSpace=T.SRGBColorSpace;x.anisotropy=8;return x});try{d.tex=await Promise.all([one('ground',0),one('sky',1),...['kigali-street','clay-tiles','paving-clay'].map(f=>L.loadAsync(`${base}assets/${f}.webp`).then(x=>{x.colorSpace=T.SRGBColorSpace;x.anisotropy=8;if(f!=='kigali-street')x.wrapS=x.wrapT=T.RepeatWrapping;return x}))])}catch{hud.fail();return}if(job!==loadTrip.n)return}if(d.tex)[tex.ground,tex.sat,tex.street,tex.tiles,tex.clay]=d.tex;let a=0,b=d.n-1;if(t.s){a=d.stops[t.s[0]][1];b=d.stops[t.s[1]][1]}if(opt.swap&&!t.loop)[a,b]=[b,a];
-  await new Promise(r=>setTimeout(r,30));endRace();if(world){world.dispose();world=null}route=new Route(d,a,b);route.laps=t.laps||1;world=new World(scene,route,tex,Q[opt.quality],{names:names(),look:t.look||'country'});car=new Car(route);car.auto=opt.gears==='auto';setTime();hud.route(route,names());
+  await new Promise(r=>setTimeout(r,30));endRace();if(world){world.dispose();world=null}route=new Route(d,a,b);route.laps=laps();world=new World(scene,route,tex,Q[opt.quality],{names:names(),look:t.look||'country'});car=new Car(route);car.auto=opt.gears==='auto';setTime();hud.route(route,names());
   const i=route.startI;let left=1,total=0,h=0;while(left>0){left=world.update(route.x[i],route.z[i],i,6);total=Math.max(total,left);hud.build(1-left/Math.max(1,total));if(++h%2===0)await new Promise(r=>setTimeout(r,0));if(job!==loadTrip.n)return}
   toMenu();if(room)net.send({t:'ready',v:1})}
 function endRace(){if(race){race.dispose();race=null}if(duo){duo[1].model.group.visible=false;duo=null;document.body.classList.remove('duo');if(world)world.eyes.length=1;model.group.visible=true;size()}}
@@ -170,24 +174,25 @@ function frame(n){requestAnimationFrame(frame);R.info.reset();const dt=Math.min(
   // if the device can't keep up, step the graphics down once
   if(raw<.5&&state==='drive'){fps+=(1/Math.max(raw,.004)-fps)*.03;if(fps<29&&time>4){slow+=dt;if(slow>3){slow=0;fps=45;const k=opt.quality==='high'?'medium':opt.quality==='medium'?'low':null;if(k){opt.quality=k;world.q=Q[k];world.again();setQuality();hud.toast(`Graphics set to ${k} for a smoother drive`)}}}else slow=0}}
 // ---- friends
-const roadKey=()=>`${opt.trip}.${opt.swap&&!trip().loop?1:0}`;
+const roadKey=()=>`${opt.trip}.${kind()}`;
 async function showTop(){const k=roadKey();hud.top(null);if(!online||opt.mode!=='clock')return;const t=await top(k);if(k===roadKey()&&opt.mode==='clock')hud.top(t)}
+function setLaps(){if(!route)return;route.laps=laps();if(state==='menu'){hud.menu(mem.get(bestKey(),null));showTop()}}
 function go(){if(opt.mode!=='friends'){drive();return}if(room&&!guest)net.send({t:'start'})}
 function enter(code,fresh){opt.name=hud.myName();mem.set('options',opt);hud.roomNote(fresh?'Opening your room':'Looking for the room');net.join(code,opt.name,fresh)}
 function leaveRoom(){net.leave();room=null;guest=false;hud.room(null)}
 // the online server has its own list of roads; if a new road isn't on it yet, friends race on another one
 const known={};async function knows(){const id=opt.trip;return known[id]=known[id]||!!await top(id+'.0')}
-async function shareSet(){if(room&&!guest&&!await knows()){hud.toast('Friends can’t race on this road just yet, so here is another one');opt.trip='nyamirambo';opt.swap=0;hud.sync();loadTrip()}if(room&&!guest)net.send({t:'set',o:{trip:opt.trip,swap:opt.swap,time:opt.time,rain:opt.rain,power:opt.shoot}})}
+async function shareSet(){if(room&&!guest&&!await knows()){hud.toast('Friends can’t race on this road just yet, so here is another one');opt.trip='remera';opt.swap=0;hud.sync();loadTrip()}if(room&&!guest)net.send({t:'set',o:{trip:opt.trip,swap:opt.swap,laps:opt.laps,time:opt.time,rain:opt.rain,power:opt.shoot}})}
 function heard(m){
   if(m.t==='no'){room=null;hud.room(null);hud.roomNote(m.why)}
   else if(m.t==='lost'){const was=room;room=null;guest=false;hud.room(null);hud.roomNote(m.was?'The connection to the room was lost.':'The room can’t be reached. Check your internet and try again.');if(was&&state!=='menu'&&state!=='load')hud.toast('Connection lost. You can still finish the road')}
-  else if(m.t==='room'){const first=!room;room={you:m.you,host:m.host,players:m.players,phase:m.phase,code:net.code};guest=m.host!==m.you;hud.room(room);if(!guest){if(first)shareSet().then(()=>{if(state==='menu')net.send({t:'ready',v:1})})}else{const o=m.o,trip0=opt.trip+opt.swap;const sky=opt.time!==o.time||opt.rain!==o.rain;Object.assign(opt,{trip:o.trip,swap:o.swap,time:o.time,rain:o.rain,shoot:o.power});hud.sync();if(trip0!==opt.trip+opt.swap&&state!=='drive')loadTrip();else{if(sky&&world){setTime();lights=TIMES[opt.time].lamps>0||!!opt.rain}if(first&&state==='menu')net.send({t:'ready',v:1})}}}
+  else if(m.t==='room'){const first=!room;room={you:m.you,host:m.host,players:m.players,phase:m.phase,code:net.code};guest=m.host!==m.you;hud.room(room);if(!guest){if(first)shareSet().then(()=>{if(state==='menu')net.send({t:'ready',v:1})})}else{const o=m.o,trip0=opt.trip+opt.swap;const sky=opt.time!==o.time||opt.rain!==o.rain;Object.assign(opt,{trip:o.trip,swap:o.swap,laps:o.laps||3,time:o.time,rain:o.rain,shoot:o.power});hud.sync();if(trip0!==opt.trip+opt.swap&&state!=='drive')loadTrip();else{setLaps();if(sky&&world){setTime();lights=TIMES[opt.time].lamps>0||!!opt.rain}if(first&&state==='menu')net.send({t:'ready',v:1})}}}
   else if(m.t==='go'){goMsg=m;drive()}
   else if(m.t==='back'){if(state!=='menu'&&state!=='load'){state='menu';toMenu()}}
   else if(race){if(m.t==='s')race.hear(m.id,m.d);else if(m.t==='left'){const c=race.all.find(o=>o.id===m.id);if(c)hud.toast(`${c.name} left`);race.gone(m.id)}else race.heard(m)}}
 async function start(){
   try{initGL()}catch(e){console.error(e);hud.fail('This browser can’t show 3D graphics. Try Chrome, Edge or Safari on another device.');return}
-  hud.bind({opt,TRIPS,names,save:()=>mem.set('options',opt),best:()=>mem.get(bestKey(),null),bestOf:id=>mem.get(`best.${id}.0`,null),drive:go,trip:()=>{shareSet();loadTrip()},time:()=>{shareSet();setTime();lights=TIMES[opt.time].lamps>0||!!opt.rain},mode:()=>{if(opt.mode!=='friends'&&room)leaveRoom();hud.sync();showTop()},make:()=>enter(newCode(),1),enter:c=>enter(c,0),leave:leaveRoom,share:shareSet,isGuest:()=>guest,use:()=>act('attack'),help:()=>act('help'),online,quality:()=>{world.q=Q[opt.quality];world.again();setQuality()},gears:()=>{car.auto=opt.gears==='auto'},resume:()=>pause(false),menu:toMenu,again:()=>{if(room){if(!guest)net.send({t:'lobby'})}else drive()},full,view:()=>act('view'),reset:()=>act('reset'),pause:()=>act('pause')});
+  hud.bind({opt,TRIPS,names,save:()=>mem.set('options',opt),best:()=>mem.get(bestKey(),null),bestOf:id=>mem.get(`best.${id}.0`,null),drive:go,trip:()=>{shareSet();loadTrip()},time:()=>{shareSet();setTime();lights=TIMES[opt.time].lamps>0||!!opt.rain},mode:()=>{if(opt.mode!=='friends'&&room)leaveRoom();hud.sync();showTop()},make:()=>enter(newCode(),1),enter:c=>enter(c,0),leave:leaveRoom,share:shareSet,laps:()=>{shareSet();setLaps()},isGuest:()=>guest,use:()=>act('attack'),help:()=>act('help'),online,quality:()=>{world.q=Q[opt.quality];world.again();setQuality()},gears:()=>{car.auto=opt.gears==='auto'},resume:()=>pause(false),menu:toMenu,again:()=>{if(room){if(!guest)net.send({t:'lobby'})}else drive()},full,view:()=>act('view'),reset:()=>act('reset'),pause:()=>act('pause')});
   if(phone||matchMedia('(any-pointer:coarse)').matches&&innerWidth<1100){inp.touch.on=true;document.body.classList.add('touch')}inp.bindTouch(document);
   await loadTex();setQuality();requestAnimationFrame(frame);await loadTrip();window.ok=1;const h=location.hash.match(/^#r-([A-Z2-9]{5})$/i);if(h&&online){opt.mode='friends';hud.sync();hud.code(h[1].toUpperCase())}}
 // used by the automatic checks
