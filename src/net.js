@@ -12,5 +12,6 @@ export class Net{
   send(m){if(this.open&&(m.t!=='s'||this.ws.bufferedAmount<20000))this.ws.send(JSON.stringify(m))}
   leave(){const w=this.ws;this.ws=null;if(w)w.close()}
 }
-export async function top(road){if(!online)return null;try{const r=await fetch(`${SERVER}/top?road=${encodeURIComponent(road)}`,{signal:AbortSignal.timeout(6000)});return r.ok?await r.json():null}catch{return null}}
-export async function post(entry){if(!online)return null;try{const r=await fetch(`${SERVER}/time`,{method:'POST',headers:{'content-type':'text/plain'},body:JSON.stringify(entry),signal:AbortSignal.timeout(8000)});return r.ok?await r.json():null}catch{return null}}
+export async function top(road){if(!online||!navigator.onLine)return null;try{const r=await fetch(`${SERVER}/top?road=${encodeURIComponent(road)}`,{signal:AbortSignal.timeout(6000)});return r.ok?await r.json():null}catch{return null}}
+// null: no connection, false: the server said no
+export async function post(entry){if(!online||!navigator.onLine)return null;try{const r=await fetch(`${SERVER}/time`,{method:'POST',headers:{'content-type':'text/plain'},body:JSON.stringify(entry),signal:AbortSignal.timeout(8000)});return r.ok?await r.json():false}catch{return null}}

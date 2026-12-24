@@ -6,8 +6,6 @@
 <meta name="claude:search" content="A 3D driving game on real Rwandan roads. Ten real roads from Zaria Court to Gisenyi, each won race opens the next, with a short lesson and beginner, intermediate and pro races. Choose the time of day and weather, and race a yellow hatchback against other cars with glowing power-ups on the road, race a friend on one keyboard with a split screen, or drive against the clock. Keyboard, game controller or touch. Arcade racing game, kart-style power-ups, time trial.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#101114">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Extra+Condensed:wght@600;800&family=Saira:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body data-state="load">
@@ -42,6 +40,7 @@
     <div id="rin"><p>Room <b id="rcode"></b></p><ul id="rlist"></ul><div data-opt="shoot" role="group" aria-label="Powers in this race"><button type="button" value="1">Shoot each other</button><button type="button" value="0">Just racing</button></div><p id="rwait"></p><div class="row"><button id="rlink" type="button">Copy the link</button><button id="rleave" type="button">Leave</button></div></div>
     <p id="rnote" role="status"></p>
   </div>
+  <p id="offnote" hidden></p>
   <div id="top10" hidden><h2>Fastest on this road</h2><ol></ol></div>
   <div class="row"><button id="go" type="button">Drive</button><button id="learn" type="button">Learn<span class="long"> the buttons</span></button><button id="swap" type="button">Swap<span class="long"> start and finish</span></button><button id="more" type="button" aria-expanded="false" class="sonly">Options</button></div>
   <p class="keys" id="keys"></p>
