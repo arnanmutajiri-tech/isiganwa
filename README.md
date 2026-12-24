@@ -6,6 +6,7 @@ A 3D racing game on real Rwandan roads. No build step: open `index.html` through
 - `server/` the online rooms and leaderboard (Cloudflare Workers, free plan). `src/config.js` holds its address.
 - `data/` roads, hills and buildings from OpenStreetMap contributors and Overture Maps (ODbL). Building heights: Google Open Buildings 2.5D (CC BY 4.0). Trees: Meta and WRI canopy height map (CC BY 4.0). Land and roof colours: contains modified Copernicus Sentinel data 2026.
 - `src/golf.js` the lake and the greens of the golf course below Nyarutarama.
+- `src/downtown.js` the city centre: Centenary buildings, the towers, both roundabouts and the KIGALI letters.
 - `src/convention.js` the Convention Centre hill: dome, hall, hotel, the office blocks and the square.
 - `tools/sources/fetch.py` gets building heights, tree heights and satellite colours for a new place. `tools/real.py` adds the real neighbourhood to a road made by `tools/routes.py`; `tools/city-atlas.py` makes the wall pictures.
 - Tests: `node tools/drive-test.mjs`, `python3 tools/play-test.py`, `python3 tools/friends-test.py`, `python3 tools/duo-test.py`.

@@ -76,7 +76,10 @@ for r in json.load(open(D+'/b.json')):
     if l:mask.append(p);continue
     # big modern buildings with a known look: their exact outline, a height and a kind of front
     for l in KEEP.get('blocks',[]):
-        if p.contains(Point(*XY(np.array([l[1:3]]))[0])):BLOCK.append([l[0],l[3],l[4],[[round(x-q[0,0],1),round(z-q[0,1],1)] for x,z in np.array(shapely.geometry.polygon.orient(p.simplify(1.2)).exterior.coords)[:-1]]]);break
+        if p.contains(Point(*XY(np.array([l[1:3]]))[0])):
+            if line.distance(p)<d['hw']+3.2: # the outline reaches into the road: cut that part off
+                p=p.difference(line.buffer(d['hw']+3.2));p=max(getattr(p,'geoms',[p]),key=lambda a:a.area)
+            BLOCK.append([l[0],l[3],l[4],[[round(x-q[0,0],1),round(z-q[0,1],1)] for x,z in np.array(shapely.geometry.polygon.orient(p.simplify(1.2)).exterior.coords)[:-1]]]);break
     else:l=None
     if l:mask.append(p);continue
     if any(g2.contains(o) for g2 in gone):mask.append(p);continue

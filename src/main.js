@@ -18,6 +18,7 @@ export const TRIPS=[
   {id:'remera',file:'zaria-loop',a:'Zaria Court',b:'Amahoro Stadium loop',km:3.9,loop:1,look:'remera'},
   {id:'convention',file:'kcc-loop',a:'Convention Centre',b:'Kigali Heights loop',km:2.1,loop:1,look:'convention'},
   {id:'nyarutarama',file:'nyarutarama-loop',a:'Nyarutarama',b:'Golf course loop',km:4.3,loop:1,look:'hills'},
+  {id:'city',file:'city-loop',a:'City centre',b:'City Hall loop',km:3.4,loop:1,look:'downtown'},
   {id:'zaria',file:'zaria-airport',a:'Zaria Court',b:'Kigali Airport',km:2.9,look:'avenue'},
   {id:'ulk',file:'nyarutarama-ulk',a:'Nyarutarama',b:'ULK, Gisozi',km:9,look:'garden',off:1},
   {id:'nyamirambo',file:'nyamirambo',a:'Nyamirambo',b:'One full lap',km:4.8,loop:1,look:'street',off:1},

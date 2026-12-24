@@ -5,10 +5,10 @@ import {lerp,hash} from './route.js';
 const col=new T.Color(),lin=h=>{col.set(h);return[col.r,col.g,col.b]},W1=[1,1,1];
 const CREAM=lin('#e2dccd'),STONE=lin('#b9ad98'),GREY=lin('#8f9294'),DARK=lin('#23272a'),STEEL=lin('#c9ced0'),WOOD=lin('#8a5a38'),PALE=lin('#cfc8b8');
 // a front drawn twice: by day, and the lamps behind the glass by night. d(day,night) gets both drawing pads
-function front(W,H,draw){const mk=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;return c},a=mk(),b=mk(),n=b.getContext('2d');n.fillStyle='#000';n.fillRect(0,0,W,H);draw(a.getContext('2d'),n);const t=c=>{const x=new T.CanvasTexture(c);x.colorSpace=T.SRGBColorSpace;x.wrapS=x.wrapT=T.RepeatWrapping;x.anisotropy=8;return x};return[t(a),t(b)]}
-const lit=(n,x,y,w,h,k)=>{if(hash(k,91)<.58)return;const v=hash(k,92);n.fillStyle=`hsl(${36+v*8} ${70-v*30}% ${38+v*22}%)`;n.fillRect(x,y,w,h)};
-const glass=(x,X,Y,w,h,k,hue=200)=>{const v=hash(k,71),g=x.createLinearGradient(0,Y,0,Y+h);g.addColorStop(0,`hsl(${hue+v*8} ${20+v*16}% ${42+v*18}%)`);g.addColorStop(1,`hsl(${hue+4} 24% ${24+v*12}%)`);x.fillStyle=g;x.fillRect(X,Y,w,h)};
-const FRONTS={
+export function front(W,H,draw){const mk=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;return c},a=mk(),b=mk(),n=b.getContext('2d');n.fillStyle='#000';n.fillRect(0,0,W,H);draw(a.getContext('2d'),n);const t=c=>{const x=new T.CanvasTexture(c);x.colorSpace=T.SRGBColorSpace;x.wrapS=x.wrapT=T.RepeatWrapping;x.anisotropy=8;return x};return[t(a),t(b)]}
+export const lit=(n,x,y,w,h,k)=>{if(hash(k,91)<.58)return;const v=hash(k,92);n.fillStyle=`hsl(${36+v*8} ${70-v*30}% ${38+v*22}%)`;n.fillRect(x,y,w,h)};
+export const glass=(x,X,Y,w,h,k,hue=200)=>{const v=hash(k,71),g=x.createLinearGradient(0,Y,0,Y+h);g.addColorStop(0,`hsl(${hue+v*8} ${20+v*16}% ${42+v*18}%)`);g.addColorStop(1,`hsl(${hue+4} 24% ${24+v*12}%)`);x.fillStyle=g;x.fillRect(X,Y,w,h)};
+export const FRONTS={
   // hotel: pale floor bands, windows set back, wooden screens that change place from floor to floor
   hotel:[24,20.4,()=>front(1024,870,(x,n)=>{x.fillStyle='#ded8ca';x.fillRect(0,0,1024,870);for(let f=0;f<6;f++)for(let i=0;i<8;i++){const X=i*128,Y=f*145,k=f*8+i;x.fillStyle='#b8b1a2';x.fillRect(X,Y+20,128,8);glass(x,X+8,Y+28,112,112,k);x.fillStyle='#2a2f32';x.fillRect(X+62,Y+28,4,112);lit(n,X+10,Y+30,108,108,k);const s=hash(i*5+f*3,17)<.5;x.fillStyle='#93633f';x.fillRect(X+(s?8:84),Y+28,36,112);n.fillStyle='#120b06';n.fillRect(X+(s?8:84),Y+28,36,112);x.fillStyle='#6f4930';for(let j=0;j<6;j++)x.fillRect(X+(s?8:84)+j*6,Y+28,2,112)}})],
   // Kigali Heights: long white floor edges with blue glass between them, shops at the bottom
@@ -37,7 +37,7 @@ const made={},frontMat=(k,out)=>{const t=made[k]=made[k]||FRONTS[k][2](),m=new T
 function skin(){return front(2048,1536,(x,n)=>{const R=12,h=128,N=32,w=64;for(let r=0;r<R;r++)for(let i=0;i<N;i++){const X=i*w,Y=r*h,c=hash(i>>2,r*3+1)*3,b=r+(hash(i>>3,r+40)<.16?1:0),hue=b<3?122:b<6?42:224;for(let t=0;t<4;t++){const v=hash(i*4+t,r+11),P=[[X,Y,X+w,Y],[X+w,Y,X+w,Y+h],[X+w,Y+h,X,Y+h],[X,Y+h,X,Y]][t],go=q=>{q.beginPath();q.moveTo(P[0],P[1]);q.lineTo(P[2],P[3]);q.lineTo(X+w/2,Y+h/2);q.closePath();q.fill()};x.fillStyle=`hsl(${c<1.6?34+v*10:205} ${c<1.6?20+v*14:10+v*8}% ${34+v*22}%)`;go(x);n.fillStyle=`hsl(${hue} ${hue===44?92:85}% ${(hue===224?38:hue===42?36:30)+v*16}%)`;go(n)}}
   for(const q of[x,n]){q.strokeStyle=q===x?'#d6d2c6':'#0a0a0c';q.lineWidth=3;for(let r=0;r<R;r++)for(let i=0;i<=N;i++){q.beginPath();q.moveTo(i*w,r*h);q.lineTo((i+1)*w,(r+1)*h);q.moveTo((i+1)*w,r*h);q.lineTo(i*w,(r+1)*h);q.stroke()}}})}
 // tools to build with a real outline: walls with a front, roofs, name signs. done() puts everything in the scene
-function kit(world,Geo,words){const r=world.r,D=r.real,out=[],dx=r.dx||0,dz=r.dz||0,F=new Geo(0,1),geo={},G=k=>geo[k]=geo[k]||new Geo(1,1);
+export function kit(world,Geo,words){const r=world.r,D=r.real,out=[],dx=r.dx||0,dz=r.dz||0,F=new Geo(0,1),geo={},G=k=>geo[k]=geo[k]||new Geo(1,1);
   const low=p=>p.reduce((a,q)=>{const h=r.ground(q[0],q[1]);return[Math.min(a[0],h),Math.max(a[1],h)]},[1e9,-1e9]),land=n=>(D.land||[]).find(l=>l[0]===n),ring=(l,k=0)=>l[3].map((d,i)=>{const a=i/72*Math.PI*2;return[l[1]+dx+Math.cos(a)*(d-k),l[2]+dz+Math.sin(a)*(d-k)]});
   const area=p=>p.reduce((s,a,i)=>{const b=p[(i+1)%p.length];return s+a[0]*b[1]-b[0]*a[1]},0);
   // walls round an outline from y0 up to y1. The picture is repeated so that its floors keep their real height
@@ -71,7 +71,7 @@ function kabc(K,p,y){const{F,dx,dz,low,plain,walls,roof,crown,inset,dense,area}=
   const w=area(e)>0?-1:1;e.forEach((a,i)=>{const b=e[(i+1)%e.length],A=up(a),B=up(b),q=w>0?[a,b,A,B]:[b,a,B,A];F.quad([q[0][0],q[2],q[0][1]],[q[1][0],q[3],q[1][1]],[q[1][0],q[3]+.45,q[1][1]],[q[0][0],q[2]+.45,q[0][1]],null,WH)});
   const tw=P([[-661,-161],[-609,-163],[-609,-143],[-655,-143]]);walls(tw,y+f,y+f*2+21.6+4,'ribbon');const t=y+f*2+25.6;roof(tw,t,FL);plain(inset(tw,2),t,t+3,lin('#7fb0b5'));const cap=inset(tw,-2.6);plain(cap,t+3,t+3.4,WH);roof(cap,t+3.4,WH);F.box(-622+dx,y,-139.5+dz,13,t+1.5-y,9,0,WH);for(let q=y+top-y+2;q<t;q+=.9)F.box(-622+dx,q,-134.95+dz,11,.35,.2,0,W2)}
 // office blocks, hotels and flats that people know, with their exact outline: [name on the roof or '', height, front, outline]
-export function knownBlocks(world,Geo,{words}){const K=kit(world,Geo,words),{D,dx,dz,low,walls,plain,roof,crown,nameOn}=K;if(!(D.block||[]).length)return[];
+export function knownBlocks(world,Geo,{words}){const K=kit(world,Geo,words),{D,dx,dz,low,walls,plain,roof,crown,nameOn}=K;if(!(D.block||[]).length||D.block.some(b=>b[0]==='Centenary House'))return[];
   for(const[name,h,kind,poly]of D.block||[]){const p=poly.map(([x,z])=>[x+dx,z+dz]),[a,b]=low(p),y=lerp(a,b,.45)+.2;plain(p,a-3,y,STONE);if(kind==='heights'&&name==='Kigali Heights'){heights(K,p,y,name);continue}if(name==='KABC'){kabc(K,p,y);continue}walls(p,y,y+h,kind);crown(p,y+h,1.2,kind==='kabc'?STONE:CREAM);roof(p,y+h,GREY);
     if(name.length>5)nameOn(p,name,y+h+1.3)}
   return K.done()}

@@ -11,6 +11,7 @@ export const LOOKS={
   street:{trees:[['palm',.2],['avocado',.55],['banana',.9],['cypress',1]],kerb:['#0d0d0d','#e8b21c'],paint:['#f2b321','#1f9a9a','#d8432f','#2f6fc0','#e46a9a','#3fa35a','#f0e6cf'],bold:1,bunting:1},
   remera:{trees:[['avocado',.7],['cypress',1]],kerb:['#0d0d0d','#d9d8d2'],paint:['#efe7d6','#e8dcc2','#d8b98f','#e6d3b5','#cfd3cf','#c98f66']},
   convention:{trees:[['palm',.5],['avocado',.85],['cypress',1]],kerb:['#0d0d0d','#d9d8d2'],paint:['#efe7d6','#e8dcc2','#f1ede2','#e6d3b5','#cfd3cf','#d8b98f'],palms:1},
+  downtown:{trees:[['avocado',1],['palm',.7]],kerb:['#0d0d0d','#d9d8d2'],paint:['#efe7d6','#e8dcc2','#d9cbb0','#d9a183','#cfd3cf','#e3d6a8'],lamp:1},
   hills:{trees:[['avocado',.6],['palm',.8],['cypress',1]],kerb:['#0d0d0d','#d9d8d2'],paint:['#f1ede2','#efe7d6','#e8dcc2','#d9cbb0','#cfd3cf','#e6d3b5'],flowers:1,lamp:1},
   country:{trees:[['palm',.3],['avocado',.72],['banana',.9],['cypress',1]],kerb:['#0d0d0d','#d9d8d2'],paint:null}};
 // the building at each start and finish: width, height, depth in metres
