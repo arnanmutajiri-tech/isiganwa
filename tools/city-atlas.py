@@ -1,12 +1,12 @@
-# Makes assets/city.webp and city-m.webp: 8 rows of 4 wall pieces each, 256 dots wide.  city-atlas.py
+# Makes assets/city.webp and city-m.webp: 10 rows of 4 wall pieces each, 256 dots wide.  city-atlas.py <folder with block.jpg shops-a.jpg shops-b.jpg>
 # The second picture says for each dot: red = painted wall (takes the colour of the house), green = glass, blue = may be lit at night
-import numpy as np
+import sys,numpy as np
 from PIL import Image,ImageDraw,ImageFilter
-A=Image.open('assets/facades.jpg').convert('RGB');C=256;out=Image.new('RGB',(C*4,C*8));msk=Image.new('RGB',(C*4,C*8))
+A=Image.open('assets/facades.jpg').convert('RGB');C=256;ROWS=10;out=Image.new('RGB',(C*4,C*ROWS));msk=Image.new('RGB',(C*4,C*ROWS))
 rng=np.random.default_rng(3)
 def put(r,c,im,m):out.paste(im,(c*C,r*C));msk.paste(m,(c*C,r*C))
-def photo(box,wall=None,thr=.16,lit=None,glass=None,keep=()):
-    im=A.crop(box);w,h=im.size;a=np.asarray(im,np.float32)/255
+def photo(box,wall=None,thr=.16,lit=None,glass=None,keep=(),src=None):
+    im=(src or A).crop(box);w,h=im.size;a=np.asarray(im,np.float32)/255
     if wall is not None:
         px=a[int(h*wall[1]):int(h*wall[3]),int(w*wall[0]):int(w*wall[2])].reshape(-1,3);wc=np.median(px,0);L=a.sum(-1,keepdims=True)+.02;d=np.abs(a/L-wc/(wc.sum()+.02)).sum(-1);br=a.sum(-1)/wc.sum()
         m=np.clip((thr-d)/thr*3,0,1)*np.clip((br-.35)*5,0,1)
@@ -26,9 +26,12 @@ for c,k in enumerate((3,5,1,2)):put(0,c,*photo((sx(k)+14,250,sx(k)+306,506),(.0,
 W={3:(.29,.32,.7,.9),5:(.32,.32,.72,.9),1:(.29,.32,.72,.91),2:(.3,.32,.7,.95)}
 for c,k in enumerate((3,5,1,2)):put(2,c,*photo((sx(k)+4,8,sx(k)+316,168),(.03,.35,.2,.9),.14 if k in(3,5) else .42,lit=[W[k]]))
 # row 4: flats with balconies, row 5: glass offices
-fx,fy=8,522;F=lambda x,y:(x*1.463,y*1.463)
-for c,(x0,x1) in enumerate(((60,150),(395,482),(60,150),(275,330))):
-    im=(int(x0*1.463),int(462*1.463),int(x1*1.463),int(533*1.463));put(4,c,*photo(im,(.02,.05,.1,.5),.09,lit=[(.28,.1,.75,.6)]))
+P=sys.argv[1];B=Image.open(P+'/block.jpg').convert('RGB')
+for c,(box,wall,lit) in enumerate((((585,727,965,937),(.02,.12,.1,.3),(.24,.1,.86,.58)),((335,690,580,900),(.02,.1,.25,.9),(.36,.22,.9,.72)),((1615,727,1995,937),(.9,.12,.98,.3),(.14,.1,.76,.58)),((965,690,1180,900),None,(.24,.2,.8,.75)))):put(4,c,*photo(box,wall,.12,lit=[lit],src=B))
+# rows 8 and 9: open shops, each in its own colours
+for r,(f,y0,y1,X) in enumerate((('shops-a',268,1085,((0,498),(500,1028),(1030,1562),(1564,2088))),('shops-b',328,1085,((112,640),(618,1142),(1140,1652),(1650,2172))))):
+    I=Image.open(f'{P}/{f}.jpg').convert('RGB')
+    for c,(x0,x1) in enumerate(X):put(8+r,c,*photo((x0,y0,x1,y1),None,lit=[(.3,.42,.7,.92)],glass=[(0,0,.001,.001)],src=I))
 for c,(x0,x1) in enumerate(((690,770),(958,1042),(1048,1128),(1228,1312))):
     put(5,c,*photo((int(x0*1.463),int(438*1.463),int(x1*1.463),int(493*1.463)),None,lit=[(.02,.06,.98,.6)]))
 def plaster(v=208):
@@ -79,4 +82,4 @@ draw(6,3,lambda b,w,p:(p(.0,.12,1,.74,(116,160,176),(40,78,92)),[b(x-.006,.12,x+
 draw(7,0,lambda b,w,p:None);draw(7,1,lambda b,w,p:w(.38,.3,.62,.58,2));draw(7,2,lambda b,w,p:(b(.8,0,.815,1,(150,150,148)),[b(.34+i*.06,.1,.38+i*.06,.15,(60,54,48)) for i in range(5)]))
 draw(7,3,lambda b,w,p:w(.3,.26,.7,.66,2,fr=(120,74,40),grid=1))
 out.save('assets/city.webp',quality=84,method=6);msk.save('assets/city-m.webp',quality=70,method=6)
-W=Image.new('RGB',(C*8,C*8));W.paste(out,(0,0));W.paste(msk,(C*4,0));W.save('/tmp/kg/atlas.jpg')
+W=Image.new('RGB',(C*8,C*ROWS));W.paste(out,(0,0));W.paste(msk,(C*4,0));W.save('/tmp/kg/atlas.jpg')

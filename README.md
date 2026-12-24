@@ -2,6 +2,7 @@
 A 3D racing game on real Rwandan roads. No build step: open `index.html` through any web server.
 
 - `src/` the game. `world.js` draws the roads, `physics.js` the car, `race.js` and `powers.js` the races and power-ups, `net.js` the online rooms, `duo.js` two players on one computer, `places.js` the real buildings, `city.js` the real neighbourhood: every house with its true shape, height and roof colour.
+- `tools/street-pics.py` and `tools/city-atlas.py` cut the shops, homes, flats, paving and moto taxi out of Arnan's pictures.
 - `server/` the online rooms and leaderboard (Cloudflare Workers, free plan). `src/config.js` holds its address.
 - `data/` roads, hills and buildings from OpenStreetMap contributors and Overture Maps (ODbL). Building heights: Google Open Buildings 2.5D (CC BY 4.0). Trees: Meta and WRI canopy height map (CC BY 4.0). Land and roof colours: contains modified Copernicus Sentinel data 2026.
 - `tools/real.py` adds the real neighbourhood to a road made by `tools/routes.py`; `tools/city-atlas.py` makes the wall pictures.
