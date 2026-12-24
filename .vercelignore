@@ -1,6 +1,8 @@
 node_modules
 server
-tools
+tools/*
+!tools/offline.mjs
+!tools/sw-code.js
 package.json
 package-lock.json
 README.md
