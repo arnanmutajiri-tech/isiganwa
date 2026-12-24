@@ -37,6 +37,8 @@ export class Route{
       if(!q)q=this.nearest(p[0],p[1],6);if(!q)continue;
       if(!d.real||s[0])this.str[q.i/this.CH|0].push({w:s[0]?3.4:2.3,p,main:s[0]});
       for(const e of[0,p.length-2]){const t=this.nearest(p[e],p[e+1],1);if(t&&Math.abs(t.lat)<this.hw+6)for(let j=-1;j<=1;j++)this.open[this.w(t.i+j)*2+(t.lat>0?1:0)]=1}}
+    // sides without trees, bushes and walls, such as in front of a market: [first, last, side]
+    if(!rev)for(const[a,b,s]of d.real&&d.real.open||[])for(let i=a;i<=b;i++)this.open[this.w(i)*2+(s>0?1:0)]=1;
     // how built-up each part of the road is (0 countryside, 1 town)
     this.town=new Float32Array(this.nch);for(let c=0;c<this.nch;c++){let q=0;for(let j=-1;j<=1;j++)q+=(this.bld[c+j]||[]).length;this.town[c]=this.city?1:clamp((q-14)/22,0,1)}
   }
