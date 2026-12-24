@@ -28,6 +28,8 @@ try:
     for g in G: g.keyboard.up('ArrowUp')
     if LIVE:
         T="(async()=>{const o=game.race.all.find(c=>!c.me),b=o.buf.length,g=[];let l=o.s;for(let i=0;i<40;i++){await new Promise(r=>setTimeout(r,50));g.push(+(o.s-l).toFixed(2));l=o.s}return[b,g.filter(v=>v===0).length]})()";print('friend car updates waiting, still moments',a.evaluate(T))
+        # a slow time under the hidden reverse key, which the game never shows for a loop
+        r=a.evaluate("([road,time])=>import('./src/net.js').then(async n=>[await n.post({road,time,cp:[1,2,3,4,5,6,7,8,9].map(k=>k*time/10),dev:'a1b2c3d4e5f6g7h8',name:'Test'}),await n.top(road)])",[ROAD+'.1',400]);print('leaderboard save',r)
     elif not CF:
         for g in G: print(g.evaluate('game.run(400)'))
         for g in G: g.wait_for_function("game.race.all.every(c=>c.end!=null)",timeout=9000)
