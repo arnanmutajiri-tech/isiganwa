@@ -1,10 +1,10 @@
 # Two separate browsers join one room and race each other, using the local room server.
-# CF=1 uses the real server code under wrangler; LIVE=1 plays the public site.
+# CF=1 uses the real server code under wrangler; LIVE=1 plays the public site; ROAD=remera picks another road.
 import sys,subprocess,time,re,os,io
 from playwright.sync_api import sync_playwright
 from PIL import Image
 D='/home/user/game';exe=re.search(r"executable_path='([^']+)'",open(D+'/tools/shots.py').read())[1]
-LIVE=os.environ.get('LIVE');SITE='https://isiganwa.vercel.app' if LIVE else 'http://localhost:8140';PX=dict(proxy={'server':os.environ['HTTPS_PROXY']}) if LIVE and os.environ.get('HTTPS_PROXY') else {}
+LIVE=os.environ.get('LIVE');ROAD=os.environ.get('ROAD','nyamirambo');SITE='https://isiganwa.vercel.app' if LIVE else 'http://localhost:8140';PX=dict(proxy={'server':os.environ['HTTPS_PROXY']}) if LIVE and os.environ.get('HTTPS_PROXY') else {}
 web=subprocess.Popen([sys.executable,'-m','http.server','8140','-d',D],stdout=-3,stderr=-3);CF=os.environ.get('CF');srv=subprocess.Popen(['npx','wrangler','dev','--port','8787','--ip','127.0.0.1'],cwd=D+'/server',stdout=open('/tmp/wr.log','w'),stderr=-2,start_new_session=True) if CF else subprocess.Popen(['node',D+'/tools/local-server.mjs','8787'],stderr=-3,env={**os.environ,'FAST':'1'},start_new_session=True);time.sleep(12 if CF else 1)
 try:
   with sync_playwright() as p:
@@ -13,7 +13,7 @@ try:
         g=b.new_page(viewport=dict(width=844,height=440));g.on('console',lambda m,i=i:bad.append((i,m.text[:200])) if m.type=='error' else None);g.on('pageerror',lambda e,i=i:bad.append((i,str(e)[:400])));g.add_init_script("localStorage.setItem('isiganwa.options',JSON.stringify({quality:'low',mode:'friends'}))");G.append(g)
     a,c=G;a.goto(SITE+'/index.html');a.wait_for_function('window.ok',timeout=60000);a.fill('#name','Arnan');a.click('#make');a.wait_for_function('game.room');code=a.evaluate('game.room.code');print('room',code)
     c.goto(f'{SITE}/index.html#r-{code}');c.wait_for_function('window.ok',timeout=60000);c.fill('#name','Keza');c.click('#jform button');c.wait_for_function('game.room&&game.room.players.length===2')
-    a.click('#trips button[data-id=nyamirambo]');c.wait_for_function("game.opt.trip==='nyamirambo'",timeout=20000);print('friend follows the road choice');a.wait_for_function('game.room.players.every(p=>p.ready)&&!document.querySelector("#go").disabled',timeout=60000)
+    a.click(f'#trips button[data-id={ROAD}]');c.wait_for_function(f"game.opt.trip==='{ROAD}'",timeout=20000);print('friend follows the road choice');a.wait_for_function('game.room.players.every(p=>p.ready)&&!document.querySelector("#go").disabled',timeout=60000)
     a.screenshot(path='/tmp/f1.png');a.click('#go')
     for g in G: g.wait_for_function("game.state==='drive'",timeout=60000)
     print('both racing')
