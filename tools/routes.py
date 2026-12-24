@@ -7,6 +7,7 @@ D,OUT=sys.argv[1:3]; ONLY=sys.argv[3:]; os.makedirs(OUT,exist_ok=True); os.maked
 R=[dict(id='zaria-airport',a='Zaria Court',b='Kigali Airport',pts=[(30.11139,-1.95773),(30.1335,-1.9618)],hw=4.6,near=130),
  dict(id='nyarutarama-ulk',a='Nyarutarama',b='ULK, Gisozi',pts=[(30.1018,-1.9448),(30.0575,-1.9215)],hw=4.6,near=130),
  dict(id='nyamirambo',a='Nyamirambo',b='full lap',pts=[(30.05353,-1.97833),(30.05667,-1.971),(30.05867,-1.96667),(30.0556,-1.96383),(30.05067,-1.969),(30.04907,-1.97333)],hw=4.8,near=130,loop=1),
+ dict(id='zaria-loop',a='Zaria Court',b='full lap',pts=[(30.1121,-1.95775),(30.1175,-1.95565),(30.1220,-1.9516),(30.12445,-1.9499),(30.1210,-1.9481),(30.1168,-1.9508),(30.1138,-1.9535),(30.1112,-1.9572)],hw=5.2,near=0,loop=1,any=1),
  dict(id='kigali-gisenyi',a='Kigali',b='Gisenyi',pts=[(30.0588,-1.9440),(30.0445,-1.9395),(29.6349,-1.4998),(29.2585,-1.7022)],stops=[('Kigali',0),('Musanze',2),('Gisenyi',3)],hw=3.8,near=75,hs=45)]
 LA=1.75; M=111320*math.cos(math.radians(LA)); MY=110574; O=(29.7,-1.72)
 XY=lambda c:np.stack([(np.asarray(c)[:,0]-O[0])*M,-(np.asarray(c)[:,1]-O[1])*MY],-1)
@@ -86,7 +87,7 @@ b64=lambda a,t:base64.b64encode(np.asarray(np.round(a)).astype(t).tobytes()).dec
 bl=None
 for r in R:
     if ONLY and r['id'] not in ONLY: continue
-    loop=r.get('loop',0);w=[near(p,loop) for p in r['pts']];P=[];cut=[]
+    loop=r.get('loop',0);w=[near(p,loop and not r.get('any')) for p in r['pts']];P=[];cut=[]
     for a,b in zip(w,w[1:]+(w[:1] if loop else [])): cut.append(a);P+=path(a,b)[:-1]
     if not loop:P.append(w[-1])
     ch=True

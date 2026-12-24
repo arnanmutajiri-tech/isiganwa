@@ -36,7 +36,7 @@ class Dots{constructor(n,add){this.n=n;this.k=0;this.p=new Float32Array(n*3);thi
 const C=h=>new T.Color(h),R=(a=1)=>(Math.random()*2-1)*a;
 export class Powers{
   constructor(scene,route,seed=1){this.root=new T.Group();scene.add(this.root);this.r=route;this.seed=seed;this.taken=new Map();this.fx=[];this.glow=new Dots(900,true);this.smoke=new Dots(260,false);this.root.add(this.glow.o,this.smoke.o);const A=this.a=getArt();
-    this.gap=36;this.first=26;const last=route.loop?route.n-24:route.endI-route.startI-14;this.rows=Math.max(0,Math.floor((last-this.first)/this.gap)+1);this.slots=[];for(let i=0;i<21;i++){const g=new T.Group(),s=new T.Sprite(A.k.vuba),f=new T.Mesh(A.flat,A.pool.vuba);s.scale.setScalar(2.5);s.position.y=1.35;f.scale.setScalar(4.4);f.position.y=.05;f.renderOrder=3;s.renderOrder=4;g.add(s,f);g.visible=false;g.s=s;g.f=f;this.root.add(g);this.slots.push(g)}this.t=0;this.look=-1}
+    this.gap=36;this.first=26;const last=route.loop?route.n*route.laps-24:route.endI-route.startI-14;this.rows=Math.max(0,Math.floor((last-this.first)/this.gap)+1);this.slots=[];for(let i=0;i<21;i++){const g=new T.Group(),s=new T.Sprite(A.k.vuba),f=new T.Mesh(A.flat,A.pool.vuba);s.scale.setScalar(2.5);s.position.y=1.35;f.scale.setScalar(4.4);f.position.y=.05;f.renderOrder=3;s.renderOrder=4;g.add(s,f);g.visible=false;g.s=s;g.f=f;this.root.add(g);this.slots.push(g)}this.t=0;this.look=-1}
   kind(row,k){return ROWS[hash(row*31+this.seed,row+this.seed*13)*ROWS.length|0][k]==='h'?'hit':'aid'}
   lat(row,k){return(k-1)*(this.r.hw-1.15)*.92}
   at(row){return this.r.startI+this.first+row*this.gap}

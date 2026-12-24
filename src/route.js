@@ -6,7 +6,7 @@ export const hash=(a,b=0)=>{let h=Math.imul(a|0,374761393)+Math.imul(b|0,6682652
 export class Route{
   // from/to are road point numbers; to < from drives the road the other way
   constructor(d,from=0,to=d.n-1){
-    this.hw=d.hw;this.loop=!!d.loop;this.city=d.len<20000;this.credit=d.credit;
+    this.hw=d.hw;this.loop=!!d.loop;this.city=d.len<20000;this.real=d.real||null;this.laps=1;this.credit=d.credit;
     const X=dec(d.x,Int32Array),Z=dec(d.z,Int32Array),Y=dec(d.y,Int32Array),rev=to<from;
     const lo=Math.max(0,Math.min(from,to)-(this.loop?0:60)),hi=Math.min(d.n-1,Math.max(from,to)+(this.loop?0:60)),n=hi-lo+1;
     const g=i=>rev?hi-i:lo+i;
@@ -30,11 +30,12 @@ export class Route{
     this.CH=40;this.nch=Math.ceil(n/this.CH);this.bld=Array.from({length:this.nch},()=>[]);this.str=Array.from({length:this.nch},()=>[]);
     const b=dec(d.bd,Int16Array);for(let j=0;j<d.nb;j++){const o=j*7,i=g(b[o]),k=rev?hi-b[o]:b[o]-lo;if(k<0||k>=n)continue;
       this.bld[k/this.CH|0].push({x:this.x[k]+b[o+1]/10,z:this.z[k]+b[o+2]/10,a:b[o+3]/10,b:b[o+4]/10,r:b[o+5]/1000,h:b[o+6]/10,id:b[o]*31+b[o+1]+b[o+2]*7,k})}
+    if(d.real){const B=dec(d.real.b,Int16Array);for(let i=0;i<d.real.nb;i++){const o=i*10;if(B[o+9]>450)continue;const x=B[o]/10,z=B[o+1]/10,q=this.nearest(x,z,3);if(q)this.bld[q.i/this.CH|0].push({x,z,a:B[o+2]/10,b:B[o+3]/10,r:B[o+4]/1000,h:B[o+5]/10,id:0,lm:1,k:q.i})}}
     this.open=new Uint8Array(n*2);
     for(const s of d.s){const p=[];for(let i=1;i<s.length;i+=2)p.push(s[i]-this.ox,s[i+1]-this.oz);
       let q=null;for(let i=0;i<p.length&&!q;i+=2)q=this.nearest(p[i],p[i+1],5);
       if(!q)q=this.nearest(p[0],p[1],6);if(!q)continue;
-      this.str[q.i/this.CH|0].push({w:s[0]?3.4:2.3,p,main:s[0]});
+      if(!d.real||s[0])this.str[q.i/this.CH|0].push({w:s[0]?3.4:2.3,p,main:s[0]});
       for(const e of[0,p.length-2]){const t=this.nearest(p[e],p[e+1],1);if(t&&Math.abs(t.lat)<this.hw+6)for(let j=-1;j<=1;j++)this.open[this.w(t.i+j)*2+(t.lat>0?1:0)]=1}}
     // how built-up each part of the road is (0 countryside, 1 town)
     this.town=new Float32Array(this.nch);for(let c=0;c<this.nch;c++){let q=0;for(let j=-1;j<=1;j++)q+=(this.bld[c+j]||[]).length;this.town[c]=this.city?1:clamp((q-14)/22,0,1)}

@@ -28,7 +28,7 @@ class Racer{
     else{this.v=0;this.vl=0}
     this.lat+=this.vl*dt;const e=r.hw-.7;if(Math.abs(this.lat)>e){this.lat=clamp(this.lat,-e,e);this.vl*=-.3}
     this.s+=this.v*dt/st;const yt=Math.atan2(this.vl,Math.max(this.v,6));this.yaw+=(yt-this.yaw)*Math.min(1,dt*7);
-    if(this.race.power&&go&&this.end==null){this.wait=(this.wait??1+Math.random()*3)-dt;if(this.wait<=0){this.wait=1.4+Math.random()*4.5;const a=this.race.ahead(this),sl=Math.random()<.55?0:1,k=this.kit[sl];const ok=k==='garage'?this.hp<65:k==='umuriro'||k==='inkuba'?a&&(a.s-this.s)*st<(k==='inkuba'?380:230):k==='umuyaga'?this.race.all.some(o=>o!==this&&o.alive&&o.p.distanceTo(this.p)<13):true;if(ok)this.race.use(this,sl)}}}
+    if(this.race.power&&go&&this.end==null){this.wait=(this.wait??1+Math.random()*3)-dt;if(this.wait<=0){this.wait=1.4+Math.random()*4.5;const a=this.race.ahead(this),sl=Math.random()<.55?0:1,k=this.kit[sl];const ok=k==='garage'?this.hp<65:k==='umuriro'||k==='inkuba'?a&&(a.s-this.s)*st<(k==='inkuba'?380:230):k==='umuyaga'?this.race.all.some(o=>o!==this&&o.alive&&o.p.distanceTo(this.p)<13):true;const rear=k==='umuriro'&&!ok&&(b=>b&&(this.s-b.s)*st<90&&Math.random()<.5)(this.race.behind(this));if(ok||rear)this.race.use(this,sl,rear?1:0)}}}
   // friend's car: move smoothly between the places they send
   follow(now){const b=this.buf;if(!b.length)return;const t=now-130;while(b.length>2&&b[1].t<=t)b.shift();const a=b[0],c=b[1];let s,lat,v,y;if(c&&t>=a.t){const k=clamp((t-a.t)/Math.max(1,c.t-a.t),0,1);s=lerp(a.s,c.s,k);lat=lerp(a.lat,c.lat,k);v=lerp(a.v,c.v,k);y=lerp(a.yaw,c.yaw,k);if(k===1){const e=Math.min(.35,(t-c.t)/1000);s+=c.v*e/this.race.r.step}}else{const e=clamp((t-a.t)/1000,0,.35);s=a.s+a.v*e/this.race.r.step;({lat,v,yaw:y}=a)}
     this.s=s;this.lat=lat;this.v=v;this.yaw=y}
@@ -46,7 +46,7 @@ export class Race{
   behind(c){let b=null;for(const o of this.all)if(o!==c&&o.alive&&o.end==null&&o.s<c.s&&(!b||o.s>b.s))b=o;return b}
   order(){return[...this.all].sort((a,b)=>a.end!=null&&b.end!=null?a.end-b.end:a.end!=null?-1:b.end!=null?1:b.s-a.s)}
   get rank(){return this.order().indexOf(this.me)+1}
-  goal(){return this.r.loop?this.r.startI+this.r.n:this.r.endI}
+  goal(){return this.r.loop?this.r.startI+this.r.n*this.r.laps:this.r.endI}
   // where I am, measured along the road (on a lap it keeps counting past the line)
   track(m){const car=m.car,o=car.o;let d=(o.s??m.s)-m.s;if(this.r.loop){d%=this.r.n;if(d>this.r.n/2)d-=this.r.n;if(d<-this.r.n/2)d+=this.r.n}m.s+=d;m.lat=o.lat||0;m.v=car.speed;m.p.copy(car.p);m.f.copy(car.f||m.f);m.vel.copy(car.v);m.yaw=Math.atan2(o.tx*m.f.z-o.tz*m.f.x,o.tx*m.f.x+o.tz*m.f.z)}
   update(dt,go,time){this.t+=dt;const r=this.r;for(const c of this.own)this.track(c);
@@ -63,16 +63,17 @@ export class Race{
   }
   apart(){const L=this.all;for(let i=1;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j];if(a.net||b.net||a.car||b.car||!a.alive||!b.alive)continue;const ds=Math.abs(a.s-b.s)*this.r.step,dl=a.lat-b.lat;if(ds<3.9&&Math.abs(dl)<1.95){const p=(1.95-Math.abs(dl))*.12*(dl<0?-1:1);a.lat+=p;b.lat-=p}}}
   // ---- using a power
-  use(c,sl){if(!this.power||!c.alive||c.end!=null||c.cool>0)return;const k=c.kit[sl];if(!c.ammo[sl]){if(c.me)this.on('empty',sl,null,c);return}if(k==='garage'&&c.hp>=100){if(c.me)this.on('fine',null,null,c);return}c.ammo[sl]--;c.cool=.45;let ids=null;if(k==='inkuba'){ids=this.all.filter(o=>o!==c&&o.alive&&o.end==null&&o.s>c.s&&(o.s-c.s)*this.r.step<450).sort((a,b)=>a.s-b.s).slice(0,3).map(o=>o.id)}if(k==='umuriro'){const a=this.ahead(c);ids=a&&(a.s-c.s)*this.r.step<320?[a.id]:[]}
-    this.fire(c,k,ids);if(c.me){this.on('used',k);this.send&&this.send({t:'use',k,ids})}}
-  fire(c,k,ids){const by=id=>this.all.find(o=>o.id===id);
+  // rear = 1 sends it at the cars behind
+  use(c,sl,rear=0){if(!this.power||!c.alive||c.end!=null||c.cool>0)return;const k=c.kit[sl];if(!c.ammo[sl]){if(c.me)this.on('empty',sl,null,c);return}if(k==='garage'&&c.hp>=100){if(c.me)this.on('fine',null,null,c);return}c.ammo[sl]--;c.cool=.45;let ids=null;if(k==='inkuba'){ids=this.all.filter(o=>o!==c&&o.alive&&o.end==null&&(rear?o.s<c.s:o.s>c.s)&&Math.abs(o.s-c.s)*this.r.step<450).sort((a,b)=>rear?b.s-a.s:a.s-b.s).slice(0,3).map(o=>o.id)}if(k==='umuriro'){const a=rear?this.behind(c):this.ahead(c);ids=a&&Math.abs(a.s-c.s)*this.r.step<320?[a.id]:[]}
+    this.fire(c,k,ids,rear);if(c.me){this.on('used',k);this.send&&this.send({t:'use',k,ids,b:rear?1:0})}}
+  fire(c,k,ids,rear=0){const by=id=>this.all.find(o=>o.id===id);if(k==='umuriro'&&!rear&&ids&&by(ids[0])&&by(ids[0]).s<c.s-1)rear=1;
     if(k==='vuba')c.boost=2.4;if(k==='ingabo')c.shield=7;if(k==='garage'){c.hp=100;this.P.ring(c.p,'#43e07a',3,.5,.2)}
     if(k==='umuyaga'){this.P.ring(c.p,'#7ff0ff',14,.5,.2);this.P.ring(c.p,'#ffffff',11,.38,.6);this.balls=this.balls.filter(b=>{if(b.by!==c&&b.m.position.distanceTo(c.p)<17){this.P.root.remove(b.m);return false}return true});for(const o of this.all)if(o!==c&&o.alive&&o.p.distanceTo(c.p)<14)this.harm(o,20,c,0,V().subVectors(o.p,c.p).setY(0).normalize())}
     if(k==='inkuba')for(const id of ids||[]){const o=by(id);if(!o)continue;if(o.me)this.on('warn','Lightning coming',null,o);let t=0;this.P.ring(o.p,'#b06bff',3,.8,2.4);this.P.fx.push(d=>{t+=d;if(t>.95){if(o.alive){this.P.bolt(o.p);this.harm(o,30,c)}return false}})}
-    if(k==='umuriro'){const o=ids&&by(ids[0]);if(o&&o.me)this.on('warn','Fireball behind you',null,o);this.balls.push({m:this.P.ball(),s:c.s+3/this.r.step,lat:c.lat,v:Math.max(58,c.v+34),by:c,to:o||null,life:5})}
+    if(k==='umuriro'){const o=ids&&by(ids[0]);if(o&&o.me)this.on('warn',rear?'Fireball ahead':'Fireball behind you',null,o);this.balls.push({m:this.P.ball(),s:c.s+(rear?-3:3)/this.r.step,lat:c.lat,v:rear?-16:Math.max(58,c.v+34),by:c,to:o||null,life:rear?4:5})}
     this.on('sound',k,c)}
-  flyBalls(dt){this.balls=this.balls.filter(b=>{b.life-=dt;const s0=b.s;b.s+=b.v*dt/this.r.step;const o=b.to;if(o&&o.alive)b.lat+=clamp(o.lat-b.lat,-dt*7,dt*7);const lim=this.r.hw;b.lat=clamp(b.lat,-lim,lim);const q=this.P.where(b.s,b.lat);b.m.position.set(q.x,q.y+.75,q.z);b.m.scale.setScalar(2.8+Math.random()*.9);for(let i=0;i<3;i++)this.P.trail(b.m.position,{x:q.tx*b.v*.5,z:q.tz*b.v*.5});let dead=b.life<=0||(!this.r.loop&&b.s>this.r.n-3);
-      for(const c of this.all)if(c!==b.by&&c.alive&&c.s>=s0-1.2&&c.s<=b.s+.6&&Math.abs(c.lat-b.lat)<1.9){this.P.ring(c.p,'#ff7a1f',5,.35,.3);this.harm(c,46,b.by);dead=1;break}if(dead)this.P.root.remove(b.m);return!dead})}
+  flyBalls(dt){this.balls=this.balls.filter(b=>{b.life-=dt;const s0=b.s;b.s+=b.v*dt/this.r.step;const o=b.to;/* it stops following in the last 24 m, so a quick swerve can dodge it */if(o&&o.alive&&Math.abs(o.s-b.s)*this.r.step>24)b.lat+=clamp(o.lat-b.lat,-dt*7,dt*7);const lim=this.r.hw;b.lat=clamp(b.lat,-lim,lim);const q=this.P.where(b.s,b.lat);b.m.position.set(q.x,q.y+.75,q.z);b.m.scale.setScalar(2.8+Math.random()*.9);for(let i=0;i<3;i++)this.P.trail(b.m.position,{x:q.tx*b.v*.5,z:q.tz*b.v*.5});let dead=b.life<=0||(!this.r.loop&&(b.s>this.r.n-3||b.s<3));
+      for(const c of this.all)if(c!==b.by&&c.alive&&c.s>=Math.min(s0,b.s)-1.2&&c.s<=Math.max(s0,b.s)+(b.v<0?1.2:.6)&&Math.abs(c.lat-b.lat)<1.9){this.P.ring(c.p,'#ff7a1f',5,.35,.3);this.harm(c,46,b.by);dead=1;break}if(dead)this.P.root.remove(b.m);return!dead})}
   // ---- being hit. A friend's car is only hurt on the friend's own screen
   harm(c,d,by,wall,push){if(!c.alive||c.safe>0||c.end!=null)return;if(c.shield>0&&!wall){if(c.me)this.on('block',null,null,c);return}
     if(!wall){const col=new T.Color('#ffb060');for(let i=0;i<26;i++)this.P.glow.add(c.p.x,c.p.y+.3,c.p.z,c.vel.x*.6+(Math.random()-.5)*12,Math.random()*6,c.vel.z*.6+(Math.random()-.5)*12,col,.3,.5,11)}
@@ -82,8 +83,8 @@ export class Race{
   back(c){c.wreck=0;c.hp=100;c.safe=2.4;c.spin=0;const lat=clamp(c.lat,-this.r.hw*.5,this.r.hw*.5);c.lat=lat;if(c.me){const s=c.s,i=this.r.w(Math.round(s));c.car.reset(i,lat);const v=15,r=this.r;c.car.v.set(r.tx[i]*v,0,r.tz[i]*v);for(const h of c.car.wh)h.om=v/SPEC.R;this.on('back',null,null,c)}else c.v=15;this.P.ring(c.p,'#ffffff',4,.5,.1)}
   // ---- friends
   packet(){const m=this.me;return[Math.round(performance.now()),+m.s.toFixed(3),+m.lat.toFixed(2),+m.v.toFixed(1),+m.yaw.toFixed(2),Math.round(m.hp),(m.alive?1:0)|(m.shield>0?2:0)|(m.boost>0?4:0)|(m.safe>0?8:0)|(this.car.brk>.1?16:0)]}
-  hear(id,d){const c=this.all.find(o=>o.id===id);if(!c||!c.net||!Array.isArray(d)||d.length<7||!d.every(Number.isFinite))return;const now=performance.now(),off=now-d[0];c.off=c.off==null?off:Math.min(off,c.off+.5);const n=this.r.n;c.buf.push({t:d[0]+c.off,s:clamp(d[1],-5,n*2+5),lat:clamp(d[2],-9,9),v:clamp(d[3],-20,99),yaw:clamp(d[4],-3.2,3.2)});if(c.buf.length>12)c.buf.shift();c.hp=d[5];const f=d[6];c.brk=f&16;c.shield=f&2?Math.max(c.shield,.4):0;c.boost=f&4?Math.max(c.boost,.4):0;c.safe=f&8?.4:0;if(f&1)c.wreck=0;else if(c.wreck<=0){c.wreck=9;this.P.boom(c.p,c.vel)}}
-  heard(m){const c=this.all.find(o=>o.id===m.id);if(!c)return;if(m.t==='use'&&POWERS[m.k])this.fire(c,m.k,Array.isArray(m.ids)?m.ids.slice(0,3):null);if(m.t==='pick'&&m.r>=0&&m.r<this.P.rows&&m.k>=0&&m.k<3)this.P.take(m.r|0,m.k|0);if(m.t==='end')c.end=m.time;if(m.t==='boom'&&m.by===this.me.id)this.on('wreck',c,this.me)}
+  hear(id,d){const c=this.all.find(o=>o.id===id);if(!c||!c.net||!Array.isArray(d)||d.length<7||!d.every(Number.isFinite))return;const now=performance.now(),off=now-d[0];c.off=c.off==null?off:Math.min(off,c.off+.5);const n=this.r.n;c.buf.push({t:d[0]+c.off,s:clamp(d[1],-5,n*(this.r.laps+1)+5),lat:clamp(d[2],-9,9),v:clamp(d[3],-20,99),yaw:clamp(d[4],-3.2,3.2)});if(c.buf.length>12)c.buf.shift();c.hp=d[5];const f=d[6];c.brk=f&16;c.shield=f&2?Math.max(c.shield,.4):0;c.boost=f&4?Math.max(c.boost,.4):0;c.safe=f&8?.4:0;if(f&1)c.wreck=0;else if(c.wreck<=0){c.wreck=9;this.P.boom(c.p,c.vel)}}
+  heard(m){const c=this.all.find(o=>o.id===m.id);if(!c)return;if(m.t==='use'&&POWERS[m.k])this.fire(c,m.k,Array.isArray(m.ids)?m.ids.slice(0,3):null,m.b?1:0);if(m.t==='pick'&&m.r>=0&&m.r<this.P.rows&&m.k>=0&&m.k<3)this.P.take(m.r|0,m.k|0);if(m.t==='end')c.end=m.time;if(m.t==='boom'&&m.by===this.me.id)this.on('wreck',c,this.me)}
   gone(id){const c=this.all.find(o=>o.id===id);if(!c||c.me)return;this.root.remove(c.m.group);c.m.dispose();this.P.root.remove(c.shieldM);this.all=this.all.filter(o=>o!==c)}
   dispose(){this.scene.remove(this.root);this.P.dispose()}
 }

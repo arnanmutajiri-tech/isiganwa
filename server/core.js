@@ -1,5 +1,5 @@
 // Rules of a race room and of the leaderboard. Plain JavaScript, so it runs on Cloudflare and in the local tests.
-export const ROADS={zaria:2855,ulk:8949,nyamirambo:4768,'musanze-gisenyi':59800,'kigali-musanze':91300,'kigali-gisenyi':151100};
+export const ROADS={remera:11586,zaria:2855,ulk:8949,nyamirambo:4768,'musanze-gisenyi':59800,'kigali-musanze':91300,'kigali-gisenyi':151100};
 const TIMES=['sunrise','day','sunset','night'],BAD=/f+u+c+k|sh[i1]t|b[i1]tch|n[i1]gg|c+u+n+t|d[i1]ck|p[o0]rn|r[a4]pe|h[i1]tler|inyenzi|interahamwe/i;
 export const cleanName=s=>{s=String(s||'').normalize('NFKC').replace(/[^\p{L}\p{N} .'-]/gu,'').replace(/\s+/g,' ').trim().slice(0,14);return!s||BAD.test(s.replace(/[ .'-]/g,''))?'Driver':s};
 export const COLORS=['#d3222b','#1f6fd6','#1f9d57','#e9e7df','#e8702a','#7d3fc4'];
@@ -16,7 +16,7 @@ export class Room{
   over(){if(this.phase==='race'&&[...this.p.values()].every(c=>c.end!=null))this.phase='done'}
   hear(id,raw,now=Date.now()){const c=this.p.get(id);if(!c||typeof raw!=='string'||raw.length>600)return;if(now-c.w>1000){c.w=now;c.c=0}if(++c.c>40&&raw.length>60)return;if(c.c>60&&!raw.startsWith('{"t":"end"'))return;let m;try{m=JSON.parse(raw)}catch{return}if(!m||typeof m!=='object')return;
     if(m.t==='s'){if(this.phase!=='race'||!Array.isArray(m.d)||m.d.length!==7||!m.d.every(Number.isFinite))return;this.say({t:'s',id,d:m.d},id)}
-    else if(m.t==='use'){if(this.phase!=='race'||!['vuba','umuriro','inkuba','umuyaga','ingabo','garage'].includes(m.k))return;const ids=Array.isArray(m.ids)?m.ids.filter(i=>this.p.has(i)).slice(0,3):null;this.say({t:'use',id,k:m.k,ids},id)}
+    else if(m.t==='use'){if(this.phase!=='race'||!['vuba','umuriro','inkuba','umuyaga','ingabo','garage'].includes(m.k))return;const ids=Array.isArray(m.ids)?m.ids.filter(i=>this.p.has(i)).slice(0,3):null;this.say({t:'use',id,k:m.k,ids,b:m.b?1:0},id)}
     else if(m.t==='pick'){if(this.phase==='race'&&num(m.r,0,5000)&&num(m.k,0,2))this.say({t:'pick',id,r:m.r|0,k:m.k|0},id)}
     else if(m.t==='boom'){if(this.phase==='race')this.say({t:'boom',id,by:this.p.has(m.by)?m.by:null},id)}
     else if(m.t==='ready'){const r=!!m.v;if(c.ready!==r){c.ready=r;this.state()}}
