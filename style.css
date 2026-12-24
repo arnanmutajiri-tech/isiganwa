@@ -72,7 +72,7 @@ footer{right:calc(34px + var(--sr));bottom:14px;font-size:13px;max-width:calc(10
 .touch #map{left:calc(16px + var(--sl));bottom:auto;top:12px;width:104px;height:104px}
 .touch #speed{right:calc(216px + var(--sr));bottom:calc(12px + var(--sb));width:128px}.touch #place{left:calc(132px + var(--sl));top:12px}.touch #pos{font-size:58px}.touch #power{right:calc(216px + var(--sr));bottom:calc(112px + var(--sb));width:128px}.touch #hp{height:8px;margin-bottom:5px}.touch #slots{display:none}.touch #warn{font-size:28px}.touch #kmh{font-size:56px}.touch #gear{font-size:30px}.touch .v small{font-size:13px}.touch #rev{height:10px}.touch #top{width:34vw;top:10px}.touch #nums{font-size:23px}
 .panel{left:50%;top:50%;transform:translate(-50%,-50%);width:min(400px,88vw);max-height:94vh;overflow:auto;background:rgba(12,13,15,.92);padding:0 24px 24px;display:grid;gap:8px;z-index:3}
-.panel h2{font-weight:800;font-size:40px;line-height:1}.panel button{background:rgba(244,242,236,.13);font-weight:600}.panel button:first-of-type{background:var(--y);color:#111}
+.panel h2{font-weight:800;font-size:40px;line-height:1}.panel button{background:rgba(244,242,236,.13);font-weight:600}#resume,#next,#next[hidden]+#again{background:var(--y)!important;color:#111}
 #dt{font-size:64px;font-weight:800;line-height:1;color:var(--y);font-variant-numeric:tabular-nums}
 #toast{position:fixed;left:50%;bottom:26%;transform:translate(-50%,10px);background:rgba(12,13,15,.86);padding:10px 18px;opacity:0;transition:.25s;pointer-events:none;z-index:6;text-align:center}#toast.on{opacity:1;transform:translate(-50%,0)}
 #turn{inset:0;background:rgba(12,13,15,.94);z-index:7;place-content:center;display:grid;text-align:center;font-size:22px;padding:30px}
@@ -96,3 +96,15 @@ footer{right:calc(34px + var(--sr));bottom:14px;font-size:13px;max-width:calc(10
 @media(max-height:620px) and (min-width:641px){#trips{max-height:calc(100vh - 124px);max-height:calc(100dvh - 124px)}}
 @media(max-width:640px){#trips{max-height:292px}}
 @media(max-height:620px),(max-width:640px){#trips{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-y}#trips::-webkit-scrollbar{display:none}}
+/* levels */
+#trips .n{font:800 23px/1 "Saira Extra Condensed","Arial Narrow",Arial,sans-serif;width:24px;flex:none;text-align:center;color:var(--y)}#trips button .w{margin-right:auto}#trips [aria-pressed=true] .n{color:inherit}#trips .shut{opacity:.5}#trips .shut .n{color:inherit}
+#skill{margin-top:8px}#lv{color:var(--y)}#learn{padding:0 14px;box-shadow:inset 0 0 0 1px rgba(244,242,236,.4)}#learn.new{box-shadow:inset 0 0 0 2px var(--y)}#go:disabled{padding-inline:28px}
+/* lesson and reminders */
+#coach{position:absolute;top:112px;left:50%;transform:translateX(-50%);width:max-content;max-width:min(620px,60vw);background:rgba(12,13,15,.84);padding:12px 22px 14px;text-align:center;text-shadow:none}#coach p{font-size:22px;font-weight:600;line-height:1.25}#cstep{display:block;color:var(--y);font-size:15px}#cstep:empty,#ckeys:empty{display:none}
+#ckeys{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:10px}#ckeys kbd{font:600 21px Saira,sans-serif;background:var(--ink);color:#111;min-width:44px;padding:5px 13px 6px;box-shadow:inset 0 -4px 0 rgba(0,0,0,.28)}
+#brace{display:none}.lesson #brace{display:block;background:var(--y)!important;color:#111;font-weight:600}.lesson #place,.lesson #line,.lesson #names,.lesson #nums{display:none!important}.lesson #coach{top:70px}.lesson #warn{top:46%}
+.point{animation:point 1s infinite}@keyframes point{50%{box-shadow:0 0 0 6px var(--y)}}#twheel.point{border-radius:50%}
+.touch #coach{top:70px;max-width:46vw;padding:7px 14px 9px}.touch #coach p{font-size:16px}.touch #ckeys{margin-top:6px}.touch #ckeys kbd{font-size:15px;padding:2px 10px 3px}.touch.lesson #coach{top:62px}
+#trips .w{overflow:hidden}#trips b{white-space:nowrap}
+@media(max-height:620px){#done{grid-template-columns:1fr 1fr;gap:6px 8px;padding-bottom:14px;width:min(460px,88vw)}#done>*{grid-column:1/-1}#done #again,#done #dmenu{grid-column:auto}#done .stripe{margin-bottom:6px;height:8px}#dt{font-size:40px}#dt:empty,#da:empty{display:none}#done #board li:nth-child(n+4):not(.me){display:none}#done #board li{padding:2px 10px}}
+@media(max-height:860px){#dpic{display:none}}

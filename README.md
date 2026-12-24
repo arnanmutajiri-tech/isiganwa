@@ -15,7 +15,9 @@ A 3D racing game on real Rwandan roads. No build step: open `index.html` through
 - `src/lakeside.js` Gisenyi: the beach, boats, straw umbrellas, hotels and villas by Lake Kivu. The lake level comes from `lake` in `tools/routes.py`, the sand and the park trees from `beach` and `woods` in `tools/real-gisenyi-loop.json`.
 - `src/convention.js` the Convention Centre hill: dome, hall, hotel, the office blocks and the square.
 - `tools/sources/fetch.py` gets building heights, tree heights and satellite colours for a new place. `tools/real.py` adds the real neighbourhood to a road made by `tools/routes.py`; `tools/city-atlas.py` makes the wall pictures.
-- Tests: `node tools/drive-test.mjs`, `python3 tools/play-test.py`, `python3 tools/friends-test.py`, `python3 tools/duo-test.py`.
+- `src/coach.js` the lesson that teaches the buttons, and the reminders in Beginner races.
+- Levels: the order of `TRIPS` in `src/main.js`, from the easiest road to the hardest. Winning a power race opens the next one (saved on the device). `SKILLS` in the same file sets how fast the computer drivers are and how often they attack. Friends, 2 players and Clock can use every road.
+- Tests: `node tools/drive-test.mjs`, `python3 tools/play-test.py`, `python3 tools/friends-test.py`, `python3 tools/duo-test.py`, `python3 tools/lesson-test.py`.
 
 ## Switching on the online rooms
 In Cloudflare: Workers & Pages, Create application, GitHub, pick this repository. Worker name `isiganwa-rooms`, deploy command `npx wrangler deploy --config server/wrangler.jsonc`, no build command. Save and Deploy. Then put the `workers.dev` address in `src/config.js`, and the site's address in `SITES` in `server/wrangler.jsonc`. With Settings, Builds connected to this repository, every push to `main` updates the server too. A new road also needs its length in `ROADS` in `server/core.js` (a loop also goes in `LOOPS`). Roads marked `off` in `src/main.js` are kept but not shown on the menu.

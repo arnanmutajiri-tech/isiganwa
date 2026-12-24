@@ -16,9 +16,9 @@ class Racer{
   reset(s,lat){Object.assign(this,{s,lat,v:0,vl:0,yaw:0,spin:0,hp:100,ammo:[1,1],cool:0,shield:0,boost:0,wreck:0,safe:0,end:null,lane:lat,think:1+Math.random()*2,rot:0,ps:s,slow:0,brk:0})}
   get alive(){return this.wreck<=0}
   // computer driver
-  drive(dt,go){const r=this.race.r,st=r.step,me=this.race.me;this.brk=0;
+  drive(dt,go){if(this.race.lesson)return this.follows(dt,go);const r=this.race.r,st=r.step,me=this.race.me;this.brk=0;
     if(this.end!=null){this.v=Math.max(0,this.v-dt*5)}else if(go){let vt=78;const k0=this.skill;for(let j=0;j<44;j+=2){const k=Math.abs(r.k[r.w(Math.floor(this.s)+j)]);vt=Math.min(vt,Math.sqrt(8.6*k0*k0/Math.max(k,1e-4)+13*j*st))}
-      const gap=(me.s-this.s)*st;vt*=clamp(1+gap/1400,.90,1.07);let ac=Math.min(6.4,(185*k0+clamp(gap,-150,300)*.12)/Math.max(this.v,4))-.0004*this.v*this.v;if(this.boost>0){ac+=9;vt=Math.max(vt,Math.min(vt*1.25,82))}if(this.slow>0){this.slow-=dt;vt=Math.min(vt,14)}
+      const gap=(me.s-this.s)*st;vt*=clamp(1+gap/1400,this.race.ai.lo,this.race.ai.hi);let ac=Math.min(6.4,(185*k0+clamp(gap,-150,300)*.12)/Math.max(this.v,4))-.0004*this.v*this.v;if(this.boost>0){ac+=9;vt=Math.max(vt,Math.min(vt*1.25,82))}if(this.slow>0){this.slow-=dt;vt=Math.min(vt,14)}
       if(this.v<vt)this.v=Math.min(vt,this.v+ac*dt);else{this.v=Math.max(vt,this.v-10*dt);this.brk=this.v>vt+.5?1:0}
       // choose a lane: go for a light, go round slower cars
       const lim=r.hw-1.05;this.think-=dt;if(this.think<=0){this.think=1.5+Math.random()*3;this.lane=(Math.random()*2-1)*lim*.8}
@@ -28,7 +28,9 @@ class Racer{
     else{this.v=0;this.vl=0}
     this.lat+=this.vl*dt;const e=r.hw-.7;if(Math.abs(this.lat)>e){this.lat=clamp(this.lat,-e,e);this.vl*=-.3}
     this.s+=this.v*dt/st;const yt=Math.atan2(this.vl,Math.max(this.v,6));this.yaw+=(yt-this.yaw)*Math.min(1,dt*7);
-    if(this.race.power&&go&&this.end==null){this.wait=(this.wait??1+Math.random()*3)-dt;if(this.wait<=0){this.wait=1.4+Math.random()*4.5;const a=this.race.ahead(this),sl=Math.random()<.55?0:1,k=this.kit[sl];const ok=k==='garage'?this.hp<65:k==='umuriro'||k==='inkuba'?a&&(a.s-this.s)*st<(k==='inkuba'?380:230):k==='umuyaga'?this.race.all.some(o=>o!==this&&o.alive&&o.p.distanceTo(this.p)<13):true;const rear=k==='umuriro'&&!ok&&(b=>b&&(this.s-b.s)*st<90&&Math.random()<.5)(this.race.behind(this));if(ok||rear)this.race.use(this,sl,rear?1:0)}}}
+    if(this.race.power&&go&&this.end==null){this.wait=(this.wait??this.race.ai.wait*.7+Math.random()*3)-dt;if(this.wait<=0){this.wait=this.race.ai.wait+Math.random()*this.race.ai.more;const a=this.race.ahead(this),sl=Math.random()<.55?0:1,k=this.kit[sl];const ok=k==='garage'?this.hp<65:k==='umuriro'||k==='inkuba'?a&&(a.s-this.s)*st<(k==='inkuba'?380:230):k==='umuyaga'?this.race.all.some(o=>o!==this&&o.alive&&o.p.distanceTo(this.p)<13):true;const rear=k==='umuriro'&&!ok&&(b=>b&&(this.s-b.s)*st<90&&Math.random()<.5)(this.race.behind(this));if(ok||rear)this.race.use(this,sl,rear?1:0)}}}
+  // in the lesson: stay at the asked distance from the player, in their lane
+  follows(dt,go){const m=this.race.me,st=this.race.r.step,g=this.race.want?this.race.want(this):100,off=m.s+g/st-this.s;this.brk=0;this.v=go?clamp(m.v+off*st*.45,0,74):0;if(Math.abs(off*st)>60)this.s+=off*Math.min(1,dt*.8);this.vl=clamp((clamp(m.lat,-3,3)-this.lat)*1.2,-2.5,2.5);this.lat+=this.vl*dt;this.s+=this.v*dt/st;this.yaw+=(Math.atan2(this.vl,Math.max(this.v,6))-this.yaw)*Math.min(1,dt*7)}
   // friend's car: move smoothly between the places they send
   follow(now){const b=this.buf;if(!b.length)return;const t=now-130;while(b.length>2&&b[1].t<=t)b.shift();const a=b[0],c=b[1];let s,lat,v,y;if(c&&t>=a.t){const k=clamp((t-a.t)/Math.max(1,c.t-a.t),0,1);s=lerp(a.s,c.s,k);lat=lerp(a.lat,c.lat,k);v=lerp(a.v,c.v,k);y=lerp(a.yaw,c.yaw,k);if(k===1){const e=Math.min(.35,(t-c.t)/1000);s+=c.v*e/this.race.r.step}}else{const e=clamp((t-a.t)/1000,0,.35);s=a.s+a.v*e/this.race.r.step;({lat,v,yaw:y}=a)}
     this.s=s;this.lat=lat;this.v=v;this.yaw=y}
@@ -36,9 +38,9 @@ class Racer{
     const S=this.shieldM;S.visible=this.shield>0&&this.alive;if(S.visible){S.position.copy(this.p);S.quaternion.copy(this.me?this.car.q:this.m.group.quaternion);S.material.uniforms.o.value=(.85+.2*Math.sin(this.race.t*9))*Math.min(1,this.shield*2)}}
 }
 export class Race{
-  constructor(o){Object.assign(this,o);this.r=o.route;this.power=o.power!==false;this.root=new T.Group();o.scene.add(this.root);this.bub=new T.SphereGeometry(1,28,18);this.P=new Powers(o.scene,o.route,o.seed||1);if(!this.power)this.P.rows=0;this.t=0;this.balls=[];this.over=[];
+  constructor(o){Object.assign(this,o);this.r=o.route;this.power=o.power!==false;this.ai=o.ai||{k:1,lo:.9,hi:1.07,wait:1.4,more:4.5};this.root=new T.Group();o.scene.add(this.root);this.bub=new T.SphereGeometry(1,28,18);this.P=new Powers(o.scene,o.route,o.seed||1);if(!this.power)this.P.rows=0;this.t=0;this.balls=[];this.over=[];
     this.me=new Racer(this,{id:o.myId||'me',name:o.myName||'You',color:COLORS[0],me:true,car:o.car,kit:o.kit});this.all=[this.me];if(o.duo)this.all.push(new Racer(this,{id:'two',me:true,...o.duo}));this.own=this.all.slice();
-    if(o.duo){}else if(o.friends)for(const f of o.friends)this.all.push(new Racer(this,{...f,net:true}));else for(let i=0;i<(o.rivals??5);i++)this.all.push(new Racer(this,{id:'r'+i,name:NAMES[i],color:COLORS[i+1],skill:[.97,.93,.89,.85,.81][i]}));this.grid()}
+    if(o.duo){}else if(o.friends)for(const f of o.friends)this.all.push(new Racer(this,{...f,net:true}));else for(let i=0;i<(o.rivals??5);i++)this.all.push(new Racer(this,{id:'r'+i,name:NAMES[i],color:COLORS[i+1],skill:[.97,.93,.89,.85,.81][i]*this.ai.k}));this.grid()}
   // starting grid: two by two, you at the back against the computer, in room order against friends
   grid(){const n=this.all.length,order=this.friends?[...this.all].sort((a,b)=>a.id<b.id?-1:1):[...this.all.slice(1),this.me];order.forEach((c,i)=>{c.reset(this.r.startI-1-1.5*(i>>1),(i%2?1:-1)*this.r.hw*.45);c.gridS=c.s;if(c.car)this.seat(c);if(c.buf)c.buf.length=0});this.P.clear();this.balls.forEach(b=>this.P.root.remove(b.m));this.balls=[];this.over=[];this.t=0;for(const c of this.all)c.place(0)}
   seat(c){const i=Math.round(c.s),car=c.car;car.reset(i,c.lat);const d=(c.s-i)*this.r.step,k=this.r.w(i);car.p.x+=this.r.tx[k]*d;car.p.z+=this.r.tz[k]*d}
@@ -65,7 +67,7 @@ export class Race{
   // ---- using a power
   // rear = 1 sends it at the cars behind
   use(c,sl,rear=0){if(!this.power||!c.alive||c.end!=null||c.cool>0)return;const k=c.kit[sl];if(!c.ammo[sl]){if(c.me)this.on('empty',sl,null,c);return}if(k==='garage'&&c.hp>=100){if(c.me)this.on('fine',null,null,c);return}c.ammo[sl]--;c.cool=.45;let ids=null;if(k==='inkuba'){ids=this.all.filter(o=>o!==c&&o.alive&&o.end==null&&(rear?o.s<c.s:o.s>c.s)&&Math.abs(o.s-c.s)*this.r.step<450).sort((a,b)=>rear?b.s-a.s:a.s-b.s).slice(0,3).map(o=>o.id)}if(k==='umuriro'){const a=rear?this.behind(c):this.ahead(c);ids=a&&Math.abs(a.s-c.s)*this.r.step<320?[a.id]:[]}
-    this.fire(c,k,ids,rear);if(c.me){this.on('used',k);this.send&&this.send({t:'use',k,ids,b:rear?1:0})}}
+    this.fire(c,k,ids,rear);if(c.me){this.on('used',k,rear);this.send&&this.send({t:'use',k,ids,b:rear?1:0})}}
   fire(c,k,ids,rear=0){const by=id=>this.all.find(o=>o.id===id);if(k==='umuriro'&&!rear&&ids&&by(ids[0])&&by(ids[0]).s<c.s-1)rear=1;
     if(k==='vuba')c.boost=2.4;if(k==='ingabo')c.shield=7;if(k==='garage'){c.hp=100;this.P.ring(c.p,'#43e07a',3,.5,.2)}
     if(k==='umuyaga'){this.P.ring(c.p,'#7ff0ff',14,.5,.2);this.P.ring(c.p,'#ffffff',11,.38,.6);this.balls=this.balls.filter(b=>{if(b.by!==c&&b.m.position.distanceTo(c.p)<17){this.P.root.remove(b.m);return false}return true});for(const o of this.all)if(o!==c&&o.alive&&o.p.distanceTo(c.p)<14)this.harm(o,20,c,0,V().subVectors(o.p,c.p).setY(0).normalize())}

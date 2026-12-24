@@ -7,7 +7,9 @@ import {Sound} from './audio.js';
 import {Input} from './input.js';
 import {Hud,fmt} from './hud.js';
 import {Race} from './race.js';
+import {ATTACKS} from './powers.js';
 import {KEYS,owner,Pad,Half} from './duo.js';
+import {Lesson,Tips} from './coach.js';
 import {Net,newCode,online,top,post} from './net.js';
 const $=s=>document.querySelector(s),base=new URL('../',import.meta.url).href,V=(...a)=>new T.Vector3(...a);
 const mem={get(k,d){try{const v=localStorage.getItem('isiganwa.'+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem('isiganwa.'+k,JSON.stringify(v))}catch{}}};
@@ -15,16 +17,18 @@ const mem={get(k,d){try{const v=localStorage.getItem('isiganwa.'+k);return v==nu
 const PICS=['L3','L5','L6','L7','L8']; // pictures of the finish buildings
 // off: kept for later, not on the menu
 export const TRIPS=[
-  {id:'remera',file:'zaria-loop',a:'Zaria Court',b:'Amahoro Stadium loop',km:3.9,loop:1,look:'remera'},
-  {id:'convention',file:'kcc-loop',a:'Convention Centre',b:'Kigali Heights loop',km:2.1,loop:1,look:'convention'},
-  {id:'nyarutarama',file:'nyarutarama-loop',a:'Nyarutarama',b:'Golf course loop',km:4.3,loop:1,look:'hills'},
-  {id:'city',file:'city-loop',a:'City centre',b:'City Hall loop',km:3.4,loop:1,look:'downtown'},
-  {id:'pele',file:'pele-loop',a:'Nyamirambo',b:'Pelé Stadium loop',km:2.3,loop:1,look:'street'},
-  {id:'musanze',file:'musanze-loop',a:'Musanze',b:'Volcano loop',km:2.8,loop:1,look:'highland'},
-  {id:'gisenyi',file:'gisenyi-loop',a:'Gisenyi',b:'Lake Kivu beach loop',km:2.9,loop:1,look:'lakeside'},
-  {id:'kimironko',file:'kimironko-loop',a:'Kimironko',b:'Market loop',km:4.5,loop:1,look:'street'},
-  {id:'zone',file:'zone-loop',a:'Economic Zone',b:'Factory loop',km:2.9,loop:1,look:'industry'},
-  {id:'zaria',file:'zaria-airport',a:'Zaria Court',b:'Kigali Airport',km:2.9,look:'avenue'},
+  // the levels, from the easiest road to the hardest: how many tight bends, how narrow, how steep, how long
+  {id:'remera',file:'zaria-loop',a:'Zaria Court',b:'Amahoro Stadium loop',km:3.9,loop:1,look:'remera',group:'Easy'},
+  {id:'zone',file:'zone-loop',a:'Economic Zone',b:'Factory loop',km:2.9,loop:1,look:'industry',group:'Easy'},
+  {id:'nyarutarama',file:'nyarutarama-loop',a:'Nyarutarama',b:'Golf course loop',km:4.3,loop:1,look:'hills',group:'Easy'},
+  {id:'kimironko',file:'kimironko-loop',a:'Kimironko',b:'Market loop',km:4.5,loop:1,look:'street',group:'Medium'},
+  {id:'city',file:'city-loop',a:'City centre',b:'City Hall loop',km:3.4,loop:1,look:'downtown',group:'Medium'},
+  {id:'musanze',file:'musanze-loop',a:'Musanze',b:'Volcano loop',km:2.8,loop:1,look:'highland',group:'Medium'},
+  {id:'convention',file:'kcc-loop',a:'Convention Centre',b:'Kigali Heights loop',km:2.1,loop:1,look:'convention',group:'Hard'},
+  {id:'pele',file:'pele-loop',a:'Nyamirambo',b:'Pelé Stadium loop',km:2.3,loop:1,look:'street',group:'Hard'},
+  {id:'gisenyi',file:'gisenyi-loop',a:'Gisenyi',b:'Lake Kivu beach loop',km:2.9,loop:1,look:'lakeside',group:'Hard'},
+  {id:'final',file:'final-loop',a:'Zaria Court',b:'Airport and back',km:7.3,loop:1,once:1,look:'remera',group:'Grand final'},
+  {id:'zaria',file:'zaria-airport',a:'Zaria Court',b:'Kigali Airport',km:2.9,look:'avenue',off:1},
   {id:'ulk',file:'nyarutarama-ulk',a:'Nyarutarama',b:'ULK, Gisozi',km:9,look:'garden',off:1},
   {id:'nyamirambo',file:'nyamirambo',a:'Nyamirambo',b:'One full lap',km:4.8,loop:1,look:'street',off:1},
   {id:'musanze-gisenyi',file:'kigali-gisenyi',a:'Musanze',b:'Gisenyi',km:59.8,s:[1,2],off:1},
@@ -35,12 +39,18 @@ const TIMES={ // light for each time of day
   day:{sky:'day',el:50,sun:0xfff2df,si:3.9,hemi:.55,fog:0xb7cbdc,fd:.00012,exp:.92,top:0x2f6db5,lamps:0},
   sunset:{sky:'sunset',el:7,sun:0xffb07c,si:2.6,hemi:.8,fog:0xc98a78,fd:.00022,exp:1.05,top:0x51395c,lamps:.55},
   night:{sky:null,el:38,sun:0x9db8ff,si:.6,hemi:1.5,fog:0x0b111c,fd:.00030,exp:1.15,top:0x0a1122,lamps:1}};
+// how the computer drivers behave. Your own car is the same in all three
+export const SKILLS=[{name:'Beginner',k:.89,lo:.84,hi:1,wait:5,more:8},{name:'Intermediate',k:1,lo:.9,hi:1.07,wait:1.4,more:4.5},{name:'Pro',k:1.07,lo:.97,hi:1.12,wait:.7,more:2}];
+const LEVELS=TRIPS.filter(t=>!t.off),won=mem.get('won',{}); // won: road id > the hardest mode it was won in, 1 to 3
+const open=id=>{const i=LEVELS.findIndex(t=>t.id===id);return i<=0||!!won[id]||!!won[LEVELS[i-1].id]};
+const locked=()=>opt.mode==='power'&&!open(opt.trip);
+const goodLaps=t=>t.km>3.3?1:2; // keeps a race to a few minutes
 const Q={low:{px:1,shadow:0,post:0,view:420,grid:12,trees:.45,aniso:2},medium:{px:1.25,shadow:1024,post:0,view:700,grid:16,trees:.75,aniso:4},high:{px:1.75,shadow:2048,post:1,view:1000,grid:24,trees:1,aniso:8}};
 const phone=matchMedia('(pointer:coarse)').matches;
-const opt=Object.assign({trip:'remera',laps:3,swap:0,time:'day',rain:0,gears:'auto',quality:phone?'low':'high',steer:'wheel',mode:'power',shoot:1,hit:'umuriro',aid:'vuba',hit2:'inkuba',aid2:'ingabo',name:''},mem.get('options',{}));if(!(phone?['clock','power','friends']:['clock','power','friends','duo']).includes(opt.mode))opt.mode='power';
-if(!TRIPS.some(t=>t.id===opt.trip&&!t.off)){opt.trip='remera';opt.swap=0}if(![1,2,3].includes(opt.laps))opt.laps=3;if(!TIMES[opt.time])opt.time='day';if(!Q[opt.quality])opt.quality='medium';
+const opt=Object.assign({trip:'remera',laps:1,skill:0,swap:0,time:'day',rain:0,gears:'auto',quality:phone?'low':'high',steer:'wheel',mode:'power',shoot:1,hit:'umuriro',aid:'vuba',hit2:'inkuba',aid2:'ingabo',name:''},mem.get('options',{}));if(!(phone?['clock','power','friends']:['clock','power','friends','duo']).includes(opt.mode))opt.mode='power';
+if(!TRIPS.some(t=>t.id===opt.trip&&!t.off)){opt.trip='remera';opt.swap=0}if(![1,2,3].includes(opt.laps))opt.laps=1;if(!SKILLS[opt.skill])opt.skill=0;if(locked())opt.trip=LEVELS.filter(t=>open(t.id)).pop().id;if(!TIMES[opt.time])opt.time='day';if(!Q[opt.quality])opt.quality='medium';
 
-let R,scene,cam,sun,hemi,dome,composer,fx,bloom,pm,tex={},route,world,car,model,rain,ghostT=0,state='load',view=mem.get('view',0),fov=62,shake=0,camP=V(),camL=V(),t0=0,time=0,count=0,lapS=0,done=false,wrong=0,mute=mem.get('mute',false),lights=null,orbit=0,back=0,envT=null,race=null,clock=0,cps=[],roster=null,room=null,guest=false,goMsg=null,sent=0;
+let R,scene,cam,sun,hemi,dome,composer,fx,bloom,pm,tex={},route,world,car,model,rain,ghostT=0,state='load',view=mem.get('view',0),fov=62,shake=0,camP=V(),camL=V(),t0=0,time=0,count=0,lapS=0,done=false,wrong=0,mute=mem.get('mute',false),lights=null,orbit=0,back=0,envT=null,race=null,clock=0,cps=[],roster=null,room=null,guest=false,goMsg=null,sent=0,coach=null,lesson=false;
 const snd=new Sound(),hud=new Hud(),cache={};
 const inp=new Input((a,e)=>act(a,e)),net=new Net(m=>heard(m));
 let dev=mem.get('device',null);if(!dev){dev=[...crypto.getRandomValues(new Uint8Array(16))].map(v=>(v%36).toString(36)).join('');mem.set('device',dev)}
@@ -81,7 +91,7 @@ function setQuality(){const q=Q[opt.quality];R.shadowMap.enabled=!!q.shadow;sun.
 const trip=()=>TRIPS.find(t=>t.id===opt.trip);
 export const names=()=>{const t=trip();return opt.swap&&!t.loop?[t.b,t.a]:[t.a,t.b]};
 // loops keep their times apart for 1, 2 and 3 laps
-const laps=()=>trip().loop?opt.laps:1,kind=()=>trip().loop?opt.laps===3?'0':'l'+opt.laps:opt.swap?'1':'0';
+const laps=()=>trip().loop&&!trip().once?opt.laps:1,kind=()=>trip().loop?trip().once||opt.laps===3?'0':'l'+opt.laps:opt.swap?'1':'0';
 const bestKey=()=>`best.${opt.trip}.${kind()}`;
 async function loadTrip(){
   const t=trip(),job=loadTrip.n=(loadTrip.n||0)+1;state='load';document.body.dataset.state='load';hud.loading(names());
@@ -90,11 +100,11 @@ async function loadTrip(){
   await new Promise(r=>setTimeout(r,30));endRace();if(world){world.dispose();world=null}route=new Route(d,a,b);route.laps=laps();world=new World(scene,route,tex,Q[opt.quality],{names:names(),look:t.look||'country'});car=new Car(route);car.auto=opt.gears==='auto';setTime();hud.route(route,names());
   const i=route.startI;let left=1,total=0,h=0;while(left>0){left=world.update(route.x[i],route.z[i],i,6);total=Math.max(total,left);hud.build(1-left/Math.max(1,total));if(++h%2===0)await new Promise(r=>setTimeout(r,0));if(job!==loadTrip.n)return}
   toMenu();if(room)net.send({t:'ready',v:1})}
-function endRace(){if(race){race.dispose();race=null}if(duo){duo[1].model.group.visible=false;duo=null;document.body.classList.remove('duo');if(world)world.eyes.length=1;model.group.visible=true;size()}}
+function endRace(){if(coach){coach.close();coach=null}document.body.classList.remove('lesson');if(race){race.dispose();race=null}if(duo){duo[1].model.group.visible=false;duo=null;document.body.classList.remove('duo');if(world)world.eyes.length=1;model.group.visible=true;size()}}
 function park(){car.reset(route.startI-(route.loop?3:2),route.hw*.45);for(let i=0;i<240;i++)car.step(1/300,{gas:0,brake:0,steer:0,hand:0,hold:1});car.v.set(0,0,0)}
-function toMenu(){if(room&&state!=='load'&&state!=='menu'){if(guest){hud.toast('Leaving the room');leaveRoom()}else net.send({t:'lobby'})}endRace();model.group.visible=true;hud.race(null);showTop();state='menu';document.body.dataset.state='menu';park();orbit=0;hud.menu(mem.get(bestKey(),null));snap()}
+function toMenu(){lesson=false;if(route)route.laps=laps();if(room&&state!=='load'&&state!=='menu'){if(guest){hud.toast('Leaving the room');leaveRoom()}else net.send({t:'lobby'})}endRace();model.group.visible=true;hud.race(null);showTop();state='menu';document.body.dataset.state='menu';park();orbit=0;hud.menu(mem.get(bestKey(),null));snap()}
 function drive(){snd.start();if(inp.touch.on&&opt.steer==='tilt'&&inp.tilt==null)inp.askTilt().then(ok=>{inp.useTilt=ok;if(!ok)hud.toast('Tilt is not available here, so use the wheel')});inp.useTilt=opt.steer==='tilt'&&inp.tilt!=null;
-  const friends=room&&goMsg;if(opt.mode==='friends'&&!friends)return;endRace();if(opt.mode==='duo'){startDuo();return}if(opt.mode==='clock')park();else{const p=friends?goMsg.players:null;race=new Race({scene,route,car,kit:[opt.hit,opt.aid],power:friends?!!goMsg.o.power:true,seed:friends?goMsg.seed:1+Math.random()*9999|0,friends:p&&p.filter(q=>q.id!==room.you),myId:p?room.you:'me',myName:p?p.find(q=>q.id===room.you).name:'You',send:p?m=>net.send(m):null,on:raceNews});settle()}goMsg=null;cps=[];clock=0;
+  const friends=room&&goMsg;if(opt.mode==='friends'&&!friends)return;endRace();if(opt.mode==='duo'){startDuo();return}if(opt.mode==='clock')park();else{const p=friends?goMsg.players:null;route.laps=lesson?40:laps();race=new Race({scene,route,car,lesson,ai:SKILLS[friends?1:opt.skill],rivals:lesson?2:5,kit:lesson?['umuriro','vuba']:[opt.hit,opt.aid],power:friends?!!goMsg.o.power:true,seed:friends?goMsg.seed:1+Math.random()*9999|0,friends:p&&p.filter(q=>q.id!==room.you),myId:p?room.you:'me',myName:p?p.find(q=>q.id===room.you).name:'You',send:p?m=>net.send(m):null,on:raceNews});settle();const c={race,car,phone:inp.touch.on,tilt:inp.useTilt};if(lesson){document.body.classList.add('lesson');coach=new Lesson({...c,say:t=>hud.warn(t),done:taught});race.want=o=>coach.want(o)}else if(!friends&&opt.skill===0)coach=new Tips(c)}goMsg=null;cps=[];clock=0;
   hud.race(race,phone);state='count';document.body.dataset.state='drive';count=3.6;time=0;done=false;lapS=0;wrong=0;hud.start();hud.msg('');snap(1)}
 function settle(c=car){for(let i=0;i<240;i++)c.step(1/300,{gas:0,brake:0,steer:0,hand:0,hold:1});c.v.set(0,0,0)}
 // ---- two players on one computer
@@ -127,19 +137,26 @@ function drawDuo(dt){const w=innerWidth/2,h=innerHeight;R.setScissorTest(true);d
     cam.aspect=w/h;cam.fov=fov;cam.updateProjectionMatrix();camera(dt);for(const q of duo){const m=q.c;q.model.group.visible=m.alive&&!(m.safe>0&&(race.t*9|0)%2);if(q!==p){q.model.glass.opacity=.62;q.model.glass.side=T.DoubleSide}q.model.update(q.car,{brake:q.car.gear===0?0:q.car.brk,lights,night:opt.time==='night'})}
     if(view===2)model.drawDials(Math.abs(car.speed)*3.6,car.rpm,car.gear===0?'R':car.gear===1?'N':String(car.gear-1));race.P.update(i?0:dt,p.c.s,race.all,h*R.getPixelRatio()/2/Math.tan(cam.fov*Math.PI/360));around(i?0:dt);R.setViewport(i*w,0,w,h);R.setScissor(i*w,0,w,h);R.render(scene,cam)}));R.setScissorTest(false);R.setViewport(0,0,innerWidth,h);cam.updateProjectionMatrix()}
 // what happens in the race: words, sounds and shakes
-function raceNews(w,a,b){const n=c=>c?c.me?'You':c.name:'';
+function raceNews(w,a,b){if(coach){if(w==='used')coach.heard(ATTACKS.includes(a)?'hit':'aid',b);else if(w==='got'||w==='hurt')coach.heard(w)}const n=c=>c?c.me?'You':c.name:'';
   if(w==='got'){snd.beep(1180,.09,.16);snd.beep(1760,.14,.12)}if(w==='sound'){const d=b?b.p.distanceTo(car.p):0;if(d<90)snd.power(a,1-d/110)}if(w==='warn'){hud.warn(a);snd.beep(620,.2,.2)}if(w==='block')hud.warn('Blocked');
   if(w==='empty'){snd.beep(180,.09,.12);hud.empty(a)}if(w==='fine')hud.toast('Your car has no damage to repair');
   if(w==='hurt'){shake=Math.min(.6,shake+a*.012);snd.thump(clamp(a/45,.25,1));hud.hurt()}
   if(w==='wreck'){const d=a.p.distanceTo(car.p);if(d<200)snd.boom(1-d/240);if(a.me){shake=.7;hud.warn(b&&!b.me?`${b.name} wrecked you`:'Wrecked')}else if(b&&b.me)hud.toast(`You wrecked ${a.name}`)}if(w==='back')snap()}
-function finish(){if(race){race.me.end=time;state='done';done=true;document.body.dataset.state='done';snd.beep(880,.5);if(room)net.send({t:'end',time});hud.result(race,names(),room?guest?'guest':'host':null);return}
+function finish(){if(race){race.me.end=time;state='done';done=true;document.body.dataset.state='done';snd.beep(880,.5);if(room)net.send({t:'end',time});hud.result(race,names(),room?guest?'guest':'host':null,room?null:level(race.rank===1));return}
   if(online)post({road:roadKey(),time,cp:cps.slice(0,9),dev,name:opt.name,phone}).then(r=>{if(r)hud.place(r.place);showTop()});
   done=true;state='done';document.body.dataset.state='done';const k=bestKey(),b=mem.get(k,null),nb=b==null||time<b;if(nb)mem.set(k,time);snd.beep(880,.5);hud.finish(time,nb?null:b,names(),route.length*route.laps/time*3.6)}
+// a win opens the next road. What the player is told, and which road comes next
+function level(win){const i=LEVELS.findIndex(t=>t.id===opt.trip),nx=LEVELS[i+1],was=nx&&open(nx.id);if(win){won[opt.trip]=Math.max(won[opt.trip]||0,opt.skill+1);mem.set('won',won);hud.sync()}
+  if(!nx)return{say:win?'You won the grand final. All of Isiganwa is yours!':'Come first to win the grand final.'};const n=nx.once?'the grand final':nx.a;return win?{say:was?`Next is ${n}.`:`You opened level ${i+2}: ${n}.`,next:nx.id}:{say:was?'':`Come first to open level ${i+2}: ${n}.`}}
+function nextLevel(id){if(id==='lesson'){lesson=false;drive();return}opt.trip=id;opt.laps=goodLaps(trip());mem.set('options',opt);endRace();loadTrip()}
+// ---- the lesson, always on the first road
+async function learn(){if(room)return;opt.mode='power';if(opt.trip!==LEVELS[0].id){opt.trip=LEVELS[0].id;opt.laps=1;await loadTrip()}hud.sync();lesson=true;drive()}
+function taught(){mem.set('learned',1);state='done';document.body.dataset.state='done';snd.beep(880,.5);hud.taught()}
 function act(a,e){
   if(a==='mute'){if(duo&&e&&e.code==='KeyM')return;mute=!mute;mem.set('mute',mute);hud.toast(mute?'Sound off':'Sound on')}
   if((a==='attack'||a==='help')&&race&&state==='drive'){const who=duo?owner(e.code):0;race.use(duo?race.own[who]:race.me,a==='attack'?0:1,(duo?duo[who].pad.back:inp.back)?1:0)}if(a==='reset2'){if(duo&&state==='drive'){const p=duo[1];if(p.c.alive)p.car.reset(p.car.i,-route.hw*.4)}return}
   if(e&&e.code==='Escape'&&(document.fullscreenElement||document.webkitFullscreenElement)){full();return}
-  if(a==='full')full();if(a==='enter'){if(document.activeElement&&document.activeElement.matches('button,a'))return;if(state==='menu')go()}
+  if(a==='full')full();if(a==='enter'){if(document.activeElement&&document.activeElement.matches('button,a'))return;if(state==='menu'&&!locked())go()}
   if(state==='drive'||state==='count'){if(a==='view'){view=(view+1)%3;mem.set('view',view);snap(1);hud.toast(['Behind the car','Bonnet','Inside'][view])}if(a==='lights')lights=!lights;if(a==='pause')pause(true);if(a==='reset'&&state==='drive'&&(!race||race.me.alive))car.reset(car.i,route.hw*.4);if((a==='up'||a==='down')&&!duo){if(car.auto){car.auto=false;hud.toast('Manual gears')}car.shift(a==='up'?1:-1)}}
   else if(a==='pause'&&state==='pause')pause(false)}
 function pause(p){if(p){if(room)hud.toast('Your friends are still driving');pause.was=state;state='pause';document.body.dataset.state='pause';hud.pause()}else{state=pause.was||'drive';document.body.dataset.state='drive'}}
@@ -160,13 +177,13 @@ function logic(dt){
   inp.update(dt);const s=state;let I=inp;if(s==='menu'||s==='load')I={gas:0,brake:0,steer:Math.sin(orbit*2)*.0,hand:0,hold:1};
   if(s==='count'){countdown(dt);I={gas:0,brake:0,steer:inp.steer,analog:inp.analog,hand:0,hold:1};}
   if(s==='done')I=halt(car,inp.steer);
-  if(s!=='menu')back=(s==='drive'||s==='count')&&inp.back?1:0;if(race&&!race.me.alive){car.rpm=900;car.thr=0}else car.update(dt,I);if(race&&s!=='menu'){if(state==='drive'||state==='done')clock+=dt;race.update(dt,state==='drive'||state==='done'||state==='pause',state==='done'?clock:time);if(room&&(sent+=dt)>.1&&state!=='count'){sent=0;net.send({t:'s',d:race.packet()})}hud.raceTick(race,state==='done')}if(s==='count'){car.rpm=lerp(car.rpm,inp.gas?4200+Math.random()*250:900,.12)}
+  if(s!=='menu')back=(s==='drive'||s==='count')&&inp.back?1:0;if(race&&!race.me.alive){car.rpm=900;car.thr=0}else car.update(dt,I);if(race&&s!=='menu'){if(state==='drive'||state==='done')clock+=dt;race.update(dt,state==='drive'||state==='done'||state==='pause',state==='done'?clock:time);if(room&&(sent+=dt)>.1&&state!=='count'){sent=0;net.send({t:'s',d:race.packet()})}hud.raceTick(race,state==='done'&&!lesson);if(coach&&state==='drive')coach.tick(dt,inp)}if(s==='count'){car.rpm=lerp(car.rpm,inp.gas?4200+Math.random()*250:900,.12)}
   if(car.hit>.15&&!logic.h){snd.thump(clamp(car.hit,.2,1));shake=Math.min(.5,car.hit*.6);logic.h=1}if(car.hit<.1)logic.h=0;shake*=Math.exp(-dt*6);if(car.shifted){car.shifted=0}
   if(state==='drive'){time+=dt;clock=time;const dl=car.i-lapS;let p=car.i-route.startI;if(route.loop){if(p<-route.n/2)p+=route.n;prog(p)}else if(cps.length<9&&car.i>=route.startI+(route.endI-route.startI)*(cps.length+1)/10)cps.push(time);if(!route.loop)if(car.i>=route.endI)finish();
     const o=car.o,away=(car.v.x*o.tx+car.v.z*o.tz)<-3;wrong=away?wrong+dt:0;hud.wrong(wrong>1.2)}
   hud.update(car,route,time,route.loop?((logic.n||0)+(logic.lap||0))/route.laps:clamp((car.i-route.startI)/(route.endI-route.startI),0,1),state,car.auto)}
 function prog(p){ // a lap only counts if the whole loop was driven
-  const f=clamp(p/route.n,0,1),l=logic.lap||0;if(Math.abs(f-l)<.2)logic.lap=f;if(time<1){logic.lap=0;logic.n=0}if(cps.length<9&&((logic.n||0)+logic.lap)/route.laps>=(cps.length+1)/10)cps.push(time);const back=car.i-route.startI;if(logic.lap>.97&&back>=0&&back<20&&f<.03){logic.lap=0;logic.n=(logic.n||0)+1;if(logic.n>=route.laps){logic.n=route.laps-1;logic.lap=1;finish()}else{const l=logic.n+1;hud.msg(l===route.laps?'Last lap':'Lap '+l);snd.beep(660,.2);setTimeout(()=>hud.msg(''),1400)}}}
+  const f=clamp(p/route.n,0,1),l=logic.lap||0;if(Math.abs(f-l)<.2)logic.lap=f;if(time<1){logic.lap=0;logic.n=0}if(cps.length<9&&((logic.n||0)+logic.lap)/route.laps>=(cps.length+1)/10)cps.push(time);const back=car.i-route.startI;if(logic.lap>.97&&back>=0&&back<20&&f<.03){logic.lap=0;logic.n=(logic.n||0)+1;if(logic.n>=route.laps){logic.n=route.laps-1;logic.lap=1;finish()}else if(!lesson){const l=logic.n+1;hud.msg(l===route.laps?'Last lap':'Lap '+l);snd.beep(660,.2);setTimeout(()=>hud.msg(''),1400)}}}
 // sun, sky and rain follow the car that is being drawn
 function around(dt){const f=Cc.set(0,0,-1).applyQuaternion(car.q);
   const s=48,g=2*s/(sun.shadow.mapSize.x||1024),dir=sun.userData.dir;B.copy(car.p);if(state!=='menu')B.addScaledVector(f,back?-24:24);B.x=Math.round(B.x/g/4)*g*4;B.z=Math.round(B.z/g/4)*g*4;sun.target.position.copy(B);sun.position.copy(B).addScaledVector(dir,220);sun.target.updateMatrixWorld();
@@ -184,7 +201,7 @@ function frame(n){requestAnimationFrame(frame);R.info.reset();const dt=Math.min(
 const roadKey=()=>`${opt.trip}.${kind()}`;
 async function showTop(){const k=roadKey();hud.top(null);if(!online||opt.mode!=='clock')return;const t=await top(k);if(k===roadKey()&&opt.mode==='clock')hud.top(t)}
 function setLaps(){if(!route)return;route.laps=laps();if(state==='menu'){hud.menu(mem.get(bestKey(),null));showTop()}}
-function go(){if(opt.mode!=='friends'){drive();return}if(room&&!guest)net.send({t:'start'})}
+function go(){if(locked())return;if(opt.mode!=='friends'){drive();return}if(room&&!guest)net.send({t:'start'})}
 function enter(code,fresh){opt.name=hud.myName();mem.set('options',opt);hud.roomNote(fresh?'Opening your room':'Looking for the room');net.join(code,opt.name,fresh)}
 function leaveRoom(){net.leave();room=null;guest=false;hud.room(null)}
 // the online server has its own list of roads; if a new road isn't on it yet, friends race on another one
@@ -199,11 +216,12 @@ function heard(m){
   else if(race){if(m.t==='s')race.hear(m.id,m.d);else if(m.t==='left'){const c=race.all.find(o=>o.id===m.id);if(c)hud.toast(`${c.name} left`);race.gone(m.id)}else race.heard(m)}}
 async function start(){
   try{initGL()}catch(e){console.error(e);hud.fail('This browser can’t show 3D graphics. Try Chrome, Edge or Safari on another device.');return}
-  hud.bind({opt,TRIPS,names,save:()=>mem.set('options',opt),best:()=>mem.get(bestKey(),null),bestOf:id=>mem.get(`best.${id}.0`,null),drive:go,trip:()=>{shareSet();loadTrip()},time:()=>{shareSet();setTime();lights=TIMES[opt.time].lamps>0||!!opt.rain},mode:()=>{if(opt.mode!=='friends'&&room)leaveRoom();hud.sync();showTop()},make:()=>enter(newCode(),1),enter:c=>enter(c,0),leave:leaveRoom,share:shareSet,laps:()=>{shareSet();setLaps()},isGuest:()=>guest,use:()=>act('attack'),help:()=>act('help'),online,quality:()=>{world.q=Q[opt.quality];world.again();setQuality()},gears:()=>{car.auto=opt.gears==='auto'},resume:()=>pause(false),menu:toMenu,again:()=>{if(room){if(!guest)net.send({t:'lobby'})}else drive()},full,view:()=>act('view'),reset:()=>act('reset'),pause:()=>act('pause')});
+  hud.bind({opt,TRIPS,LEVELS,won,open,locked,names,learn,learned:()=>mem.get('learned',0),next:nextLevel,save:()=>mem.set('options',opt),best:()=>mem.get(bestKey(),null),bestOf:id=>mem.get(`best.${id}.0`,null),drive:go,trip:()=>{if(opt.mode==='power')opt.laps=goodLaps(trip());shareSet();loadTrip()},time:()=>{shareSet();setTime();lights=TIMES[opt.time].lamps>0||!!opt.rain},mode:()=>{if(opt.mode!=='friends'&&room)leaveRoom();hud.sync();showTop()},make:()=>enter(newCode(),1),enter:c=>enter(c,0),leave:leaveRoom,share:shareSet,laps:()=>{shareSet();setLaps()},isGuest:()=>guest,use:()=>act('attack'),help:()=>act('help'),online,quality:()=>{world.q=Q[opt.quality];world.again();setQuality()},gears:()=>{car.auto=opt.gears==='auto'},resume:()=>pause(false),menu:toMenu,race:()=>{lesson=false;drive()},again:()=>{if(room){if(!guest)net.send({t:'lobby'})}else drive()},full,view:()=>act('view'),reset:()=>act('reset'),pause:()=>act('pause')});
   if(phone||matchMedia('(any-pointer:coarse)').matches&&innerWidth<1100){inp.touch.on=true;document.body.classList.add('touch')}inp.bindTouch(document);
   await loadTex();setQuality();requestAnimationFrame(frame);await loadTrip();window.ok=1;const h=location.hash.match(/^#r-([A-Z2-9]{5})$/i);if(h&&online){opt.mode='friends';hud.sync();hud.code(h[1].toUpperCase())}}
 // used by the automatic checks
-window.game={get duo(){return duo},duoStep(secs){for(let t=0;t<secs;t+=1/60){logicDuo(1/60);if(t%.1<.017)duo.forEach((p,i)=>world.update(p.car.p.x,p.car.p.z,p.car.i,3,i))}},duoDraw(){duo.forEach((p,i)=>{while(world.update(p.car.p.x,p.car.p.z,p.car.i,20,i)>0);});drawDuo(.016);drawDuo(.016)},run(secs){ // drives by itself, without drawing, to check timing and finishing
+window.testEnd=()=>{finish();return race.rank};
+window.game={reraceTest(){drive();count=0.01;return this.run(500)},get coach(){return coach},get duo(){return duo},duoStep(secs){for(let t=0;t<secs;t+=1/60){logicDuo(1/60);if(t%.1<.017)duo.forEach((p,i)=>world.update(p.car.p.x,p.car.p.z,p.car.i,3,i))}},duoDraw(){duo.forEach((p,i)=>{while(world.update(p.car.p.x,p.car.p.z,p.car.i,20,i)>0);});drawDuo(.016);drawDuo(.016)},run(secs){ // drives by itself, without drawing, to check timing and finishing
     window.__hold=1;let t=0;inp.update=function(){const r=route,sp=car.speed,k=r.w(car.i+Math.round((5+sp*.55)/r.step)),dx=r.x[k]-car.p.x,dz=r.z[k]-car.p.z,f=car.f||{x:r.tx[car.i],z:r.tz[car.i]};let vt=60;for(let j=0;j<45;j++)vt=Math.min(vt,Math.sqrt(7/Math.max(Math.abs(r.k[r.w(car.i+j)]),1e-4)+12*j*r.step));this.gas=sp<vt?1:0;this.brake=sp>vt+1?.8:0;this.hand=0;this.back=0;this.analog=1;this.steer=clamp(Math.atan2(f.x*dz-f.z*dx,f.x*dx+f.z*dz)*3.2,-1,1)};
     let worst=0;while(t<secs&&state!=='done'){if(race&&Math.random()<.02)race.use(race.me,Math.random()<.5?0:1);logic(1/60);if(race)race.P.update(1/60,race.me.s,race.all,700);t+=1/60;if((t*60|0)%4===0){const a=performance.now();world.update(car.p.x,car.p.z,car.i,1);worst=Math.max(worst,performance.now()-a)}}return `${state} after ${time.toFixed(1)} s, at ${car.i} of ${route.n}, slowest world piece ${worst.toFixed(0)} ms, pieces ${world.chunks.size}+${world.cells.size}`+(race?' | '+race.order().map(c=>`${c.name} ${c.end!=null?c.end.toFixed(1):((race.goal()-c.s)*route.step|0)+' m left'}`).join(', '):'')},opt,get car(){return car},get route(){return route},get state(){return state},get race(){return race},look(b){back=b;inp.back=b},get room(){return room},get info(){return R.info.render},inp,TIMES,async go(o,at,v,secs=1.2,drv){window.__hold=1;Object.assign(opt,o);setQuality();if(o.trip||o.swap!==undefined||!world)await loadTrip();else setTime();if(v===-1){document.body.dataset.state='menu';for(let i=0;i<3;i++){orbit=at||0;camera(.01);setFov(42);fov=42}draw(.016);R.info.autoReset;return 1}
     view=v;drive();state='drive';hud.msg('');const i=Math.round(at);car.reset(i,0);while(world.update(car.p.x,car.p.z,car.i,20)>0);const sp=drv??20;car.v.set(route.tx[i]*sp,0,route.tz[i]*sp);car.wh.forEach(h=>h.om=sp/SPEC.R);car.gear=4;time=12;for(let t=0;t<secs;t+=1/60){const r=route,k=r.w(car.i+Math.round((5+car.speed*.5)/r.step)),dx=r.x[k]-car.p.x,dz=r.z[k]-car.p.z,f=car.f||V(r.tx[i],0,r.tz[i]);inp.update=function(){this.gas=.7;this.brake=0;this.hand=0;this.analog=1;this.steer=clamp(Math.atan2(f.x*dz-f.z*dx,f.x*dx+f.z*dz)*3,-1,1)};logic(1/60);camera(1/60)}fov=cam.fov;R.info.reset();draw(1/60);return R.info.render.calls+' draws '+R.info.render.triangles+' triangles'},get world(){return world},shot(p,l){cam.position.set(...p);cam.up.set(0,1,0);cam.lookAt(...l);cam.fov=55;cam.updateProjectionMatrix();dome.position.copy(cam.position);R.info.reset();R.render(scene,cam);return R.domElement.toDataURL('image/jpeg',.85)},snap(){draw(.016);return R.domElement.toDataURL('image/jpeg',.85)}};

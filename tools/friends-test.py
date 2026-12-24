@@ -13,7 +13,7 @@ try:
         g=b.new_page(viewport=dict(width=844,height=440));g.on('console',lambda m,i=i:bad.append((i,m.text[:200])) if m.type=='error' else None);g.on('pageerror',lambda e,i=i:bad.append((i,str(e)[:400])));g.add_init_script("localStorage.setItem('isiganwa.options',JSON.stringify({quality:'low',mode:'friends'}))");G.append(g)
     a,c=G;a.goto(SITE+'/index.html');a.wait_for_function('window.ok',timeout=60000);a.fill('#name','Arnan');a.click('#make');a.wait_for_function('game.room');code=a.evaluate('game.room.code');print('room',code)
     c.goto(f'{SITE}/index.html#r-{code}');c.wait_for_function('window.ok',timeout=60000);c.fill('#name','Keza');c.click('#jform button');c.wait_for_function('game.room&&game.room.players.length===2')
-    a.click(f'#trips button[data-id={ROAD}]');c.wait_for_function(f"game.opt.trip==='{ROAD}'",timeout=20000);print('friend follows the road choice');a.click('#laps button[value="1"]');c.wait_for_function('game.opt.laps===1&&game.route.laps===1',timeout=9000);print('friend follows the number of laps');a.wait_for_function('game.room.players.every(p=>p.ready)&&!document.querySelector("#go").disabled',timeout=60000)
+    a.click(f'#trips button[data-id={ROAD}]');c.wait_for_function(f"game.opt.trip==='{ROAD}'",timeout=20000);print('friend follows the road choice');ROAD=='final' or a.click('#laps button[value="1"]');c.wait_for_function('game.route.laps===1',timeout=9000);print('friend follows the number of laps');a.wait_for_function('game.room.players.every(p=>p.ready)&&!document.querySelector("#go").disabled',timeout=60000)
     a.screenshot(path='/tmp/f1.png');a.click('#go')
     for g in G: g.wait_for_function("game.state==='drive'",timeout=60000)
     print('both racing')
