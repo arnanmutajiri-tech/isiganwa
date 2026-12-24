@@ -175,11 +175,13 @@ async function showTop(){const k=roadKey();hud.top(null);if(!online||opt.mode!==
 function go(){if(opt.mode!=='friends'){drive();return}if(room&&!guest)net.send({t:'start'})}
 function enter(code,fresh){opt.name=hud.myName();mem.set('options',opt);hud.roomNote(fresh?'Opening your room':'Looking for the room');net.join(code,opt.name,fresh)}
 function leaveRoom(){net.leave();room=null;guest=false;hud.room(null)}
-function shareSet(){if(room&&!guest)net.send({t:'set',o:{trip:opt.trip,swap:opt.swap,time:opt.time,rain:opt.rain,power:opt.shoot}})}
+// the online server has its own list of roads; if a new road isn't on it yet, friends race on another one
+const known={};async function knows(){const id=opt.trip;return known[id]=known[id]||!!await top(id+'.0')}
+async function shareSet(){if(room&&!guest&&!await knows()){hud.toast('Friends can’t race on this road just yet, so here is another one');opt.trip='nyamirambo';opt.swap=0;hud.sync();loadTrip()}if(room&&!guest)net.send({t:'set',o:{trip:opt.trip,swap:opt.swap,time:opt.time,rain:opt.rain,power:opt.shoot}})}
 function heard(m){
   if(m.t==='no'){room=null;hud.room(null);hud.roomNote(m.why)}
   else if(m.t==='lost'){const was=room;room=null;guest=false;hud.room(null);hud.roomNote(m.was?'The connection to the room was lost.':'The room can’t be reached. Check your internet and try again.');if(was&&state!=='menu'&&state!=='load')hud.toast('Connection lost. You can still finish the road')}
-  else if(m.t==='room'){const first=!room;room={you:m.you,host:m.host,players:m.players,phase:m.phase,code:net.code};guest=m.host!==m.you;hud.room(room);if(!guest){if(first){shareSet();if(state==='menu')net.send({t:'ready',v:1})}}else{const o=m.o,trip0=opt.trip+opt.swap;const sky=opt.time!==o.time||opt.rain!==o.rain;Object.assign(opt,{trip:o.trip,swap:o.swap,time:o.time,rain:o.rain,shoot:o.power});hud.sync();if(trip0!==opt.trip+opt.swap&&state!=='drive')loadTrip();else{if(sky&&world){setTime();lights=TIMES[opt.time].lamps>0||!!opt.rain}if(first&&state==='menu')net.send({t:'ready',v:1})}}}
+  else if(m.t==='room'){const first=!room;room={you:m.you,host:m.host,players:m.players,phase:m.phase,code:net.code};guest=m.host!==m.you;hud.room(room);if(!guest){if(first)shareSet().then(()=>{if(state==='menu')net.send({t:'ready',v:1})})}else{const o=m.o,trip0=opt.trip+opt.swap;const sky=opt.time!==o.time||opt.rain!==o.rain;Object.assign(opt,{trip:o.trip,swap:o.swap,time:o.time,rain:o.rain,shoot:o.power});hud.sync();if(trip0!==opt.trip+opt.swap&&state!=='drive')loadTrip();else{if(sky&&world){setTime();lights=TIMES[opt.time].lamps>0||!!opt.rain}if(first&&state==='menu')net.send({t:'ready',v:1})}}}
   else if(m.t==='go'){goMsg=m;drive()}
   else if(m.t==='back'){if(state!=='menu'&&state!=='load'){state='menu';toMenu()}}
   else if(race){if(m.t==='s')race.hear(m.id,m.d);else if(m.t==='left'){const c=race.all.find(o=>o.id===m.id);if(c)hud.toast(`${c.name} left`);race.gone(m.id)}else race.heard(m)}}
