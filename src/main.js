@@ -126,6 +126,7 @@ function finish(){if(race){race.me.end=time;state='done';done=true;document.body
 function act(a,e){
   if(a==='mute'){mute=!mute;mem.set('mute',mute);hud.toast(mute?'Sound off':'Sound on')}
   if((a==='attack'||a==='help')&&race&&state==='drive')race.use(duo?race.own[owner(e.code)]:race.me,a==='attack'?0:1);if(a==='reset2'){if(duo&&state==='drive'){const p=duo[1];if(p.c.alive)p.car.reset(p.car.i,-route.hw*.4)}return}
+  if(e&&e.code==='Escape'&&(document.fullscreenElement||document.webkitFullscreenElement)){full();return}
   if(a==='full')full();if(a==='enter'){if(document.activeElement&&document.activeElement.matches('button,a'))return;if(state==='menu')go()}
   if(state==='drive'||state==='count'){if(a==='view'){view=(view+1)%3;mem.set('view',view);snap(1);hud.toast(['Behind the car','Bonnet','Inside'][view])}if(a==='lights')lights=!lights;if(a==='pause')pause(true);if(a==='reset'&&state==='drive'&&(!race||race.me.alive))car.reset(car.i,route.hw*.4);if((a==='up'||a==='down')&&!duo){if(car.auto){car.auto=false;hud.toast('Manual gears')}car.shift(a==='up'?1:-1)}}
   else if(a==='pause'&&state==='pause')pause(false)}
