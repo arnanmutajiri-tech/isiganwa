@@ -20,6 +20,7 @@ export const TRIPS=[
   {id:'nyarutarama',file:'nyarutarama-loop',a:'Nyarutarama',b:'Golf course loop',km:4.3,loop:1,look:'hills'},
   {id:'city',file:'city-loop',a:'City centre',b:'City Hall loop',km:3.4,loop:1,look:'downtown'},
   {id:'pele',file:'pele-loop',a:'Nyamirambo',b:'Pelé Stadium loop',km:2.3,loop:1,look:'street'},
+  {id:'musanze',file:'musanze-loop',a:'Musanze',b:'Volcano loop',km:2.8,loop:1,look:'highland'},
   {id:'zaria',file:'zaria-airport',a:'Zaria Court',b:'Kigali Airport',km:2.9,look:'avenue'},
   {id:'ulk',file:'nyarutarama-ulk',a:'Nyarutarama',b:'ULK, Gisozi',km:9,look:'garden',off:1},
   {id:'nyamirambo',file:'nyamirambo',a:'Nyamirambo',b:'One full lap',km:4.8,loop:1,look:'street',off:1},
@@ -43,7 +44,7 @@ let dev=mem.get('device',null);if(!dev){dev=[...crypto.getRandomValues(new Uint8
 
 function initGL(){
   R=new T.WebGLRenderer({canvas:$('#c'),antialias:true,powerPreference:'high-performance'});R.toneMapping=T.ACESFilmicToneMapping;R.shadowMap.type=T.PCFShadowMap;R.info.autoReset=false;
-  scene=new T.Scene();cam=new T.PerspectiveCamera(62,1,.06,16000);sun=new T.DirectionalLight(0xffffff,3);sun.castShadow=true;scene.add(sun,sun.target);hemi=new T.HemisphereLight(0xcfe0ff,0x5a4a36,.5);scene.add(hemi);
+  scene=new T.Scene();cam=new T.PerspectiveCamera(62,1,.06,32000);sun=new T.DirectionalLight(0xffffff,3);sun.castShadow=true;scene.add(sun,sun.target);hemi=new T.HemisphereLight(0xcfe0ff,0x5a4a36,.5);scene.add(hemi);
   dome=new T.Mesh(new T.SphereGeometry(1,48,24),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,depthTest:false,fog:false,uniforms:{map:{value:null},has:{value:0},az:{value:0},top:{value:new T.Color()},hor:{value:new T.Color()},night:{value:0},sd:{value:V(0,1,0)},sc:{value:new T.Color()},env:{value:0}},
     vertexShader:'varying vec3 d;void main(){d=normalize(position);vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.);gl_Position=p.xyww;}',
     fragmentShader:`varying vec3 d;uniform sampler2D map;uniform float has,az,night,env;uniform vec3 top,hor,sd,sc;float h(vec3 p){return fract(sin(dot(p,vec3(12.98,78.23,37.7)))*43758.5);}

@@ -92,3 +92,7 @@ footer{right:calc(34px + var(--sr));bottom:14px;font-size:13px;max-width:calc(10
 @media(max-height:620px),(max-width:640px){#laps{margin-top:8px}#meta #dist{display:none}#fromto b{display:inline;font-size:27px;margin-right:8px}#meta{margin:6px 0}#best:empty{display:none}}
 @media(max-width:640px){.kit p{display:none}.kit{gap:6px;margin:8px 0}#card{padding-bottom:calc(66px + var(--sb))}[data-mode=duo] .kit p{display:block}}
 @media(max-height:620px) and (min-width:641px){#card{bottom:44px}#mode{margin-bottom:8px}}
+/* small screens: the list of roads scrolls by itself, half a row shows that there is more */
+@media(max-height:620px) and (min-width:641px){#trips{max-height:calc(100vh - 124px);max-height:calc(100dvh - 124px)}}
+@media(max-width:640px){#trips{max-height:292px}}
+@media(max-height:620px),(max-width:640px){#trips{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-y}#trips::-webkit-scrollbar{display:none}}

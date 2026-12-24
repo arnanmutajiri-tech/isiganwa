@@ -11,6 +11,7 @@ R=[dict(id='zaria-airport',a='Zaria Court',b='Kigali Airport',pts=[(30.11139,-1.
  dict(id='kcc-loop',a='Convention Centre',b='full lap',pts=[(30.0975,-1.95358),(30.0964,-1.95378),(30.0957,-1.9537),(30.0945,-1.95405),(30.0931,-1.9539),(30.09235,-1.95414),(30.0919,-1.9543),(30.0914,-1.9564),(30.0929,-1.9571),(30.0951,-1.95682),(30.0981,-1.95612),(30.0984,-1.9545)],hw=5.4,near=0,loop=1,any=1,svc=1),
  dict(id='nyarutarama-loop',a='Nyarutarama',b='full lap',pts=[(30.10385,-1.9443),(30.10395,-1.9470),(30.1032,-1.9510),(30.1022,-1.9488),(30.1022,-1.9463),(30.1002,-1.9430),(30.1003,-1.9397),(30.0990,-1.93775),(30.0972,-1.93725),(30.0958,-1.93635),(30.0980,-1.93608),(30.1010,-1.9372),(30.1027,-1.9402)],hw=5,near=0,loop=1,any=1),
  dict(id='pele-loop',a='Nyamirambo',b='full lap',pts=[(30.0440,-1.9792),(30.0425,-1.97965),(30.0407,-1.9803),(30.0403,-1.9793),(30.0420,-1.9771),(30.0433,-1.9754),(30.0455,-1.9747),(30.0467,-1.9747),(30.0468,-1.9765),(30.0475,-1.9784)],hw=4.7,near=0,loop=1,any=1),
+ dict(id='musanze-loop',a='Musanze',b='full lap',pts=[(29.6415,-1.50877),(29.6435,-1.5090),(29.6460,-1.5095),(29.6463,-1.5087),(29.6455,-1.5082),(29.6466,-1.5067),(29.6470,-1.5046),(29.6472,-1.5035),(29.6454,-1.5031),(29.6437,-1.5033),(29.6436,-1.5040),(29.6420,-1.5041),(29.6411,-1.5045),(29.6405,-1.5049),(29.6401,-1.5055),(29.6408,-1.5064),(29.6400,-1.5074),(29.6392,-1.5083)],hw=5.0,near=0,loop=1,any=1,peaks=(29.40,-1.56,29.76,-1.33)),
  dict(id='city-loop',a='City centre',b='full lap',pts=[(30.06105,-1.9480),(30.06092,-1.9468),(30.0602,-1.9459),(30.0611,-1.9447),(30.06147,-1.9441),(30.0616,-1.9429),(30.0590,-1.9413),(30.0561,-1.9424),(30.0547,-1.9462),(30.0566,-1.9488),(30.05745,-1.9515),(30.0586,-1.95172),(30.0603,-1.9516),(30.0614,-1.9510)],hw=5.2,near=0,loop=1,any=1),
  dict(id='kigali-gisenyi',a='Kigali',b='Gisenyi',pts=[(30.0588,-1.9440),(30.0445,-1.9395),(29.6349,-1.4998),(29.2585,-1.7022)],stops=[('Kigali',0),('Musanze',2),('Gisenyi',3)],hw=3.8,near=75,hs=45)]
 LA=1.75; M=111320*math.cos(math.radians(LA)); MY=110574; O=(29.7,-1.72)
@@ -122,6 +123,10 @@ for r in R:
     fs=max(150,L/200);m=9000 if L>20000 else 5000
     fx=np.arange(q[:,0].min()-m,q[:,0].max()+m+fs,fs);fz=np.arange(q[:,1].min()-m,q[:,1].max()+m+fs,fs);FX,FZ=np.meshgrid(fx,fz);F=el(FX,FZ)
     print('  blocks',len(keep),'far',F.shape,flush=True)
+    # big mountains further away than the usual 5 km, on a coarse net
+    pk=None
+    if r.get('peaks'):
+        w,b,e,t=r['peaks'];px=np.arange((w-O[0])*M,(e-O[0])*M,300);pz=np.arange(-(t-O[1])*MY,-(b-O[1])*MY,300);P=el(*np.meshgrid(px,pz));pk=dict(x=round(float(px[0]),1),z=round(float(pz[0]),1),st=300,nx=len(px),nz=len(pz),h=b64(P.ravel()*5,'<i2'));print('  peaks',P.shape,'highest',round(float(P.max())))
     if bl is None and os.path.exists(D+'/bld_all.json'):
         bl=[(np.array(b[0]),b[1]) for b in json.load(open(D+'/bld_all.json'))]
         BC=np.array([b[0].mean(0) for b in bl])
@@ -164,7 +169,7 @@ for r in R:
     d=dict(id=r['id'],a=r['a'],b=r['b'],loop=loop,hw=r['hw'],len=L,n=len(q),stops=stops,
       x=b64(q[:,0]*100,'<i4'),z=b64(q[:,1]*100,'<i4'),y=b64(h*50,'<i4'),
       st=ST,bi=b64(I.ravel(),'<i2'),bh=b64(H.ravel()*5,'<i2'),
-      far=dict(x=float(fx[0]),z=float(fz[0]),st=float(fs),nx=len(fx),nz=len(fz),h=b64(F.ravel()*5,'<i2')),
+      far=dict(x=float(fx[0]),z=float(fz[0]),st=float(fs),nx=len(fx),nz=len(fz),h=b64(F.ravel()*5,'<i2')),**({'peaks':pk} if pk else {}),
       bd=b64(np.array(B or [[0]*7]).ravel(),'<i2'),nb=len(B),s=S,
       credit='Roads and buildings © OpenStreetMap contributors, Overture Maps Foundation (ODbL). Heights: Mapzen Terrain Tiles on AWS.')
     s=json.dumps(d,separators=(',',':'));open(f"{OUT}/{r['id']}.json",'w').write(s);print('  buildings',len(B),'streets',len(S),'MB',round(len(s)/1e6,2),flush=True)

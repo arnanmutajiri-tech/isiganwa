@@ -23,7 +23,7 @@ export class Route{
     // hills
     this.st=d.st;this.bs=d.st*16;const bi=dec(d.bi,Int16Array);this.bh=dec(d.bh,Int16Array);this.bm=new Map();
     for(let i=0;i<bi.length/2;i++)this.bm.set(bi[2*i]*65536+bi[2*i+1],i*256);
-    this.far=d.far;this.farH=dec(d.far.h,Int16Array);
+    this.far=d.far;this.peaks=d.peaks?{...d.peaks,H:dec(d.peaks.h,Int16Array)}:null;this.farH=dec(d.far.h,Int16Array);
     // road points by 32 m square, to find the nearest one fast
     this.cells=new Map();for(let i=0;i<n;i++){const k=this.ck(this.x[i],this.z[i]);let c=this.cells.get(k);c?c.push(i):this.cells.set(k,[i])}
     // buildings and side streets, sorted by where they are along the road

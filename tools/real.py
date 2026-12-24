@@ -125,7 +125,9 @@ for r in json.load(open(D+'/seg.json')) :
     co=XY(np.array(g.coords)[:,:2])
     if co[:,0].max()<x0 or co[:,0].min()>x1 or co[:,1].max()<z0 or co[:,1].min()>z1:continue
     f=(r.get('road_surface') or [{}]);f=f[0].get('value') if isinstance(f,list) and f and isinstance(f[0],dict) else None
-    seg.append((r['class'],f,co,(r['names'] or {}).get('primary') if r['names'] else None))
+    nm=(r['names'] or {}).get('primary') if r['names'] else None
+    if nm in KEEP.get('tar',[]):f='paved' # streets we know are tarred, from photos
+    seg.append((r['class'],f,co,nm))
 WD=dict(motorway=9,trunk=9,primary=8,secondary=9,tertiary=8.4,unclassified=6.4,residential=5.6,living_street=5,service=4.5,footway=2,path=1.8,steps=2,pedestrian=4,track=3)
 paved=[(c,WD.get(a,3)) for a,f,c,n in seg if f in('paved',None) and a in('motorway','trunk','primary','secondary','tertiary') or f=='paved' and a in WD and a not in('footway','path','steps','pedestrian')]
 brick=[(c,WD.get(a,3)) for a,f,c,n in seg if a in('footway','pedestrian','steps')]
@@ -197,7 +199,7 @@ for c in park:
     for v in np.arange(2.6,L2-2.6,8.2):
         for u in np.arange(1.5,L1-1.5,2.7):
             x,z=r[0]+e/L1*u+f/L2*v
-            if rng.random()<.3 and P.contains(Point(x,z)) and line.distance(Point(x,z))>d['hw']+7 and not len(tree.query(Point(x,z).buffer(2.6),predicate='intersects')):CAR.append([(x-q[0,0])*10,(z-q[0,1])*10,(a+math.pi/2+(math.pi if rng.random()<.5 else 0))*1000])
+            if rng.random()<.3 and P.contains(Point(x,z)) and not any(Polygon(e).contains(Point(x,z)) for e in KEEP.get('nocars',[])) and line.distance(Point(x,z))>d['hw']+7 and not len(tree.query(Point(x,z).buffer(2.6),predicate='intersects')):CAR.append([(x-q[0,0])*10,(z-q[0,1])*10,(a+math.pi/2+(math.pi if rng.random()<.5 else 0))*1000])
 if len(CAR)>420:CAR=[CAR[i] for i in sorted(rng.choice(len(CAR),420,replace=False))]
 print('parked cars',len(CAR),'landmarks',[l[0] for l in LAND]);print('bus stops',bus);print('crossings',cross);print('street signs',sg)
 Image.fromarray((np.clip(rgb/2700,0,1)**(1/2.2)*255).astype(np.uint8)).save(f'{OUT}/{ID}-sky.webp',quality=80,method=6)
