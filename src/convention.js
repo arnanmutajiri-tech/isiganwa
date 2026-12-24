@@ -2,6 +2,7 @@
 // the square, and the fountain on the square. Outlines are the real ones, heights come from the building height map.
 import * as T from '../vendor/three.js';
 import {lerp,hash} from './route.js';
+import {mtnCentre} from './mtn-centre.js';
 const col=new T.Color(),lin=h=>{col.set(h);return[col.r,col.g,col.b]},W1=[1,1,1];
 const CREAM=lin('#e2dccd'),STONE=lin('#b9ad98'),GREY=lin('#8f9294'),DARK=lin('#23272a'),STEEL=lin('#c9ced0'),WOOD=lin('#8a5a38'),PALE=lin('#cfc8b8');
 // a front drawn twice: by day, and the lamps behind the glass by night. d(day,night) gets both drawing pads
@@ -72,7 +73,7 @@ function kabc(K,p,y){const{F,dx,dz,low,plain,walls,roof,crown,inset,dense,area}=
   const tw=P([[-661,-161],[-609,-163],[-609,-143],[-655,-143]]);walls(tw,y+f,y+f*2+21.6+4,'ribbon');const t=y+f*2+25.6;roof(tw,t,FL);plain(inset(tw,2),t,t+3,lin('#7fb0b5'));const cap=inset(tw,-2.6);plain(cap,t+3,t+3.4,WH);roof(cap,t+3.4,WH);F.box(-622+dx,y,-139.5+dz,13,t+1.5-y,9,0,WH);for(let q=y+top-y+2;q<t;q+=.9)F.box(-622+dx,q,-134.95+dz,11,.35,.2,0,W2)}
 // office blocks, hotels and flats that people know, with their exact outline: [name on the roof or '', height, front, outline]
 export function knownBlocks(world,Geo,{words}){const K=kit(world,Geo,words),{D,dx,dz,low,walls,plain,roof,crown,nameOn}=K;if(!(D.block||[]).length||D.block.some(b=>b[0]==='Centenary House'))return[];
-  for(const[name,h,kind,poly]of D.block||[]){const p=poly.map(([x,z])=>[x+dx,z+dz]),[a,b]=low(p),y=lerp(a,b,.45)+.2;plain(p,a-3,y,STONE);if(kind==='heights'&&name==='Kigali Heights'){heights(K,p,y,name);continue}if(name==='KABC'){kabc(K,p,y);continue}walls(p,y,y+h,kind);crown(p,y+h,1.2,kind==='kabc'?STONE:CREAM);roof(p,y+h,GREY);
+  for(const[name,h,kind,poly]of D.block||[]){const p=poly.map(([x,z])=>[x+dx,z+dz]),[a,b]=low(p),y=lerp(a,b,.45)+.2;plain(p,a-3,y,STONE);if(kind==='heights'&&name==='Kigali Heights'){heights(K,p,y,name);continue}if(name==='KABC'){kabc(K,p,y);continue}if(name==='MTN Centre'){mtnCentre(K,world,Geo,p,name);continue}walls(p,y,y+h,kind);crown(p,y+h,1.2,kind==='kabc'?STONE:CREAM);roof(p,y+h,GREY);
     if(name.length>5)nameOn(p,name,y+h+1.3)}
   return K.done()}
 export function conventionArea(world,Geo,{words}){const K=kit(world,Geo,words),{r,out,dx,dz,F,low,land,ring,walls,plain,roof,crown,rect,sign,add}=K;if(!land('Convention dome'))return out;
