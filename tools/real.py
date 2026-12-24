@@ -151,6 +151,8 @@ if KEEP.get('golf'):
         if line.distance(p)<700:FLAG.append([round(p.centroid.x-q[0,0],1),round(p.centroid.y-q[0,1],1)])
     print('golf: water',len(WATER),'greens',len(FLAG),'bunkers',len(of('bunker')))
 Image.fromarray((np.stack([A,G,Bl],-1)*255).astype(np.uint8)).save(f'{OUT}/{ID}-ground.webp',quality=72,method=6)
+def along(x,z):
+    s=line.project(Point(x,z));i=int(s/line.length*len(q))%len(q);t=q[(i+1)%len(q)]-q[i-1];t/=np.hypot(*t);v=np.array([x,z])-q[i];return i,(1 if -t[1]*v[0]+t[0]*v[1]>0 else -1),line.distance(Point(x,z))
 # ---- trees: the tops in the tree height map, away from roads and houses
 hm=nd.gaussian_filter(chm.astype(np.float32),1.1);top=(nd.maximum_filter(hm,5)==hm)&(hm>2.4);j,i=np.nonzero(top)
 lo=cb[0]+(i+.5)/chm.shape[1]*(cb[2]-cb[0]);la=cb[3]-(j+.5)/chm.shape[0]*(cb[3]-cb[1]);P=XY(np.stack([lo,la],-1));ht=chm[j,i];dist=shapely.distance(shapely.points(P),line)
@@ -160,13 +162,14 @@ rng=np.random.default_rng(5)
 for n in range(len(P)):
     dd=dist[n]
     if dd>FAR*.8 or dd<d['hw']+2.6 or n in hit or any(p.contains(Point(P[n])) for p in wet):continue
+    if dd<d['hw']+8:
+        i_,s_,_=along(*P[n])
+        if any(a<=i_<b and s_==c for a,b,c in KEEP.get('track',[])):continue
     if 0<=gi[n]<N and 0<=gj[n]<N and (A[gj[n],gi[n]]>.4 or Dd[gj[n],gi[n]]>.5):continue
     if dd>NEAR and ht[n]<5:continue
     T.append([(P[n,0]-q[0,0])*10,(P[n,1]-q[0,1])*10,float(ht[n])*10])
 print('trees',len(T))
 # ---- things beside the road
-def along(x,z):
-    s=line.project(Point(x,z));i=int(s/line.length*len(q))%len(q);t=q[(i+1)%len(q)]-q[i-1];t/=np.hypot(*t);v=np.array([x,z])-q[i];return i,(1 if -t[1]*v[0]+t[0]*v[1]>0 else -1),line.distance(Point(x,z))
 bus=[];cross=[]
 for r,g in inf:
     if r['class'] not in('bus_stop','crossing'):continue
@@ -196,7 +199,7 @@ if len(CAR)>420:CAR=[CAR[i] for i in sorted(rng.choice(len(CAR),420,replace=Fals
 print('parked cars',len(CAR),'landmarks',[l[0] for l in LAND]);print('bus stops',bus);print('crossings',cross);print('street signs',sg)
 Image.fromarray((np.clip(rgb/2700,0,1)**(1/2.2)*255).astype(np.uint8)).save(f'{OUT}/{ID}-sky.webp',quality=80,method=6)
 L=[LO(0,0)]
-d['real']=dict(b=b64(bld[:,[0,1,2,3,4,5,6,7,8,9]].ravel(),'<i2'),nb=len(bld),t=b64(np.array(T).ravel(),'<i2'),nt=len(T),g=[x0,z0,SZ],sat=[(sb[0]-29.7)*M,-(sb[3]+1.72)*MY,(sb[2]-29.7)*M,-(sb[1]+1.72)*MY],land=LAND,block=BLOCK,water=WATER,flags=FLAG,places=[[n,round(x-q[0,0],1),round(z-q[0,1],1),a+math.pi] for n,x,z,a in KEEP.get('places',[])],cars=b64(np.array(CAR or [[0]*3]).ravel(),'<i2'),nc=len(CAR),bus=bus,cross=cross,signs=sg)
+d['real']=dict(b=b64(bld[:,[0,1,2,3,4,5,6,7,8,9]].ravel(),'<i2'),nb=len(bld),t=b64(np.array(T).ravel(),'<i2'),nt=len(T),g=[x0,z0,SZ],sat=[(sb[0]-29.7)*M,-(sb[3]+1.72)*MY,(sb[2]-29.7)*M,-(sb[1]+1.72)*MY],land=LAND,block=BLOCK,water=WATER,flags=FLAG,track=KEEP.get('track',[]),places=[[n,round(x-q[0,0],1),round(z-q[0,1],1),a+math.pi] for n,x,z,a in KEEP.get('places',[])],cars=b64(np.array(CAR or [[0]*3]).ravel(),'<i2'),nc=len(CAR),bus=bus,cross=cross,signs=sg)
 d['bd']=b64(np.zeros(7),'<i2');d['nb']=0
 d['credit']='Roads and buildings © OpenStreetMap contributors, Overture Maps Foundation (ODbL). Building heights: Google Open Buildings 2.5D (CC BY 4.0). Trees: Meta and WRI canopy map (CC BY 4.0). Land colours: contains modified Copernicus Sentinel data 2026. Hills: Mapzen Terrain Tiles on AWS.'
 s=json.dumps(d,separators=(',',':'));open(f'{OUT}/{ID}.json','w').write(s);print('KB',len(s)//1000)
