@@ -1,0 +1,164 @@
+# Finds the real road between two places and writes data/<id>.json.  routes.py mapdir outdir
+import sys,json,math,heapq,collections,shapely,shapely.affinity,numpy as np,os,urllib.request,base64
+from shapely.geometry import LineString
+from concurrent.futures import ThreadPoolExecutor
+from PIL import Image
+D,OUT=sys.argv[1:3]; ONLY=sys.argv[3:]; os.makedirs(OUT,exist_ok=True); os.makedirs(D+'/dem13',exist_ok=True)
+R=[dict(id='zaria-airport',a='Zaria Court',b='Kigali Airport',pts=[(30.11139,-1.95773),(30.1335,-1.9618)],hw=4.6,near=130),
+ dict(id='nyarutarama-ulk',a='Nyarutarama',b='ULK, Gisozi',pts=[(30.1018,-1.9448),(30.0575,-1.9215)],hw=4.6,near=130),
+ dict(id='nyamirambo',a='Nyamirambo',b='full lap',pts=[(30.05353,-1.97833),(30.05667,-1.971),(30.05867,-1.96667),(30.0556,-1.96383),(30.05067,-1.969),(30.04907,-1.97333)],hw=4.8,near=130,loop=1),
+ dict(id='kigali-gisenyi',a='Kigali',b='Gisenyi',pts=[(30.0588,-1.9440),(30.0445,-1.9395),(29.6349,-1.4998),(29.2585,-1.7022)],stops=[('Kigali',0),('Musanze',2),('Gisenyi',3)],hw=3.8,near=75,hs=45)]
+LA=1.75; M=111320*math.cos(math.radians(LA)); MY=110574; O=(29.7,-1.72)
+XY=lambda c:np.stack([(np.asarray(c)[:,0]-O[0])*M,-(np.asarray(c)[:,1]-O[1])*MY],-1)
+WT=dict(motorway=1,trunk=1,primary=1,secondary=1.05,tertiary=1.35,unclassified=2.2,residential=2.4,living_street=3)
+G=collections.defaultdict(list);NM={};k6=lambda c:(round(c[0],6),round(c[1],6)); streets=[]
+for r in json.load(open(D+'/seg_all.json')):
+    c=r['class']
+    if c in('footway','path','steps','cycleway','pedestrian'): continue
+    g=shapely.from_wkb(bytes.fromhex(r['geometry']))
+    if g.geom_type!='LineString': continue
+    co=list(g.coords); streets.append((c,co))
+    if c in WT:
+        for a,b in zip(co,co[1:]):
+            d=math.hypot((a[0]-b[0])*M,(a[1]-b[1])*MY);a,b=k6(a),k6(b);G[a].append((b,d*WT[c]));G[b].append((a,d*WT[c]));NM[a,b]=NM[b,a]=((r['names'] or {}).get('primary'),c)
+# largest connected part only
+seen={};best=[]
+for s in list(G):
+    if s in seen: continue
+    st=[s];comp=[];seen[s]=1
+    while st:
+        u=st.pop();comp.append(u)
+        for v,_ in G[u]:
+            if v not in seen: seen[v]=1;st.append(v)
+    if len(comp)>len(best): best=comp
+A=np.array(best)
+BIG={u for u in best if any(NM[u,v][1] in('trunk','primary','secondary') for v,_ in G[u])};BA=np.array(list(BIG));BL=list(BIG)
+near=lambda p,big=0:(BL if big else best)[int(np.argmin((((BA if big else A)[:,0]-p[0])*M)**2+(((BA if big else A)[:,1]-p[1])*MY)**2))]
+def path(a,b):
+    Q=[(0,a,None)];pr={}
+    while Q:
+        d,u,p=heapq.heappop(Q)
+        if u in pr: continue
+        pr[u]=p
+        if u==b: break
+        for v,w in G[u]:
+            if v not in pr: heapq.heappush(Q,(d+w,v,u))
+    o=[b]
+    while pr[o[-1]]: o.append(pr[o[-1]])
+    return o[::-1]
+def resample(q,step,loop):
+    if loop: q=np.vstack([q,q[:1]])
+    s=np.r_[0,np.cumsum(np.hypot(*np.diff(q,axis=0).T))];keep=np.r_[True,np.diff(s)>1e-6];q,s=q[keep],s[keep]
+    n=int(round(s[-1]/step));t=np.arange(n+(0 if loop else 1))*s[-1]/n;return np.stack([np.interp(t,s,q[:,i]) for i in(0,1)],-1),s[-1]
+def smooth(a,sig,loop):
+    r=int(sig*4)+1;k=np.exp(-np.arange(-r,r+1)**2/(2*sig**2));k/=k.sum()
+    def f(v):
+        if loop: p=np.pad(v,r,'wrap')
+        else: p=np.pad(v,r,'reflect',reflect_type='odd') if len(v)>r else np.pad(v,r,'edge')
+        return np.convolve(p,k,'valid')
+    return np.stack([f(a[:,i]) for i in range(a.shape[1])],-1)
+def curv(q,loop):
+    d=np.roll(q,-1,0)-q;L=np.hypot(*d.T);h=np.arctan2(d[:,1],d[:,0]);x=(np.roll(h,-1)-h+math.pi)%(2*math.pi)-math.pi;k=np.abs(x)/np.maximum(L,.1)
+    if not loop:k[-2:]=0
+    return np.roll(k,1)
+z=13;NT=2**z*256;TC={}
+def tile(k):
+    f=f"{D}/dem13/{k[0]}_{k[1]}.png"
+    if not os.path.exists(f):
+        for i in range(4):
+            try: urllib.request.urlretrieve(f"https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{k[0]}/{k[1]}.png",f);break
+            except Exception as e: err=e
+        else: raise err
+    a=np.asarray(Image.open(f).convert('RGB')).astype(np.float32);TC[k]=a[...,0]*256+a[...,1]+a[...,2]/256-32768
+def el(x,zz):
+    x,zz=np.asarray(x,float),np.asarray(zz,float);lon=O[0]+x/M;lat=O[1]-zz/MY
+    X=(lon+180)/360*NT-.5;Y=(1-np.arcsinh(np.tan(np.radians(lat)))/math.pi)/2*NT-.5
+    i=np.floor(X).astype(int);j=np.floor(Y).astype(int);u=X-i;v=Y-j;out=0
+    ks={(int(a),int(b)) for di in(0,1) for dj in(0,1) for a,b in np.unique(np.stack([(i+di)>>8,(j+dj)>>8],-1).reshape(-1,2),axis=0)}
+    list(ThreadPoolExecutor(16).map(tile,[k for k in ks if k not in TC]))
+    def at(a,b):
+        r=np.zeros(a.shape,np.float32);t=np.stack([a>>8,b>>8],-1)
+        for q in {tuple(x) for x in np.unique(t.reshape(-1,2),axis=0)}:
+            m=(t[...,0]==q[0])&(t[...,1]==q[1]);r[m]=TC[(int(q[0]),int(q[1]))][b[m]&255,a[m]&255]
+        return r
+    return (at(i,j)*(1-u)+at(i+1,j)*u)*(1-v)+(at(i,j+1)*(1-u)+at(i+1,j+1)*u)*v
+b64=lambda a,t:base64.b64encode(np.asarray(np.round(a)).astype(t).tobytes()).decode()
+bl=None
+for r in R:
+    if ONLY and r['id'] not in ONLY: continue
+    loop=r.get('loop',0);w=[near(p,loop) for p in r['pts']];P=[];cut=[]
+    for a,b in zip(w,w[1:]+(w[:1] if loop else [])): cut.append(a);P+=path(a,b)[:-1]
+    if not loop:P.append(w[-1])
+    ch=True
+    while ch:  # drop out-and-back spurs
+        ch=False;i=1
+        while i<len(P)-1:
+            if P[i-1]==P[i+1]: del P[i:i+2];ch=True;i=max(1,i-1)
+            else:i+=1
+    names=collections.Counter()
+    for a,b in zip(P,P[1:]): names[NM.get((a,b))]+=math.hypot((a[0]-b[0])*M,(a[1]-b[1])*MY)
+    q,_=resample(XY(P),2,loop);q=smooth(q,5,loop);q,_=resample(q,2,loop)
+    for _ in range(150):
+        bad=curv(q,loop)>1/15
+        if not bad.any():break
+        m=np.clip(smooth(bad[:,None].astype(float),8,loop)*6,0,1);q=q*(1-m)+smooth(q,4,loop)*m
+    q,L=resample(q,4,loop);h=smooth(el(q[:,0],q[:,1])[:,None],r.get('hs',18),loop)[:,0]
+    g=np.abs(np.gradient(h)/(L/len(q)));line=LineString(np.vstack([q,q[:1]]) if loop else q)
+    print(r['id'],round(L),'m; height',round(h.min()),round(h.max()),'; steepest %',round(100*g.max(),1),'; tightest',round(1/curv(q,loop).max(),1),[(n,round(v)) for n,v in names.most_common(6)],flush=True)
+    shapely.prepare(line)
+    # height blocks: 16x16 samples, 32 m apart, kept only near the road
+    ST=32;BS=ST*16;keep=set();W=1100
+    for x,y in q[::20]:
+        for i in range(int((x-W)//BS),int((x+W)//BS)+1):
+            for j in range(int((y-W)//BS),int((y+W)//BS)+1): keep.add((i,j))
+    keep=sorted(keep);I=np.array(keep);ax=np.arange(16)*ST
+    X=I[:,0,None,None]*BS+ax[None,None,:];Z=I[:,1,None,None]*BS+ax[None,:,None];X,Z=np.broadcast_arrays(X,Z);H=el(X,Z)
+    fs=max(150,L/200);m=9000 if L>20000 else 5000
+    fx=np.arange(q[:,0].min()-m,q[:,0].max()+m+fs,fs);fz=np.arange(q[:,1].min()-m,q[:,1].max()+m+fs,fs);FX,FZ=np.meshgrid(fx,fz);F=el(FX,FZ)
+    print('  blocks',len(keep),'far',F.shape,flush=True)
+    if bl is None and os.path.exists(D+'/bld_all.json'):
+        bl=[(np.array(b[0]),b[1]) for b in json.load(open(D+'/bld_all.json'))]
+        BC=np.array([b[0].mean(0) for b in bl])
+    B=[]
+    if bl:
+        x0,y0=q.min(0)-200;x1,y1=q.max(0)+200;cand=np.where((BC[:,0]>x0)&(BC[:,0]<x1)&(BC[:,1]>y0)&(BC[:,1]<y1))[0]
+        pt=shapely.points(BC[cand]);dd=shapely.distance(pt,line);cand=cand[dd<r['near']+20]
+        for n in cand:
+            c,ht=bl[n];m=shapely.Polygon(c)
+            if m.distance(line)>r['near']:continue
+            d0=m.distance(line);need=r['hw']+4.2-d0
+            if need>0:
+                if need>6:continue
+                p=m.centroid;s=line.interpolate(line.project(p));vx,vz=p.x-s.x,p.y-s.y;l=math.hypot(vx,vz)
+                if l<r['hw']+2:continue
+                m=shapely.affinity.translate(m,vx/l*need,vz/l*need)
+                if m.distance(line)<r['hw']+3.4:continue
+            c=np.array(m.exterior.coords);a=c[1]-c[0];b=c[2]-c[1];p=m.centroid;i=min(len(q)-1,int(line.project(p)/L*len(q)))
+            B.append([i,(p.x-q[i,0])*10,(p.y-q[i,1])*10,np.hypot(*a)*10,np.hypot(*b)*10,math.atan2(a[1],a[0])*1000,ht*10])
+        B.sort(key=lambda b:b[0])
+    S=[]
+    lim=line.simplify(5).buffer(150);shapely.prepare(lim);bb=lim.bounds
+    for c,co in streets:
+        p=XY(np.array(co)[:,:2])
+        if p[:,0].max()<bb[0] or p[:,0].min()>bb[2] or p[:,1].max()<bb[1] or p[:,1].min()>bb[3]:continue
+        l=LineString(p)
+        if not lim.intersects(l):continue
+        l=l.intersection(lim)
+        for u in getattr(l,'geoms',[l]):
+            if u.geom_type!='LineString' or u.length<10:continue
+            u=u.difference(line.buffer(r['hw']+1.5)) if u.distance(line)<r['hw']+1.5 else u
+            for v in getattr(u,'geoms',[u]):
+                if v.geom_type=='LineString' and v.length>10: S.append([1 if c in('trunk','primary','secondary','tertiary') else 0]+[int(round(t)) for xy in v.simplify(1).coords for t in xy])
+    stops=[]
+    if 'stops' in r:
+        T=XY(np.array([w[i] for _,i in r['stops']]))
+        stops=[[n,int(np.argmin(((q-T[j])**2).sum(1)))] for j,(n,_) in enumerate(r['stops'])]
+        print('  stops km',[(n,round(i*L/len(q)/1000,1)) for n,i in stops])
+    # rectangles are stored relative to their road point, so 16 bits are enough
+    d=dict(id=r['id'],a=r['a'],b=r['b'],loop=loop,hw=r['hw'],len=L,n=len(q),stops=stops,
+      x=b64(q[:,0]*100,'<i4'),z=b64(q[:,1]*100,'<i4'),y=b64(h*50,'<i4'),
+      st=ST,bi=b64(I.ravel(),'<i2'),bh=b64(H.ravel()*5,'<i2'),
+      far=dict(x=float(fx[0]),z=float(fz[0]),st=float(fs),nx=len(fx),nz=len(fz),h=b64(F.ravel()*5,'<i2')),
+      bd=b64(np.array(B or [[0]*7]).ravel(),'<i2'),nb=len(B),s=S,
+      credit='Roads and buildings © OpenStreetMap contributors, Overture Maps Foundation (ODbL). Heights: Mapzen Terrain Tiles on AWS.')
+    s=json.dumps(d,separators=(',',':'));open(f"{OUT}/{r['id']}.json",'w').write(s);print('  buildings',len(B),'streets',len(S),'MB',round(len(s)/1e6,2),flush=True)

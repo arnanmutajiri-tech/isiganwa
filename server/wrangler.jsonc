@@ -1,0 +1,10 @@
+{
+  "name": "isiganwa-rooms",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "vars": { "SITES": "isiganwa.vercel.app" },
+  "durable_objects": { "bindings": [
+    { "name": "ROOMS", "class_name": "RaceRoom" },
+    { "name": "BOARD", "class_name": "Leaders" } ] },
+  "migrations": [ { "tag": "v1", "new_sqlite_classes": ["RaceRoom", "Leaders"] } ]
+}

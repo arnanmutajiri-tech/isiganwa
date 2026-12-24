@@ -1,0 +1,7 @@
+# Isiganwa
+A 3D racing game on real Rwandan roads. No build step: open `index.html` through any web server.
+
+- `src/` the game. `world.js` draws the roads, `physics.js` the car, `race.js` and `powers.js` the races and power-ups, `net.js` the online rooms.
+- `server/` the online rooms and leaderboard (Cloudflare Workers, free plan). `src/config.js` holds its address.
+- `data/` roads, hills and buildings from OpenStreetMap contributors and Overture Maps (ODbL).
+- Tests: `node tools/drive-test.mjs`, `python3 tools/play-test.py`, `python3 tools/friends-test.py`.

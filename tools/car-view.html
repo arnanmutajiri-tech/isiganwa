@@ -1,0 +1,8 @@
+<!DOCTYPE html><body style="margin:0;background:#888"><script type="module">
+import * as T from '../vendor/three.js';import {buildCar} from '../src/car-model.js';import {SPEC} from '../src/physics.js';
+const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(900,560);document.body.append(r.domElement);r.toneMapping=T.ACESFilmicToneMapping;r.shadowMap.enabled=true;
+const s=new T.Scene();s.background=new T.Color(0x9db4c4);const e=new T.Scene();const m=new T.Mesh(new T.SphereGeometry(50,32,16),new T.ShaderMaterial({side:1,fragmentShader:'varying vec3 p;void main(){float h=normalize(p).y;vec3 c=h>0.?mix(vec3(1.1,1.15,1.2),vec3(.25,.45,.8),pow(h,.5)):vec3(.16,.14,.12);gl_FragColor=vec4(c,1.);}',vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}'}));e.add(m);s.environment=new T.PMREMGenerator(r).fromScene(e).texture;
+const l=new T.DirectionalLight(0xfff0dd,3);l.position.set(-5,8,-6);l.castShadow=true;l.shadow.normalBias=.03;l.shadow.camera.left=l.shadow.camera.bottom=-4;l.shadow.camera.right=l.shadow.camera.top=4;l.shadow.mapSize.set(2048,2048);s.add(l);const f=new T.Mesh(new T.PlaneGeometry(40,40),new T.MeshStandardMaterial({color:0x55585a,roughness:.9}));f.rotation.x=-Math.PI/2;f.position.y=-SPEC.cg;f.receiveShadow=true;s.add(f);
+const c=buildCar();s.add(c.group);c.wheels.forEach((w,i)=>{w.position.set((i%2?1:-1)*.77,SPEC.R-SPEC.cg,i<2?-SPEC.front:SPEC.wheelbase-SPEC.front)});
+window.view=(x,y,z,tx=0,ty=.2,tz=0,fov=32)=>{const k=new T.PerspectiveCamera(fov,900/560,.05,200);k.position.set(x,y,z);k.lookAt(tx,ty,tz);c.drawDials(87,4200,'3');r.render(s,k);return r.domElement.toDataURL('image/jpeg',.85)};window.ok=1;
+</script>

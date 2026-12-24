@@ -1,0 +1,64 @@
+// A route: a real road (centre line + height), the hills around it, and what stands beside it.
+const dec=(s,T)=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new T(u.buffer)};
+export const clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t, smooth=(a,b,v)=>{v=clamp((v-a)/(b-a),0,1);return v*v*(3-2*v)};
+export const hash=(a,b=0)=>{let h=Math.imul(a|0,374761393)+Math.imul(b|0,668265263)|0;h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296};
+
+export class Route{
+  // from/to are road point numbers; to < from drives the road the other way
+  constructor(d,from=0,to=d.n-1){
+    this.hw=d.hw;this.loop=!!d.loop;this.city=d.len<20000;this.credit=d.credit;
+    const X=dec(d.x,Int32Array),Z=dec(d.z,Int32Array),Y=dec(d.y,Int32Array),rev=to<from;
+    const lo=Math.max(0,Math.min(from,to)-(this.loop?0:60)),hi=Math.min(d.n-1,Math.max(from,to)+(this.loop?0:60)),n=hi-lo+1;
+    const g=i=>rev?hi-i:lo+i;
+    this.ox=X[g(0)]/100;this.oz=Z[g(0)]/100;
+    this.n=n;this.x=new Float32Array(n);this.z=new Float32Array(n);this.y=new Float32Array(n);
+    for(let i=0;i<n;i++){const k=g(i);this.x[i]=X[k]/100-this.ox;this.z[i]=Z[k]/100-this.oz;this.y[i]=Y[k]/50}
+    this.step=d.len/(this.loop?d.n:d.n-1);
+    this.startI=this.loop?6:Math.max(4,rev?hi-from:from-lo);this.endI=this.loop?this.startI:Math.min(n-6,rev?hi-to:to-lo);
+    this.length=this.loop?d.len:(this.endI-this.startI)*this.step;
+    // direction and bend of the road at each point
+    this.tx=new Float32Array(n);this.tz=new Float32Array(n);this.k=new Float32Array(n);
+    for(let i=0;i<n;i++){const a=this.w(i-1),b=this.w(i+1);let x=this.x[b]-this.x[a],z=this.z[b]-this.z[a],l=Math.hypot(x,z)||1;this.tx[i]=x/l;this.tz[i]=z/l}
+    for(let i=0;i<n;i++){const a=this.w(i-1),b=this.w(i+1);this.k[i]=(this.tx[a]*this.tz[b]-this.tz[a]*this.tx[b])/(2*this.step)}
+    // hills
+    this.st=d.st;this.bs=d.st*16;const bi=dec(d.bi,Int16Array);this.bh=dec(d.bh,Int16Array);this.bm=new Map();
+    for(let i=0;i<bi.length/2;i++)this.bm.set(bi[2*i]*65536+bi[2*i+1],i*256);
+    this.far=d.far;this.farH=dec(d.far.h,Int16Array);
+    // road points by 32 m square, to find the nearest one fast
+    this.cells=new Map();for(let i=0;i<n;i++){const k=this.ck(this.x[i],this.z[i]);let c=this.cells.get(k);c?c.push(i):this.cells.set(k,[i])}
+    // buildings and side streets, sorted by where they are along the road
+    this.CH=40;this.nch=Math.ceil(n/this.CH);this.bld=Array.from({length:this.nch},()=>[]);this.str=Array.from({length:this.nch},()=>[]);
+    const b=dec(d.bd,Int16Array);for(let j=0;j<d.nb;j++){const o=j*7,i=g(b[o]),k=rev?hi-b[o]:b[o]-lo;if(k<0||k>=n)continue;
+      this.bld[k/this.CH|0].push({x:this.x[k]+b[o+1]/10,z:this.z[k]+b[o+2]/10,a:b[o+3]/10,b:b[o+4]/10,r:b[o+5]/1000,h:b[o+6]/10,id:b[o]*31+b[o+1]+b[o+2]*7,k})}
+    this.open=new Uint8Array(n*2);
+    for(const s of d.s){const p=[];for(let i=1;i<s.length;i+=2)p.push(s[i]-this.ox,s[i+1]-this.oz);
+      let q=null;for(let i=0;i<p.length&&!q;i+=2)q=this.nearest(p[i],p[i+1],5);
+      if(!q)q=this.nearest(p[0],p[1],6);if(!q)continue;
+      this.str[q.i/this.CH|0].push({w:s[0]?3.4:2.3,p,main:s[0]});
+      for(const e of[0,p.length-2]){const t=this.nearest(p[e],p[e+1],1);if(t&&Math.abs(t.lat)<this.hw+6)for(let j=-1;j<=1;j++)this.open[this.w(t.i+j)*2+(t.lat>0?1:0)]=1}}
+    // how built-up each part of the road is (0 countryside, 1 town)
+    this.town=new Float32Array(this.nch);for(let c=0;c<this.nch;c++){let q=0;for(let j=-1;j<=1;j++)q+=(this.bld[c+j]||[]).length;this.town[c]=this.city?1:clamp((q-14)/22,0,1)}
+  }
+  w(i){return this.loop?((i%this.n)+this.n)%this.n:clamp(i,0,this.n-1)}
+  ck(x,z){return Math.floor(x/32)*65536+Math.floor(z/32)}
+  nearest(x,z,r=2){let b=1e9,bi=-1;const cx=Math.floor(x/32),cz=Math.floor(z/32);
+    for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++){const c=this.cells.get((cx+i)*65536+cz+j);if(c)for(const k of c){const d=(this.x[k]-x)**2+(this.z[k]-z)**2;if(d<b){b=d;bi=k}}}
+    if(bi<0)return null;return{i:bi,d:Math.sqrt(b),lat:(x-this.x[bi])*-this.tz[bi]+(z-this.z[bi])*this.tx[bi]}}
+  // exact place on the road near point number i: how far along, how far to the side (+ is right), height
+  on(x,z,i,o={}){
+    let b=1e9,bi=i;for(let j=i-5;j<=i+5;j++){const k=this.w(j),d=(this.x[k]-x)**2+(this.z[k]-z)**2;if(d<b){b=d;bi=k}}
+    let a=bi,f=(x-this.x[bi])*this.tx[bi]+(z-this.z[bi])*this.tz[bi];if(f<0)a=this.w(bi-1);let c=this.w(a+1);if(c===a){a=this.w(a-1);c=this.w(a+1)}
+    const ex=this.x[c]-this.x[a],ez=this.z[c]-this.z[a],l2=ex*ex+ez*ez||1,t=clamp(((x-this.x[a])*ex+(z-this.z[a])*ez)/l2,0,1);
+    let tx=lerp(this.tx[a],this.tx[c],t),tz=lerp(this.tz[a],this.tz[c],t);const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;
+    // smooth curve between points, so 4 m pieces don't feel like corners
+    const h1=this.y[a],h2=this.y[c],m1=(h2-this.y[this.w(a-1)])/2,m2=(this.y[this.w(c+1)]-h1)/2,t2=t*t,t3=t2*t;
+    o.i=t>.5?c:a;o.s=a+t;o.tx=tx;o.tz=tz;o.lat=(x-lerp(this.x[a],this.x[c],t))*-tz+(z-lerp(this.z[a],this.z[c],t))*tx;
+    o.y=(2*t3-3*t2+1)*h1+(t3-2*t2+t)*m1+(-2*t3+3*t2)*h2+(t3-t2)*m2;o.g=((6*t2-6*t)*h1+(3*t2-4*t+1)*m1+(-6*t2+6*t)*h2+(3*t2-2*t)*m2)/this.step;return o}
+  dem(x,z){const st=this.st;x=(x+this.ox)/st;z=(z+this.oz)/st;const i=Math.floor(x),j=Math.floor(z),u=x-i,v=z-j;const a=this.dp(i,j),b=this.dp(i+1,j),c=this.dp(i,j+1),d=this.dp(i+1,j+1);
+    if(a!==a||b!==b||c!==c||d!==d)return this.farAt(x*st,z*st);return(a*(1-u)+b*u)*(1-v)+(c*(1-u)+d*u)*v}
+  dp(i,j){const o=this.bm.get((i>>4)*65536+(j>>4));return o===undefined?NaN:this.bh[o+(j&15)*16+(i&15)]/5}
+  farAt(x,z){const f=this.far;x=clamp((x-f.x)/f.st,0,f.nx-1.01);z=clamp((z-f.z)/f.st,0,f.nz-1.01);const i=x|0,j=z|0,u=x-i,v=z-j,h=this.farH,o=j*f.nx+i;return((h[o]*(1-u)+h[o+1]*u)*(1-v)+(h[o+f.nx]*(1-u)+h[o+f.nx+1]*u)*v)/5}
+  // ground height beside the road: flat next to it, then cut or bank into the real hill
+  ground(x,z,q){q=q||this.nearest(x,z,2);const h=this.dem(x,z);if(!q)return h;const e=this.hw+(this.city?9:7),t=smooth(e,e+34,q.d);if(t>=1)return h;
+    const y=this.y[q.i]+((x-this.x[q.i])*this.tx[q.i]+(z-this.z[q.i])*this.tz[q.i])*(this.y[this.w(q.i+1)]-this.y[this.w(q.i-1)])/(2*this.step);return lerp(y-.12-.25*(1-smooth(this.hw+3,e,q.d)),h,t)}
+}

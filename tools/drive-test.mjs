@@ -1,0 +1,16 @@
+// Drives the physics without any graphics and prints how the car behaves.
+import fs from 'fs';import {Route} from '../src/route.js';import {Car} from '../src/physics.js';
+const load=(n,...a)=>new Route(JSON.parse(fs.readFileSync(new URL(`../data/${n}.json`,import.meta.url))),...a);
+const flat=load('zaria-airport');flat.y.fill(0);flat.tx.fill(0);flat.tz.fill(-1);flat.hw=1e6;for(let i=0;i<flat.n;i++){flat.x[i]=0;flat.z[i]=-i*4}
+const I={gas:0,brake:0,steer:0,hand:0,analog:1};
+{const c=new Car(flat);for(let i=0;i<300;i++)c.step(1/300,{...I,brake:.0,hold:1});console.log('rest height',c.p.y.toFixed(3),'loads',c.wh.map(h=>h.load|0).join());
+ let t=0,t100,t0=0;while(c.speed<27.78&&t<20){c.step(1/300,{...I,gas:1});t+=1/300}console.log('0-100 km/h',t.toFixed(1),'s gear',c.gear-1);
+ for(let i=0;i<300*30&&c.i<650;i++)c.step(1/300,{...I,gas:1});console.log('after a long run',(c.speed*3.6).toFixed(0),'km/h gear',c.gear-1,'rpm',c.rpm|0);
+ c.reset(50);c.v.set(0,0,-27.78);c.wh.forEach(h=>h.om=27.78/.325);c.gear=5;const z=c.p.z;t=0;while(c.speed>.3&&t<9){c.step(1/300,{...I,brake:1});t+=1/300}console.log('100-0 in',(z-c.p.z).toFixed(1),'m',t.toFixed(1),'s');
+ for(const wet of[0,1]){c.reset(50);c.wet=wet;c.v.set(0,0,-22);c.wh.forEach(h=>h.om=22/.325);let mx=0;for(let i=0;i<900;i++){const v0=c.v.clone();c.step(1/300,{...I,steer:.75,gas:.35});if(i>300)mx=Math.max(mx,v0.length()*Math.abs(c.w.y))}console.log(wet?'wet':'dry','corner g',(mx/9.81).toFixed(2),'roll deg',(Math.asin(c.rt.y)*57.3).toFixed(1),'tilt ok',c.u.y.toFixed(2))}}
+// a simple driver on the real roads
+for(const[n,a,b]of[['nyamirambo'],['zaria-airport'],['nyarutarama-ulk'],['kigali-gisenyi',22800,24800],['kigali-gisenyi',6000,4000]]){const r=load(n,a,b),c=new Car(r);let t=0,hits=0,top=0,w=0,lastHit=0,resets=0;const goal=r.loop?r.n-10:r.endI,t1=Date.now();const R0=c.reset;c.reset=function(...x){resets++;R0.apply(this,x)};
+ let prog=0,pi=c.i;while(prog<goal-r.startI&&t<900){const v=Math.max(c.speed,1),la=4+v*.45/r.step*1.6|0,k=r.w(c.i+Math.max(2,Math.round((5+v*.55)/r.step)));const dx=r.x[k]-c.p.x,dz=r.z[k]-c.p.z,f=c.f||{x:r.tx[c.i],z:r.tz[c.i]};const ang=Math.atan2(f.x*dz-f.z*dx,f.x*dx+f.z*dz);
+  let vt=60;for(let j=0;j<45;j++){const q=r.w(c.i+j),kk=Math.abs(r.k[q]);const vc=Math.sqrt(7.2/Math.max(kk,1e-4));vt=Math.min(vt,Math.sqrt(vc*vc+2*6*j*r.step))}
+  c.step(1/300,{...I,steer:Math.max(-1,Math.min(1,ang*3.2)),gas:v<vt?1:0,brake:v>vt+1?.8:0});t+=1/300;let d=c.i-pi;if(d<-r.n/2)d+=r.n;if(d>r.n/2)d-=r.n;prog+=d;pi=c.i;top=Math.max(top,v);if(c.hit>.3&&t-lastHit>1){hits++;lastHit=t}}
+ console.log(n,r.length|0,'m in',t.toFixed(0),'s, average',(prog*r.step/t*3.6).toFixed(0),'km/h, top',(top*3.6).toFixed(0),'hits',hits,'resets',resets,'done',prog>=goal-r.startI,`(${Date.now()-t1} ms)`)}
