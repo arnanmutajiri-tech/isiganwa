@@ -3,7 +3,7 @@ import {POWERS,icon} from './powers.js';
 const $=s=>document.querySelector(s),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 export const fmt=t=>{if(t==null)return'–';const h=t/3600|0,m=(t/60|0)%60,s=t%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+(s<10?'0':'')+s.toFixed(h?0:2)};
 const km=m=>m>=10000?(m/1000).toFixed(0)+' km':m>=1000?(m/1000).toFixed(1)+' km':Math.max(0,Math.round(m/10)*10)+' m';
-const PICTURE=[['Market','M16'],['Pelé','M13'],['Volcano','M14'],['beach','M15'],['City Hall','M12'],['Zaria','M1'],['Golf','M11'],['Airport','M2'],['Nyarutarama','M3'],['Gisozi','M4'],['Nyamirambo','M5'],['Musanze','M7'],['Gisenyi','M8'],['Amahoro','M9'],['Heights','M10'],['Kigali','M6'],['full lap','M5']];
+const PICTURE=[['Factory','M17'],['Market','M16'],['Pelé','M13'],['Volcano','M14'],['beach','M15'],['City Hall','M12'],['Zaria','M1'],['Golf','M11'],['Airport','M2'],['Nyarutarama','M3'],['Gisozi','M4'],['Nyamirambo','M5'],['Musanze','M7'],['Gisenyi','M8'],['Amahoro','M9'],['Heights','M10'],['Kigali','M6'],['full lap','M5']];
 // the picture of the place where this road ends
 function picture(id,name){const p=PICTURE.find(q=>name.includes(q[0])),e=$(id);if(!e)return;e.hidden=!p;if(p){e.src=`assets/${p[1]}.jpg`;e.alt=name}}
 export class Hud{

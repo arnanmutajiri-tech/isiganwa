@@ -14,6 +14,7 @@ export const LOOKS={
   downtown:{trees:[['avocado',1],['palm',.7]],kerb:['#0d0d0d','#d9d8d2'],paint:['#efe7d6','#e8dcc2','#d9cbb0','#d9a183','#cfd3cf','#e3d6a8'],lamp:1},
   highland:{trees:[['cypress',.45],['avocado',1]],kerb:['#0d0d0d','#e6e4dc'],paint:['#efe7d6','#e3d3b2','#dfe6ea','#d8b98f','#c98f66','#cfd3cf'],lamp:1,cool:1},
   lakeside:{trees:[['palm',.22],['avocado',.86],['cypress',1]],kerb:['#0d0d0d','#e6e4dc'],paint:['#f1ede2','#efe7d6','#e8dcc2','#dfe6ea','#e6d3b5','#d9cbb0'],lamp:1},
+  industry:{trees:[['avocado',.62],['palm',.74],['cypress',1]],kerb:['#0d0d0d','#e6e4dc'],paint:['#e9e6da','#dfe6ea','#c98f66','#a4513c','#cfd3cf','#e3d3b2'],lamp:1},
   hills:{trees:[['avocado',.6],['palm',.8],['cypress',1]],kerb:['#0d0d0d','#d9d8d2'],paint:['#f1ede2','#efe7d6','#e8dcc2','#d9cbb0','#cfd3cf','#e6d3b5'],flowers:1,lamp:1},
   country:{trees:[['palm',.3],['avocado',.72],['banana',.9],['cypress',1]],kerb:['#0d0d0d','#d9d8d2'],paint:null}};
 // the building at each start and finish: width, height, depth in metres

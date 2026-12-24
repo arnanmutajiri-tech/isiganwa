@@ -83,6 +83,14 @@ for r in json.load(open(D+'/b.json')):
     else:l=None
     if l:mask.append(p);continue
     if any(g2.contains(o) for g2 in gone):mask.append(p);continue
+    # factory halls: every big outline with the height and the roof colour the maps give
+    if KEEP.get('sheds') and p.area>=KEEP['sheds'] and dist<650:
+        if line.distance(p)<d['hw']+6:p=p.difference(line.buffer(d['hw']+6));p=max(getattr(p,'geoms',[p]),key=lambda a:a.area)
+        if p.area<KEEP['sheds']*.6:continue
+        a,b,c1,dd=p.bounds;gx,gz=np.meshgrid(np.linspace(a,c1,12),np.linspace(b,dd,12));m=shapely.contains_xy(p.buffer(-2),gx.ravel(),gz.ravel());gx,gz=gx.ravel()[m],gz.ravel()[m]
+        if len(gx)<3:gx,gz=np.array([o.x]*3),np.array([o.y]*3)
+        v=sat(gx,gz).mean(0)
+        BLOCK.append(['',round(float(np.clip(np.percentile(hh(gx,gz),70),6,13)),1),'shed',[[round(x-q[0,0],1),round(z-q[0,1],1)] for x,z in np.array(shapely.geometry.polygon.orient(p.simplify(1.2)).exterior.coords)[:-1]],v]);mask.append(p);continue
     need=d['hw']+3.3-line.distance(p)
     if need>0:
         s=line.interpolate(line.project(o));vx,vz=o.x-s.x,o.y-s.y;l=math.hypot(vx,vz)
@@ -97,6 +105,15 @@ for r in json.load(open(D+'/b.json')):
     col=roofcol(o.x,o.y,p.area);rs=rects(p) if dist<NEAR else [max(rects(p),key=lambda t:t[2]*t[3])]
     n=len(BLD)
     for x,z,w1,h1,an in rs:BLD.append((dist,x,z,w1,h1,an,h,col,n,p.area))
+# the satellite sees roofs through haze and mixed with the ground, so each hall gets the nearest of the usual metal roof colours. The brightest roofs count as white
+SH=[b for b in BLOCK if b[2]=='shed']
+if SH:
+    V=np.array([b[4] for b in SH]);top=V[V.mean(1)>=np.percentile(V.mean(1),88)].mean(0);cnt={}
+    for b in SH:
+        r_,g_,b_=b[4]/top;m_=(r_+g_+b_)/3
+        n_='blue' if b_>g_*1.12 and b_>r_*.96 else 'maroon' if r_>g_*1.18 and m_<.5 else 'red' if r_>g_*1.18 else 'brick' if r_>g_*1.08 else 'white' if m_>.8 else 'green' if g_>r_*.97 and g_>b_*1.02 else 'grey'
+        cnt[n_]=cnt.get(n_,0)+1;b[4]=dict(blue='#4b80b4',maroon='#7a3a34',red='#a8473d',brick='#bd7355',white='#dfe2df',green='#a7c6b0',grey='#9fa7a9')[n_]
+    print('halls',cnt)
 print('rectangles',len(BLD),'from',len(mask),'buildings')
 # roof colours: stretch the satellite colours, which blur roofs with the ground beside them
 C=np.array([b[7] for b in BLD]);med=np.median(C,0);dev=(C-med)/med;dev=dev*np.array([2.2]*3);base=np.array([.40,.245,.175]);lin=np.clip(base*(1+dev),.03,.95)
@@ -126,9 +143,10 @@ for r in json.load(open(D+'/seg.json')) :
     if co[:,0].max()<x0 or co[:,0].min()>x1 or co[:,1].max()<z0 or co[:,1].min()>z1:continue
     f=(r.get('road_surface') or [{}]);f=f[0].get('value') if isinstance(f,list) and f and isinstance(f[0],dict) else None
     nm=(r['names'] or {}).get('primary') if r['names'] else None
-    if nm in KEEP.get('tar',[]):f='paved' # streets we know are tarred, from photos
+    if nm in KEEP.get('tar',[]) or r['class'] in KEEP.get('tar_class',[]):f='paved' # streets we know are tarred, from photos
     seg.append((r['class'],f,co,nm))
 WD=dict(motorway=9,trunk=9,primary=8,secondary=9,tertiary=8.4,unclassified=6.4,residential=5.6,living_street=5,service=4.5,footway=2,path=1.8,steps=2,pedestrian=4,track=3)
+if 'service' in KEEP.get('tar_class',[]):WD['service']=7.5
 paved=[(c,WD.get(a,3)) for a,f,c,n in seg if f in('paved',None) and a in('motorway','trunk','primary','secondary','tertiary') or f=='paved' and a in WD and a not in('footway','path','steps','pedestrian')]
 brick=[(c,WD.get(a,3)) for a,f,c,n in seg if a in('footway','pedestrian','steps')]
 dirt=[(c,WD.get(a,3)) for a,f,c,n in seg if a in('unclassified','residential','living_street','service','track','path') and f!='paved']
