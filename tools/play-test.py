@@ -24,6 +24,6 @@ try:
         g.wait_for_timeout(4000);print('brake',g.evaluate(S))
         if touch: g.tap('#bpause')
         else: g.keyboard.up('ArrowDown');g.keyboard.press('c');g.keyboard.press('Escape')
-        g.wait_for_timeout(300);print('pause',g.evaluate(S),'fits',g.evaluate("document.documentElement.scrollWidth<=innerWidth"));g.click('#pmenu');print('menu',g.evaluate(S),'errors',[b for b in bad if 'REFUSED' not in b])
+        g.wait_for_timeout(300);print('pause',g.evaluate(S),'fits',g.evaluate("document.documentElement.scrollWidth<=innerWidth"));g.click('#pmenu');print('menu',g.evaluate(S),'errors',[b for b in bad if 'REFUSED' not in b]);g.close()
     b.close()
 finally: srv.kill()
