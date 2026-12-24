@@ -13,6 +13,7 @@ export const LOOKS={
   convention:{trees:[['palm',.5],['avocado',.85],['cypress',1]],kerb:['#0d0d0d','#d9d8d2'],paint:['#efe7d6','#e8dcc2','#f1ede2','#e6d3b5','#cfd3cf','#d8b98f'],palms:1},
   downtown:{trees:[['avocado',1],['palm',.7]],kerb:['#0d0d0d','#d9d8d2'],paint:['#efe7d6','#e8dcc2','#d9cbb0','#d9a183','#cfd3cf','#e3d6a8'],lamp:1},
   highland:{trees:[['cypress',.45],['avocado',1]],kerb:['#0d0d0d','#e6e4dc'],paint:['#efe7d6','#e3d3b2','#dfe6ea','#d8b98f','#c98f66','#cfd3cf'],lamp:1,cool:1},
+  lakeside:{trees:[['palm',.22],['avocado',.86],['cypress',1]],kerb:['#0d0d0d','#e6e4dc'],paint:['#f1ede2','#efe7d6','#e8dcc2','#dfe6ea','#e6d3b5','#d9cbb0'],lamp:1},
   hills:{trees:[['avocado',.6],['palm',.8],['cypress',1]],kerb:['#0d0d0d','#d9d8d2'],paint:['#f1ede2','#efe7d6','#e8dcc2','#d9cbb0','#cfd3cf','#e6d3b5'],flowers:1,lamp:1},
   country:{trees:[['palm',.3],['avocado',.72],['banana',.9],['cypress',1]],kerb:['#0d0d0d','#d9d8d2'],paint:null}};
 // the building at each start and finish: width, height, depth in metres
@@ -68,7 +69,7 @@ float n=dot(d,vec3(.333))-.35,l=dot(s,vec3(.333));vec3 tint=s/max(l,.02);
 d=mix(vec3(dot(d,vec3(.35,.5,.15))),d,.8)*vec3(.78,.88,.8);vec3 c0=d*mix(vec3(1.),tint,.18)*(.62+l*.9);c0=mix(c0,g*vec3(.86,.98,.72)*(.75+l),smoothstep(.22,.55,k.g+n*.5));
 c0=mix(c0,d*vec3(1.22,1.,.84),smoothstep(.12,.42,k.b+n*.3)*.75);c0=mix(c0,p*vec3(.95,.68,.55),smoothstep(.62,.8,k.b));c0=mix(c0,a*.86,smoothstep(.36,.62,k.r+n*.25));
 // two layers at once mean something else: asphalt + grass = mown golf grass, grass + paving = sand
-float mow=smoothstep(.55,.8,min(k.r,k.g)),sa=smoothstep(.55,.8,min(k.g,k.b));c0=mix(c0,vec3(.13,.235,.045)*(.86+g.g*.9)*(1.+.13*step(.5,fract((vW.x+vW.y*.6)/11.))),mow);c0=mix(c0,vec3(.72,.62,.44)*(.8+d.g*.5),sa);diffuseColor.rgb*=c0*(1.-uWet*.3);`).replace('#include <color_fragment>','')}}
+float mow=smoothstep(.55,.8,min(k.r,k.g)),sa=smoothstep(.55,.8,min(k.g,k.b));c0=mix(c0,vec3(.13,.235,.045)*(.86+g.g*.9)*(1.+.13*step(.5,fract((vW.x+vW.y*.6)/11.))),mow);c0=mix(c0,${r.lk?'vec3(.40,.31,.19)*(.62+d.g*1.3)':'vec3(.72,.62,.44)*(.8+d.g*.5)'},sa);diffuseColor.rgb*=c0*(1.-uWet*.3);`).replace('#include <color_fragment>','')}}
     this.mFar=new T.MeshLambertMaterial(R0&&t.sat?{map:t.sat,color:0x9c9c88}:{vertexColors:true});this.mFar.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <project_vertex>','float dd=distance((modelMatrix*vec4(transformed,1.)).xz,cameraPosition.xz);transformed.y-=90.*(1.-smoothstep(500.,1500.,dd))+6.;\n#include <project_vertex>')};
     this.mSide=std({map:R0&&t.clay||t.paving,roughness:.9});this.mPaint=std({vertexColors:true,roughness:.85,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-5});this.mSoil=std({map:t.dirt,roughness:.97});this.mProp=std({vertexColors:true,roughness:.75});this.mWall=std({map:t.facades,vertexColors:true,roughness:.86});this.mRoof=std({map:t.roof,vertexColors:true,roughness:.62,metalness:.15});
     this.mStreet=std({map:t.road,color:0xb0aaa2,roughness:.95,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});this.mTrack=std({map:t.dirt,roughness:.97,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});

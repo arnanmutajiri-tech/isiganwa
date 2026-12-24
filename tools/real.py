@@ -155,6 +155,14 @@ if KEEP.get('golf'):
         p=Polygon(c)
         if line.distance(p)<700:FLAG.append([round(p.centroid.x-q[0,0],1),round(p.centroid.y-q[0,1],1)])
     print('golf: water',len(WATER),'greens',len(FLAG),'bunkers',len(of('bunker')))
+# a big lake beside the road: its outline near the road, and sand along the beaches
+SHORE=None
+if d.get('lake'):
+    g=max((geo(r) for r in json.load(open(D+'/wa.json')) if r['class']=='lake'),key=lambda a:a.area);g=shapely.transform(g,XY);a=line.bounds
+    L=g.intersection(shapely.box(a[0]-900,a[1]-900,a[2]+900,a[3]+900)).simplify(.7);L=max(getattr(L,'geoms',[L]),key=lambda e:e.area);wet.append(L);SHORE=[d['lake'],[[round(x-q[0,0],1),round(z-q[0,1],1)] for x,z in np.array(L.exterior.coords)[:-1]]]
+    for b_ in KEEP.get('beach',[]):
+        e=L.exterior.buffer(b_[4]).intersection(shapely.box(*XY(np.array([[b_[0],b_[3]]]))[0],*XY(np.array([[b_[2],b_[1]]]))[0]));k_=layer([np.array(p.exterior.coords) for p in getattr(e,'geoms',[e])]);k_=nd.gaussian_filter(k_,1.2)
+        A=A*(1-k_);G=np.maximum(G,k_);Bl=np.maximum(Bl*(1-G+k_),k_)
 Image.fromarray((np.stack([A,G,Bl],-1)*255).astype(np.uint8)).save(f'{OUT}/{ID}-ground.webp',quality=72,method=6)
 def along(x,z):
     s=line.project(Point(x,z));i=int(s/line.length*len(q))%len(q);t=q[(i+1)%len(q)]-q[i-1];t/=np.hypot(*t);v=np.array([x,z])-q[i];return i,(1 if -t[1]*v[0]+t[0]*v[1]>0 else -1),line.distance(Point(x,z))
@@ -173,6 +181,15 @@ for n in range(len(P)):
     if 0<=gi[n]<N and 0<=gj[n]<N and (A[gj[n],gi[n]]>.4 or Dd[gj[n],gi[n]]>.5):continue
     if dd>NEAR and ht[n]<5:continue
     T.append([(P[n,0]-q[0,0])*10,(P[n,1]-q[0,1])*10,float(ht[n])*10])
+# parks where photos show more trees than the tree map: [polygon corners in degrees, metres between trees]
+for co,gap in KEEP.get('woods',[]):
+    w_=Polygon(XY(np.array(co)));a_=w_.bounds;have=[(t[0]/10+q[0,0],t[1]/10+q[0,1]) for t in T]
+    for _ in range(int(w_.area/gap**2*14)):
+        x,z=rng.uniform(a_[0],a_[2]),rng.uniform(a_[1],a_[3]);o=Point(x,z)
+        if not w_.contains(o) or line.distance(o)<d['hw']+4 or any(math.hypot(x-e[0],z-e[1])<gap for e in have) or any(p.contains(o) for p in wet) or len(tree.query(o.buffer(3.4),predicate='intersects')):continue
+        i_,j_=int((x-x0)*k),int((z-z0)*k)
+        if A[j_,i_]>.3 or Dd[j_,i_]>.4 or Bl[j_,i_]>.5:continue
+        have.append((x,z));T.append([(x-q[0,0])*10,(z-q[0,1])*10,rng.uniform(6,13)*10])
 print('trees',len(T))
 # ---- things beside the road
 bus=[];cross=[]
@@ -204,7 +221,7 @@ if len(CAR)>420:CAR=[CAR[i] for i in sorted(rng.choice(len(CAR),420,replace=Fals
 print('parked cars',len(CAR),'landmarks',[l[0] for l in LAND]);print('bus stops',bus);print('crossings',cross);print('street signs',sg)
 Image.fromarray((np.clip(rgb/2700,0,1)**(1/2.2)*255).astype(np.uint8)).save(f'{OUT}/{ID}-sky.webp',quality=80,method=6)
 L=[LO(0,0)]
-d['real']=dict(b=b64(bld[:,[0,1,2,3,4,5,6,7,8,9]].ravel(),'<i2'),nb=len(bld),t=b64(np.array(T).ravel(),'<i2'),nt=len(T),g=[x0,z0,SZ],sat=[(sb[0]-29.7)*M,-(sb[3]+1.72)*MY,(sb[2]-29.7)*M,-(sb[1]+1.72)*MY],land=LAND,block=BLOCK,water=WATER,flags=FLAG,track=KEEP.get('track',[]),flat=KEEP.get('flat',[]),places=[[n,round(x-q[0,0],1),round(z-q[0,1],1),a+math.pi] for n,x,z,a in KEEP.get('places',[])],cars=b64(np.array(CAR or [[0]*3]).ravel(),'<i2'),nc=len(CAR),bus=bus,cross=cross,signs=sg)
+d['real']=dict(b=b64(bld[:,[0,1,2,3,4,5,6,7,8,9]].ravel(),'<i2'),nb=len(bld),t=b64(np.array(T).ravel(),'<i2'),nt=len(T),g=[x0,z0,SZ],sat=[(sb[0]-29.7)*M,-(sb[3]+1.72)*MY,(sb[2]-29.7)*M,-(sb[1]+1.72)*MY],land=LAND,block=BLOCK,water=WATER,shore=SHORE,flags=FLAG,track=KEEP.get('track',[]),flat=KEEP.get('flat',[]),places=[[n,round(x-q[0,0],1),round(z-q[0,1],1),a+math.pi] for n,x,z,a in KEEP.get('places',[])],cars=b64(np.array(CAR or [[0]*3]).ravel(),'<i2'),nc=len(CAR),bus=bus,cross=cross,signs=sg)
 d['bd']=b64(np.zeros(7),'<i2');d['nb']=0
 d['credit']='Roads and buildings © OpenStreetMap contributors, Overture Maps Foundation (ODbL). Building heights: Google Open Buildings 2.5D (CC BY 4.0). Trees: Meta and WRI canopy map (CC BY 4.0). Land colours: contains modified Copernicus Sentinel data 2026. Hills: Mapzen Terrain Tiles on AWS.'
 s=json.dumps(d,separators=(',',':'));open(f'{OUT}/{ID}.json','w').write(s);print('KB',len(s)//1000)

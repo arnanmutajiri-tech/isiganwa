@@ -72,7 +72,7 @@ function kabc(K,p,y){const{F,dx,dz,low,plain,walls,roof,crown,inset,dense,area}=
   const w=area(e)>0?-1:1;e.forEach((a,i)=>{const b=e[(i+1)%e.length],A=up(a),B=up(b),q=w>0?[a,b,A,B]:[b,a,B,A];F.quad([q[0][0],q[2],q[0][1]],[q[1][0],q[3],q[1][1]],[q[1][0],q[3]+.45,q[1][1]],[q[0][0],q[2]+.45,q[0][1]],null,WH)});
   const tw=P([[-661,-161],[-609,-163],[-609,-143],[-655,-143]]);walls(tw,y+f,y+f*2+21.6+4,'ribbon');const t=y+f*2+25.6;roof(tw,t,FL);plain(inset(tw,2),t,t+3,lin('#7fb0b5'));const cap=inset(tw,-2.6);plain(cap,t+3,t+3.4,WH);roof(cap,t+3.4,WH);F.box(-622+dx,y,-139.5+dz,13,t+1.5-y,9,0,WH);for(let q=y+top-y+2;q<t;q+=.9)F.box(-622+dx,q,-134.95+dz,11,.35,.2,0,W2)}
 // office blocks, hotels and flats that people know, with their exact outline: [name on the roof or '', height, front, outline]
-export function knownBlocks(world,Geo,{words}){const K=kit(world,Geo,words),{D,dx,dz,low,walls,plain,roof,crown,nameOn}=K;if(!(D.block||[]).length||D.block.some(b=>b[0]==='Centenary House'||b[0]==='Stadium west'||b[0]==='Goico Plaza'))return[];
+export function knownBlocks(world,Geo,{words}){const K=kit(world,Geo,words),{D,dx,dz,low,walls,plain,roof,crown,nameOn}=K;if(!(D.block||[]).length||D.block.some(b=>b[0]==='Centenary House'||b[0]==='Stadium west'||b[0]==='Goico Plaza')||D.shore)return[];
   for(const[name,h,kind,poly]of D.block||[]){const p=poly.map(([x,z])=>[x+dx,z+dz]),[a,b]=low(p),y=lerp(a,b,.45)+.2;plain(p,a-3,y,STONE);if(kind==='heights'&&name==='Kigali Heights'){heights(K,p,y,name);continue}if(name==='KABC'){kabc(K,p,y);continue}if(name==='MTN Centre'){mtnCentre(K,world,Geo,p,name);continue}walls(p,y,y+h,kind);crown(p,y+h,1.2,kind==='kabc'?STONE:CREAM);roof(p,y+h,GREY);
     if(name.length>5)nameOn(p,name,y+h+1.3)}
   return K.done()}

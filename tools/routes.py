@@ -12,6 +12,7 @@ R=[dict(id='zaria-airport',a='Zaria Court',b='Kigali Airport',pts=[(30.11139,-1.
  dict(id='nyarutarama-loop',a='Nyarutarama',b='full lap',pts=[(30.10385,-1.9443),(30.10395,-1.9470),(30.1032,-1.9510),(30.1022,-1.9488),(30.1022,-1.9463),(30.1002,-1.9430),(30.1003,-1.9397),(30.0990,-1.93775),(30.0972,-1.93725),(30.0958,-1.93635),(30.0980,-1.93608),(30.1010,-1.9372),(30.1027,-1.9402)],hw=5,near=0,loop=1,any=1),
  dict(id='pele-loop',a='Nyamirambo',b='full lap',pts=[(30.0440,-1.9792),(30.0425,-1.97965),(30.0407,-1.9803),(30.0403,-1.9793),(30.0420,-1.9771),(30.0433,-1.9754),(30.0455,-1.9747),(30.0467,-1.9747),(30.0468,-1.9765),(30.0475,-1.9784)],hw=4.7,near=0,loop=1,any=1),
  dict(id='musanze-loop',a='Musanze',b='full lap',pts=[(29.6415,-1.50877),(29.6435,-1.5090),(29.6460,-1.5095),(29.6463,-1.5087),(29.6455,-1.5082),(29.6466,-1.5067),(29.6470,-1.5046),(29.6472,-1.5035),(29.6454,-1.5031),(29.6437,-1.5033),(29.6436,-1.5040),(29.6420,-1.5041),(29.6411,-1.5045),(29.6405,-1.5049),(29.6401,-1.5055),(29.6408,-1.5064),(29.6400,-1.5074),(29.6392,-1.5083)],hw=5.0,near=0,loop=1,any=1,peaks=(29.40,-1.56,29.76,-1.33)),
+ dict(id='gisenyi-loop',a='Gisenyi',b='full lap',pts=[(29.2543,-1.6988),(29.2554,-1.7004),(29.2570,-1.7015),(29.2589,-1.7031),(29.2597,-1.7026),(29.2612,-1.7032),(29.2626,-1.7025),(29.2631,-1.7008),(29.2621,-1.6997),(29.2614,-1.6979),(29.2591,-1.6990),(29.2594,-1.7001),(29.2586,-1.7012),(29.2572,-1.6998),(29.2556,-1.6988)],hw=4.8,near=0,loop=1,any=1,peaks=(29.10,-1.78,29.62,-1.36),lake=1462.9),
  dict(id='city-loop',a='City centre',b='full lap',pts=[(30.06105,-1.9480),(30.06092,-1.9468),(30.0602,-1.9459),(30.0611,-1.9447),(30.06147,-1.9441),(30.0616,-1.9429),(30.0590,-1.9413),(30.0561,-1.9424),(30.0547,-1.9462),(30.0566,-1.9488),(30.05745,-1.9515),(30.0586,-1.95172),(30.0603,-1.9516),(30.0614,-1.9510)],hw=5.2,near=0,loop=1,any=1),
  dict(id='kigali-gisenyi',a='Kigali',b='Gisenyi',pts=[(30.0588,-1.9440),(30.0445,-1.9395),(29.6349,-1.4998),(29.2585,-1.7022)],stops=[('Kigali',0),('Musanze',2),('Gisenyi',3)],hw=3.8,near=75,hs=45)]
 LA=1.75; M=111320*math.cos(math.radians(LA)); MY=110574; O=(29.7,-1.72)
@@ -77,7 +78,7 @@ def tile(k):
             except Exception as e: err=e
         else: raise err
     a=np.asarray(Image.open(f).convert('RGB')).astype(np.float32);TC[k]=a[...,0]*256+a[...,1]+a[...,2]/256-32768
-def el(x,zz):
+def el0(x,zz):
     x,zz=np.asarray(x,float),np.asarray(zz,float);lon=O[0]+x/M;lat=O[1]-zz/MY
     X=(lon+180)/360*NT-.5;Y=(1-np.arcsinh(np.tan(np.radians(lat)))/math.pi)/2*NT-.5
     i=np.floor(X).astype(int);j=np.floor(Y).astype(int);u=X-i;v=Y-j;out=0
@@ -91,8 +92,19 @@ def el(x,zz):
     return (at(i,j)*(1-u)+at(i+1,j)*u)*(1-v)+(at(i,j+1)*(1-u)+at(i+1,j+1)*u)*v
 b64=lambda a,t:base64.b64encode(np.asarray(np.round(a)).astype(t).tobytes()).decode()
 bl=None
+# beside a lake: the height data counts tall trees on the shore as ground, so the land may only climb slowly from the water, and the lake gets a bed
+LAKE=None
+def el(x,zz):
+    h=np.asarray(el0(x,zz),float)
+    if not LAKE: return h
+    y,g,b=LAKE;P=shapely.points(np.asarray(x,float),np.asarray(zz,float));d=shapely.distance(P,b);w=shapely.contains(g,P)
+    return np.where(w,y-.3-np.minimum(4,.12*d),np.where(d<700,np.maximum(y+.3+np.minimum(1.5,.05*d),np.minimum(h,y+.5+.05*d+np.maximum(0,d-250)*.2)),h))
 for r in R:
     if ONLY and r['id'] not in ONLY: continue
+    LAKE=None
+    if r.get('lake'):
+        g=max((shapely.from_wkb(bytes.fromhex(w['geometry'])) for w in json.load(open(D+'/wa.json')) if w['class']=='lake'),key=lambda a:a.area)
+        g=shapely.transform(g,lambda c:np.stack([(c[:,0]-O[0])*M,-(c[:,1]-O[1])*MY],-1)).simplify(1.5);shapely.prepare(g);b=g.boundary;shapely.prepare(b);LAKE=(r['lake'],g,b)
     loop=r.get('loop',0);w=[near(p,loop and not r.get('any')) for p in r['pts']];P=[];cut=[]
     for a,b in zip(w,w[1:]+(w[:1] if loop else [])): cut.append(a);P+=path(a,b)[:-1]
     if not loop:P.append(w[-1])
@@ -169,7 +181,7 @@ for r in R:
     d=dict(id=r['id'],a=r['a'],b=r['b'],loop=loop,hw=r['hw'],len=L,n=len(q),stops=stops,
       x=b64(q[:,0]*100,'<i4'),z=b64(q[:,1]*100,'<i4'),y=b64(h*50,'<i4'),
       st=ST,bi=b64(I.ravel(),'<i2'),bh=b64(H.ravel()*5,'<i2'),
-      far=dict(x=float(fx[0]),z=float(fz[0]),st=float(fs),nx=len(fx),nz=len(fz),h=b64(F.ravel()*5,'<i2')),**({'peaks':pk} if pk else {}),
+      far=dict(x=float(fx[0]),z=float(fz[0]),st=float(fs),nx=len(fx),nz=len(fz),h=b64(F.ravel()*5,'<i2')),**({'peaks':pk} if pk else {}),**({'lake':r['lake']} if r.get('lake') else {}),
       bd=b64(np.array(B or [[0]*7]).ravel(),'<i2'),nb=len(B),s=S,
       credit='Roads and buildings © OpenStreetMap contributors, Overture Maps Foundation (ODbL). Heights: Mapzen Terrain Tiles on AWS.')
     s=json.dumps(d,separators=(',',':'));open(f"{OUT}/{r['id']}.json",'w').write(s);print('  buildings',len(B),'streets',len(S),'MB',round(len(s)/1e6,2),flush=True)

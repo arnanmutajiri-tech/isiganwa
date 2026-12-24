@@ -23,7 +23,7 @@ export class Route{
     // hills
     this.st=d.st;this.bs=d.st*16;const bi=dec(d.bi,Int16Array);this.bh=dec(d.bh,Int16Array);this.bm=new Map();
     for(let i=0;i<bi.length/2;i++)this.bm.set(bi[2*i]*65536+bi[2*i+1],i*256);
-    this.far=d.far;this.peaks=d.peaks?{...d.peaks,H:dec(d.peaks.h,Int16Array)}:null;this.farH=dec(d.far.h,Int16Array);
+    this.far=d.far;const K=d.real&&d.real.shore;if(K){const p=K[1],x=p.map(q=>q[0]),z=p.map(q=>q[1]),e=6,b=[Math.min(...x)+e,Math.max(...x)-e,Math.min(...z)+e,Math.max(...z)-e];this.lk={y:K[0],p,x:b[0],z:b[2],w:Math.ceil((b[1]-b[0])/5),h:Math.ceil((b[3]-b[2])/5)};this.lk.d=new Float32Array(this.lk.w*this.lk.h).fill(NaN)}this.peaks=d.peaks?{...d.peaks,H:dec(d.peaks.h,Int16Array)}:null;this.farH=dec(d.far.h,Int16Array);
     // road points by 32 m square, to find the nearest one fast
     this.cells=new Map();for(let i=0;i<n;i++){const k=this.ck(this.x[i],this.z[i]);let c=this.cells.get(k);c?c.push(i):this.cells.set(k,[i])}
     // buildings and side streets, sorted by where they are along the road
@@ -56,7 +56,9 @@ export class Route{
     o.i=t>.5?c:a;o.s=a+t;o.tx=tx;o.tz=tz;o.lat=(x-lerp(this.x[a],this.x[c],t))*-tz+(z-lerp(this.z[a],this.z[c],t))*tx;
     o.y=(2*t3-3*t2+1)*h1+(t3-2*t2+t)*m1+(-2*t3+3*t2)*h2+(t3-t2)*m2;o.g=((6*t2-6*t)*h1+(3*t2-4*t+1)*m1+(-6*t2+6*t)*h2+(3*t2-2*t)*m2)/this.step;return o}
   // the hill; level where a stadium was dug into it
-  dem(x,z){let h=this.hill(x,z);for(const[a,b,u,v,l,w,y,e]of this.real&&this.real.flat||[]){const X=x-a,Z=z-b,d=Math.hypot(Math.max(0,Math.abs(X*u+Z*v)-l),Math.max(0,Math.abs(Z*u-X*v)-w));if(d<e)h=lerp(y,h,smooth(0,e,d))}return h}
+  // how far a place is from the lake shore: above 0 on land, below 0 in the water; worked out once every 5 m and kept
+  shore(x,z){const L=this.lk;x=(x-L.x)/5;z=(z-L.z)/5;const i=Math.floor(x),j=Math.floor(z);if(i<0||j<0||i>=L.w-1||j>=L.h-1)return null;const g=(a,b)=>{const k=b*L.w+a;let v=L.d[k];if(v!==v){const X=L.x+a*5,Z=L.z+b*5;let m=1e9,c=1;for(let q=0,n=L.p.length,o=n-1;q<n;o=q++){const[ax,az]=L.p[o],[bx,bz]=L.p[q],ex=bx-ax,ez=bz-az,t=clamp(((X-ax)*ex+(Z-az)*ez)/(ex*ex+ez*ez||1),0,1);m=Math.min(m,Math.hypot(X-ax-t*ex,Z-az-t*ez));if((az>Z)!==(bz>Z)&&X<ax+(Z-az)/ez*ex)c=-c}v=L.d[k]=c*m}return v},u=x-i,v=z-j;return lerp(lerp(g(i,j),g(i+1,j),u),lerp(g(i,j+1),g(i+1,j+1),u),v)}
+  dem(x,z){let h=this.hill(x,z);if(this.lk){const Y=this.lk.y,d=this.shore(x,z);if(d===null){if(h<Y+.6)h=Math.min(h,Y-3)}else if(d<0)h=Y-.05-Math.min(4,-d*.12);else if(d<120)h=Math.max(Y+.02+Math.min(1.6,d*.07),lerp(Math.min(h,Y+.05+d*.09),h,smooth(40,120,d)))}for(const[a,b,u,v,l,w,y,e]of this.real&&this.real.flat||[]){const X=x-a,Z=z-b,d=Math.hypot(Math.max(0,Math.abs(X*u+Z*v)-l),Math.max(0,Math.abs(Z*u-X*v)-w));if(d<e)h=lerp(y,h,smooth(0,e,d))}return h}
   hill(x,z){const st=this.st;x=(x+this.ox)/st;z=(z+this.oz)/st;const i=Math.floor(x),j=Math.floor(z),u=x-i,v=z-j;const a=this.dp(i,j),b=this.dp(i+1,j),c=this.dp(i,j+1),d=this.dp(i+1,j+1);
     if(a!==a||b!==b||c!==c||d!==d)return this.farAt(x*st,z*st);return(a*(1-u)+b*u)*(1-v)+(c*(1-u)+d*u)*v}
   dp(i,j){const o=this.bm.get((i>>4)*65536+(j>>4));return o===undefined?NaN:this.bh[o+(j&15)*16+(i&15)]/5}
