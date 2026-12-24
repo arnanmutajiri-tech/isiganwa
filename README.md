@@ -8,6 +8,7 @@ A 3D racing game on real Rwandan roads. No build step: open `index.html` through
 - `src/golf.js` the lake and the greens of the golf course below Nyarutarama.
 - `src/downtown.js` the city centre: Centenary buildings, the towers, both roundabouts and the KIGALI letters.
 - `src/mtn-centre.js` the shopping and office centre at the top of Nyarutarama.
+- `src/nyamirambo.js` the Pelé stadium and the mosque in Nyamirambo.
 - `src/convention.js` the Convention Centre hill: dome, hall, hotel, the office blocks and the square.
 - `tools/sources/fetch.py` gets building heights, tree heights and satellite colours for a new place. `tools/real.py` adds the real neighbourhood to a road made by `tools/routes.py`; `tools/city-atlas.py` makes the wall pictures.
 - Tests: `node tools/drive-test.mjs`, `python3 tools/play-test.py`, `python3 tools/friends-test.py`, `python3 tools/duo-test.py`.

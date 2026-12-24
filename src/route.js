@@ -55,7 +55,9 @@ export class Route{
     const h1=this.y[a],h2=this.y[c],m1=(h2-this.y[this.w(a-1)])/2,m2=(this.y[this.w(c+1)]-h1)/2,t2=t*t,t3=t2*t;
     o.i=t>.5?c:a;o.s=a+t;o.tx=tx;o.tz=tz;o.lat=(x-lerp(this.x[a],this.x[c],t))*-tz+(z-lerp(this.z[a],this.z[c],t))*tx;
     o.y=(2*t3-3*t2+1)*h1+(t3-2*t2+t)*m1+(-2*t3+3*t2)*h2+(t3-t2)*m2;o.g=((6*t2-6*t)*h1+(3*t2-4*t+1)*m1+(-6*t2+6*t)*h2+(3*t2-2*t)*m2)/this.step;return o}
-  dem(x,z){const st=this.st;x=(x+this.ox)/st;z=(z+this.oz)/st;const i=Math.floor(x),j=Math.floor(z),u=x-i,v=z-j;const a=this.dp(i,j),b=this.dp(i+1,j),c=this.dp(i,j+1),d=this.dp(i+1,j+1);
+  // the hill; level where a stadium was dug into it
+  dem(x,z){let h=this.hill(x,z);for(const[a,b,u,v,l,w,y,e]of this.real&&this.real.flat||[]){const X=x-a,Z=z-b,d=Math.hypot(Math.max(0,Math.abs(X*u+Z*v)-l),Math.max(0,Math.abs(Z*u-X*v)-w));if(d<e)h=lerp(y,h,smooth(0,e,d))}return h}
+  hill(x,z){const st=this.st;x=(x+this.ox)/st;z=(z+this.oz)/st;const i=Math.floor(x),j=Math.floor(z),u=x-i,v=z-j;const a=this.dp(i,j),b=this.dp(i+1,j),c=this.dp(i,j+1),d=this.dp(i+1,j+1);
     if(a!==a||b!==b||c!==c||d!==d)return this.farAt(x*st,z*st);return(a*(1-u)+b*u)*(1-v)+(c*(1-u)+d*u)*v}
   dp(i,j){const o=this.bm.get((i>>4)*65536+(j>>4));return o===undefined?NaN:this.bh[o+(j&15)*16+(i&15)]/5}
   farAt(x,z){const f=this.far;x=clamp((x-f.x)/f.st,0,f.nx-1.01);z=clamp((z-f.z)/f.st,0,f.nz-1.01);const i=x|0,j=z|0,u=x-i,v=z-j,h=this.farH,o=j*f.nx+i;return((h[o]*(1-u)+h[o+1]*u)*(1-v)+(h[o+f.nx]*(1-u)+h[o+f.nx+1]*u)*v)/5}
