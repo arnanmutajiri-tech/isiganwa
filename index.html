@@ -14,6 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Isiganwa">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="style.css">
+<script src="src/start.js"></script>
 </head>
 <body data-state="load">
 <canvas id="c" aria-label="3D view of the road"></canvas>
@@ -76,6 +77,5 @@
 <section id="pause" class="panel"><div class="stripe"></div><h2>Paused</h2><button id="resume" type="button">Keep driving</button><div data-opt="steer" role="group" aria-label="Phone steering" class="tonly"><button type="button" value="wheel">Wheel</button><button type="button" value="arrows">Arrows</button><button type="button" value="tilt">Tilt phone</button></div><button id="prest" type="button">Start again</button><button id="pmenu" type="button">Choose another road</button><button class="full" type="button">Full view</button></section>
 <section id="done" class="panel"><div class="stripe"></div><img id="dpic" class="pic" alt="" hidden><h2 id="dn"></h2><p id="dt"></p><p id="db"></p><p id="da"></p><ol id="board" hidden></ol><button id="next" type="button" hidden>Next level</button><button id="again" type="button">Drive it again</button><button id="dmenu" type="button">Choose another road</button></section>
 <div id="toast" role="status"></div>
-<script type="module" src="src/main.js"></script>
 </body>
 </html>

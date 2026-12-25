@@ -104,7 +104,7 @@ footer{right:calc(34px + var(--sr));bottom:14px;font-size:13px;max-width:calc(10
 /* small screens: the list of roads scrolls by itself, half a row shows that there is more */
 @media(max-height:620px) and (min-width:641px){#trips{max-height:calc(100vh - 124px);max-height:calc(100dvh - 124px)}}
 @media(max-width:640px){#trips{max-height:292px}}
-@media(max-height:620px),(max-width:640px){#trips{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-y}#trips::-webkit-scrollbar{display:none}}
+@media(max-height:620px),(max-width:640px){#trips{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-x pan-y}#trips::-webkit-scrollbar{display:none}}
 /* levels */
 #trips .n{font:800 23px/1 "Saira Extra Condensed","Arial Narrow",Arial,sans-serif;width:24px;flex:none;text-align:center;color:var(--y)}#trips button .w{margin-right:auto}#trips [aria-pressed=true] .n{color:inherit}#trips .shut{opacity:.5}#trips .shut .n{color:inherit}
 #skill{margin-top:8px}#lv{color:var(--y)}#learn{padding:0 14px;box-shadow:inset 0 0 0 1px rgba(244,242,236,.4)}#learn.new{box-shadow:inset 0 0 0 2px var(--y)}#go:disabled{padding-inline:28px}
@@ -164,12 +164,12 @@ footer{right:calc(34px + var(--sr));bottom:14px;font-size:13px;max-width:calc(10
 .touch #tools{top:calc(10px + var(--st))}.touch #tools button{padding:0 11px}
 .touch #coach,.touch.lesson #coach{top:calc(82px + var(--st))}.touch.powers #coach{left:calc(48px + 2*var(--p) + 2*var(--n) + var(--sl));right:calc(34px + var(--g) + var(--sr));padding:6px 12px 7px}.touch #coach p{line-height:1.25}
 .touch #toast{bottom:auto;top:40%}
-/* upright phone */
-.touch.tall{--map:84px}
-.tall #tools{right:12px;gap:5px}.tall.touch #tools button{padding:0 8px;font-size:14px}.tall.touch :is(#top,#speed),.tall.touch.powers #power{left:108px;right:14px}.tall.touch #top{top:calc(66px + var(--st))}.tall.touch #speed{top:calc(80px + var(--st))}.tall.touch.powers #power{top:calc(122px + var(--st))}
-.tall.touch.racing #place{left:108px;flex-direction:row;top:calc(14px + var(--st));gap:5px}.tall #pos{font-size:44px}.tall #posn{font-size:15px}
-.tall.touch.powers #touch :is(#tuse,#tswap,.chg){bottom:calc(max(var(--w),200px) + 24px + var(--sb))}
-.tall.touch #coach,.tall.touch.powers #coach,.tall.touch.lesson #coach{left:14px;right:14px;top:calc(142px + var(--st))}
-.tall #msg{top:32%}
 .touch #pause .full{display:none}
 #code::placeholder{text-transform:none}
+/* the page around the game on phones, see src/start.js */
+.shell,.shell body{width:100%;height:100%;background:#0c0d0f}.shell body>:not(#game,#edge,#ask){display:none!important}
+#game{position:fixed;left:0;top:0;border:0;transform-origin:0 0;background:#0c0d0f}
+#edge{position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+#ask{position:fixed;inset:0;z-index:2;background:#141518;padding:calc(24px + env(safe-area-inset-top,0px)) 20px 20px;display:grid;align-content:start;gap:14px;font-size:18px}
+#ask input{display:block;width:100%;height:52px;margin-top:8px;padding:0 14px;font:inherit;font-size:20px;color:inherit;background:rgba(244,242,236,.1);border:1px solid rgba(244,242,236,.4);border-radius:0;-webkit-user-select:text;user-select:text}
+#ask div{display:flex;gap:10px}#ask button{flex:1;min-height:50px;font-weight:600;background:rgba(244,242,236,.13)}#ask button:first-child{background:var(--y);color:#111}

@@ -10,7 +10,7 @@ try:
     for vp,touch in((dict(width=640,height=400),0),(dict(width=844,height=390),1)):
         g=b.new_page(viewport=vp,has_touch=bool(touch),is_mobile=bool(touch));bad=[];g.on('console',lambda m:bad.append(m.text[:200]) if m.type=='error' else None);g.on('pageerror',lambda e:bad.append(str(e)[:300]))
         g.add_init_script("localStorage.setItem('isiganwa.options',JSON.stringify({quality:'low'}));localStorage.setItem('isiganwa.won','{\"remera\":1}')")
-        g.goto('http://localhost:8130/index.html');g.wait_for_function('window.ok',timeout=30000)
+        g.goto('http://localhost:8130/index.html?game');g.wait_for_function('window.ok',timeout=30000)
         if touch:
             g.tap('#trips button[data-id=zone]');g.wait_for_function("document.body.dataset.state==='menu'&&game.opt.trip==='zone'");g.tap('#go')
         else: g.click('#go')
