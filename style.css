@@ -48,7 +48,7 @@ h1{font-weight:800;font-size:clamp(56px,9vw,112px);line-height:.86;letter-spacin
 #slots{display:flex;gap:8px;justify-content:flex-end}.slot{position:relative;width:84px}.slot i{display:block;height:84px;background:center/cover;box-shadow:0 2px 10px rgba(0,0,0,.4)}.slot kbd{position:absolute;left:0;top:0;min-width:26px;padding:2px 7px;background:#0c0d0f;color:var(--ink);font:600 17px Saira,sans-serif;text-align:center}.slot b{position:absolute;right:0;top:56px;min-width:28px;padding:0 7px;background:#0c0d0f;color:var(--ink);font-size:22px;line-height:28px;text-align:center}.slot span{display:block;margin-top:4px;font-size:17px;font-weight:600;text-align:center}.none i,#touch .none{filter:grayscale(1) brightness(.5)}.no{animation:no .3s}@keyframes no{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 #warn{position:absolute;top:19%;left:0;right:0;text-align:center;font:800 40px "Saira Extra Condensed","Arial Narrow",Arial,sans-serif;color:#fff;opacity:0}#warn.on{animation:warn 1.8s}@keyframes warn{0%{opacity:0;transform:scale(1.3)}10%,75%{opacity:1;transform:none}100%{opacity:0}}
 #hurt{position:absolute;inset:0;box-shadow:inset 0 0 130px 40px rgba(255,40,20,.75);opacity:0}#hurt.on{animation:hurt .6s}@keyframes hurt{0%{opacity:1}100%{opacity:0}}
-#touch #tuse,#touch #tswap{display:none}.touch.powers #touch :is(#tuse,#tswap){display:block;bottom:calc(24px + min(178px,46vh) + var(--sb));width:76px;height:76px;background:rgba(12,13,15,.6) center/cover}.touch.powers #touch #tuse{left:calc(24px + var(--sl))}.touch.powers #touch #tswap{left:calc(112px + var(--sl))}#touch :is(#tuse,#tswap) b{position:absolute;right:0;bottom:0;min-width:26px;background:#0c0d0f;color:var(--ink);font-size:19px;line-height:26px}
+
 .stripe{height:12px;margin:0 -24px 18px;background:var(--stripe)}
 .pic{display:block;width:calc(100% + 48px);margin:0 -24px 14px;aspect-ratio:21/9;object-fit:cover;object-position:50% 60%}.pic[hidden],.inroom .pic{display:none}
 .kit{display:grid;gap:4px;margin:12px 0}.kit[hidden]{display:none}.kit p{font-size:15px;opacity:.8}.kit button{display:flex;align-items:center;justify-content:center;gap:7px;padding:0 6px}.kit img{width:24px;height:24px}
@@ -119,7 +119,6 @@ footer{right:calc(34px + var(--sr));bottom:14px;font-size:13px;max-width:calc(10
 @media(max-height:860px){#dpic{display:none}}
 /* changing powers during the race */
 .alt{display:flex;gap:4px;align-items:center;margin-top:5px}#slots .alt kbd,.two .alt kbd{position:static;font-size:14px;min-width:22px;padding:1px 5px}.alt em{width:24px;height:24px;background:center/cover;opacity:.8}.two .alt em{width:20px;height:20px}
-.chg{display:none}.touch.powers #touch .chg{display:grid;justify-items:center;align-content:center;gap:2px;width:46px;height:76px;padding:0;font-size:12px;bottom:calc(24px + min(178px,46vh) + var(--sb))}.chg i{width:28px;height:28px;background:center/cover}#touch #tnexthit{left:calc(104px + var(--sl))}#touch #tnextaid{left:calc(238px + var(--sl))}.touch.powers #touch #tswap{left:calc(158px + var(--sl))}
 .touch.powers #coach{left:calc(292px + var(--sl));right:calc(112px + var(--sr));transform:none;margin:0 auto;width:fit-content;max-width:none}
 /* ---- phones ---- */
 #c,#hud,#touch{touch-action:none}body{touch-action:manipulation}button{-webkit-tap-highlight-color:transparent}
@@ -145,24 +144,29 @@ footer{right:calc(34px + var(--sr));bottom:14px;font-size:13px;max-width:calc(10
   #card{bottom:calc(58px + var(--sb));max-height:calc(100dvh - 210px)}.opts footer{visibility:hidden}body{background:#0c0d0f}footer{background:rgba(12,13,15,.94);left:0!important;right:0!important;bottom:0!important;max-width:none;padding:6px 18px calc(6px + var(--sb));height:calc(58px + var(--sb));text-align:left}
   .opts #opts{left:0;right:0;bottom:0;padding:16px 18px calc(16px + var(--sb))}
 }
-/* driving with the thumbs: --w steering, --p power buttons, --g gas */
-.touch{--w:min(172px,44vh,42vw);--p:clamp(56px,20vh,72px);--g:min(88px,20vw);--n:min(46px,11vw);--map:clamp(60px,calc(100vh - var(--w) - var(--p) - 44px),100px)}
-#twheel{left:calc(16px + var(--sl));bottom:calc(12px + var(--sb));width:var(--w)}
+/* driving with the thumbs, small so that the road stays in view: --w steering, --p power buttons, --g gas */
+.touch{--w:min(132px,35vh);--p:clamp(38px,11.4vh,46px);--g:min(72px,16vw);--gh:min(112px,30vh);--bh:min(84px,22vh);--map:clamp(54px,calc(100vh - var(--w) - 2*var(--p) - 50px),76px)}
+#touch button{background-color:rgba(12,13,15,.42);font-size:14px;min-height:0;padding:0}#touch>button::after,#tools button::after{content:'';position:absolute;inset:-5px}
+#twheel{left:calc(16px + var(--sl));bottom:calc(12px + var(--sb));width:var(--w);opacity:.85}
 [data-steer=arrows] #twheel,[data-steer=tilt] #twheel{display:none}
-[data-steer=arrows] #tarrows{display:flex;gap:8px;left:calc(16px + var(--sl));bottom:calc(14px + var(--sb))}#tarrows button{width:min(96px,21vw);height:min(120px,34vh);pointer-events:auto;touch-action:none}
-#tgas{width:var(--g);height:min(160px,42vh)}#tbrake,#thand{right:calc(24px + var(--g) + var(--sr));width:var(--g)}#tback{width:var(--g);bottom:calc(22px + min(160px,42vh) + var(--sb));height:50px}#thand{bottom:calc(22px + min(118px,31vh) + var(--sb));height:46px}
-.touch.powers #touch :is(#tuse,#tswap){width:var(--p);height:var(--p)}.touch.powers #touch .chg{width:var(--n);height:var(--p)}
-.touch.powers #touch :is(#tuse,#tswap,.chg){bottom:calc(20px + var(--w) + var(--sb))}
-.touch.powers #touch #tuse{left:calc(16px + var(--sl))}.touch #touch #tnexthit{left:calc(20px + var(--p) + var(--sl))}.touch.powers #touch #tswap{left:calc(30px + var(--p) + var(--n) + var(--sl))}.touch #touch #tnextaid{left:calc(34px + 2*var(--p) + var(--n) + var(--sl))}
+[data-steer=arrows] #tarrows{display:flex;gap:8px;left:calc(16px + var(--sl));bottom:calc(14px + var(--sb))}#tarrows button{width:72px;height:min(86px,24vh);pointer-events:auto;touch-action:none}#tarrows svg{width:32px;height:32px}
+#tgas{width:var(--g);height:var(--gh)}#tbrake{height:var(--bh)}#tbrake,#thand{right:calc(24px + var(--g) + var(--sr));width:var(--g)}#touch :is(#thand,#tback){font-size:12px;height:36px}#tback{width:var(--g);bottom:calc(24px + var(--gh) + var(--sb))}#thand{bottom:calc(24px + var(--bh) + var(--sb))}
+/* the six powers: attacks above, helps below, with three dots for how many uses are left */
+.tpow{display:none}.touch.powers .tpow{display:grid;grid-template-columns:repeat(3,var(--p)) 8px;grid-template-rows:repeat(3,1fr);gap:0 6px;height:var(--p);left:calc(16px + var(--sl))}
+#thits{bottom:calc(26px + var(--w) + var(--p) + var(--sb))}#taids{bottom:calc(20px + var(--w) + var(--sb))}
+#touch .tpow button{grid-row:1/4;width:var(--p);height:var(--p);background-size:cover;background-position:center;box-shadow:0 1px 5px rgba(0,0,0,.4)}#touch .tpow button:active{outline:3px solid var(--ink)}
+.tpow i{grid-column:4;width:8px;height:8px;align-self:center;border-radius:50%;background:rgba(12,13,15,.6)}#thits i.full{background:#ff3b2f}#taids i.full{background:#43e07a}.tpow.no{animation:no .3s}
+.tpow.point,.tpow button.point{outline:4px solid var(--y);outline-offset:2px}
+.touch:not(.duo) .kit{display:none!important}
 /* nothing over the car: place, lap, time, speed and damage all sit along the top */
 .touch #map{width:var(--map);height:var(--map);top:calc(8px + var(--st))}
-.touch.racing #place{left:calc(26px + var(--map) + var(--sl));top:calc(12px + var(--st));flex-direction:column;gap:6px}.touch #pos{font-size:50px}.touch #posn{font-size:17px;line-height:1}
-.touch #names{display:none}.touch :is(#top,#speed),.touch.powers #power{left:calc(86px + var(--map) + var(--sl));right:calc(228px + var(--sr));width:auto;transform:none;bottom:auto}
-.touch #top{top:calc(12px + var(--st))}.touch #line{margin:0 0 5px}.touch #nums{font-size:22px}
-.touch #speed{top:calc(26px + var(--st));display:grid;justify-items:center}.touch #rev{display:none}.touch .v{gap:5px}.touch #kmh{font-size:42px}.touch #gear{font-size:22px;margin:0;min-width:14px}
-.touch.powers #power{top:calc(66px + var(--st));display:block}.touch #hp{height:7px;margin:0}
-.touch #tools{top:calc(10px + var(--st))}.touch #tools button{padding:0 11px}
-.touch #coach,.touch.lesson #coach{top:calc(82px + var(--st))}.touch.powers #coach{left:calc(48px + 2*var(--p) + 2*var(--n) + var(--sl));right:calc(34px + var(--g) + var(--sr));padding:6px 12px 7px}.touch #coach p{line-height:1.25}
+.touch.racing #place{left:calc(26px + var(--map) + var(--sl));top:calc(12px + var(--st));flex-direction:column;gap:5px}.touch #pos{font-size:42px}.touch #posn{font-size:15px;line-height:1}
+.touch #names{display:none}.touch :is(#top,#speed),.touch.powers #power{left:calc(80px + var(--map) + var(--sl));right:calc(196px + var(--sr));width:auto;transform:none;bottom:auto}
+.touch #top{top:calc(12px + var(--st))}.touch #line{margin:0 0 5px;height:7px}.touch #nums{font-size:20px}
+.touch #speed{top:calc(22px + var(--st));display:grid;justify-items:center}.touch #rev{display:none}.touch .v{gap:5px}.touch #kmh{font-size:36px}.touch #gear{font-size:20px;margin:0;min-width:14px}
+.touch.powers #power{top:calc(56px + var(--st));display:block}.touch #hp{height:6px;margin:0}
+.touch #tools{top:calc(10px + var(--st))}.touch #tools button{position:relative;padding:0 10px;min-height:34px;font-size:13px;background:rgba(12,13,15,.42)}
+.touch #coach,.touch.lesson #coach{top:calc(74px + var(--st))}.touch.powers #coach{left:calc(58px + 3*var(--p) + var(--sl));right:calc(34px + var(--g) + var(--sr));padding:6px 12px 7px}.touch #coach p{line-height:1.25}
 .touch #toast{bottom:auto;top:40%}
 .touch #pause .full{display:none}
 #code::placeholder{text-transform:none}

@@ -96,8 +96,11 @@ export function buildCar(q={}){
   const cx=dc.getContext('2d');let dl=-1;
   const drawDials=(kmh,rpm,gear)=>{const key=(kmh|0)*1000+(rpm/120|0)*10+gear.length+gear.charCodeAt(0)/100;if(key===dl)return;dl=key;cx.fillStyle='#050607';cx.fillRect(0,0,512,256);const dial=(x,v,max,n,lab,redF)=>{cx.lineWidth=5;for(let i=0;i<=n;i++){const a=Math.PI*(.8+1.4*i/n);cx.strokeStyle=i/n>=redF?'#ff3b30':'#e9eef2';cx.beginPath();cx.moveTo(x+Math.cos(a)*92,132+Math.sin(a)*92);cx.lineTo(x+Math.cos(a)*106,132+Math.sin(a)*106);cx.stroke()}const a=Math.PI*(.8+1.4*clamp(v/max,0,1));cx.strokeStyle='#ff5a2a';cx.lineWidth=7;cx.beginPath();cx.moveTo(x,132);cx.lineTo(x+Math.cos(a)*94,132+Math.sin(a)*94);cx.stroke();cx.fillStyle='#fff';cx.textAlign='center';cx.font='bold 40px Arial';cx.fillText(lab,x,212)};dial(130,rpm,8000,8,gear,.9);dial(382,kmh,260,13,String(kmh|0),2);dt.needsUpdate=true};
   return{group:g,body:bodyG,wheels,skip:new Set([inn,seat,red,dm]),steering:wheelS,drawDials,glass,paint,head,tail,revm,lights,dials,
+    // hides or shows the car. Its headlights stay in the scene, because three.js rebuilds every shader when the number
+    // of lights changes, and on a phone that stops the game for seconds
+    show(v){for(const o of g.children)if(!lights.includes(o))o.visible=v;if(!v)for(const l of lights)l.intensity=0},
     update(c,st){g.position.copy(c.p);g.quaternion.copy(c.q);for(let i=0;i<4;i++){const h=c.wh[i],w=wheels[i];w.position.set(h.m.x,h.m.y-(SPEC.rest-h.comp),h.m.z);w.rotation.y=h.front?-c.steer:0;w.spin.rotation.x=-h.rot}
-      wheelS.rotation.z=-c.steer*4.2;tail.emissiveIntensity=(st.brake>.05?5:0)+(st.lights?1.2:.3);revm.emissiveIntensity=c.gear===0?3:0;head.emissiveIntensity=st.lights?7:.35;for(const l of lights)l.intensity=st.lights?st.night?520:200:0}}
+      wheelS.rotation.z=-c.steer*4.2;tail.emissiveIntensity=(st.brake>.05?5:0)+(st.lights?1.2:.3);revm.emissiveIntensity=c.gear===0?3:0;head.emissiveIntensity=st.lights?7:.35;for(const l of lights)l.visible=st.beams!==false,l.intensity=st.lights?st.night?520:200:0}}
 }
 
 // A lighter copy for the other cars on the road: same shape, few pieces, nothing inside.

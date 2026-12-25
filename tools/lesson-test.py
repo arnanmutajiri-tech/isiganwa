@@ -10,7 +10,7 @@ try:
     b=p.chromium.launch(executable_path=exe,args=['--use-angle=swiftshader','--enable-unsafe-swiftshader'])
     g=b.new_page(**(dict(viewport=dict(width=844,height=390),has_touch=True,is_mobile=True) if phone else dict(viewport=dict(width=800,height=450))));bad=[]
     g.on('console',lambda m:bad.append(m.text[:200]) if m.type=='error' else None);g.on('pageerror',lambda e:bad.append(str(e)[:400]))
-    g.add_init_script("if(!localStorage.getItem('isiganwa.options'))localStorage.setItem('isiganwa.options',JSON.stringify({quality:'low'}))")
+    g.add_init_script("if(!localStorage.getItem('isiganwa.options')){localStorage.setItem('isiganwa.sharp','1');localStorage.setItem('isiganwa.options',JSON.stringify({quality:'low'}))}")
     g.goto('http://localhost:8131/index.html?game');g.wait_for_function('window.ok',timeout=40000)
     print('fresh start:',g.evaluate("[game.opt.trip,game.opt.skill,game.opt.laps,document.querySelectorAll('#trips .shut').length+' locked']"))
     if not os.environ.get('SKIP'):
@@ -30,14 +30,14 @@ try:
                       if phone:g.evaluate(f"game.inp.touch.held=true;game.inp.touch.steer={v}");g.wait_for_function(f"game.coach.{'L' if v<0 else 'R'}||game.coach.i>1",timeout=20000);g.evaluate("game.inp.touch.held=false")
                       else:g.keyboard.down(k);g.wait_for_function(f"game.coach.{'L' if v<0 else 'R'}||game.coach.i>1",timeout=20000);g.keyboard.up(k)
                   g.evaluate("window.free=0")
-              if n=='4':down('q','#tuse');up('q','#tuse')
+              if n=='4':down('q','#p-umuriro');up('q','#p-umuriro')
               if n=='5':down('z','#tback');g.wait_for_function('game.coach.held>.5||game.coach.i>4',timeout=20000);g.screenshot(path=f'{out}/lessonback.jpg',type='jpeg',quality=80)
               if n=='6':
-                  g.wait_for_timeout(300);down('q','#tuse');up('q','#tuse');g.wait_for_timeout(300);up('z','#tback')
-              if n=='8':down('e','#tswap');up('e','#tswap')
+                  g.wait_for_timeout(300);down('q','#p-umuriro');up('q','#p-umuriro');g.wait_for_timeout(300);up('z','#tback')
+              if n=='8':down('e','#p-vuba');up('e','#p-vuba')
               if n=='9':
                   print('  powers before',g.evaluate('game.race.me.kit'))
-                  for k,v in(('1','#tnexthit'),('2','#tnextaid')):down(k,v);up(k,v)
+                  for k,v in(('1','#p-inkuba'),('2','#p-ingabo')):down(k,v);up(k,v);g.wait_for_timeout(1500 if phone else 0)
                   print('  powers after',g.evaluate('game.race.me.kit'));g.wait_for_timeout(300);g.screenshot(path=f'{out}/changed.jpg',type='jpeg',quality=80)
           if t[0][:1]=='7' and 'close' in g.evaluate("document.querySelector('#warn').textContent+''").lower()+'x':pass
           if t[0][:1]=='7':g.evaluate("game.race.balls.length?(window.free=1,game.inp.steer=0):0")
