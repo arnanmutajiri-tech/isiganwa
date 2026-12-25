@@ -3,6 +3,7 @@ import * as T from '../vendor/three.js';
 import {clamp,lerp,hash} from './route.js';
 import {SPEC} from './physics.js';
 import {rivalCar} from './car-model.js';
+import {flames} from './look.js';
 import {Powers,POWERS,LIGHTS,ATTACKS,HELPS,others} from './powers.js';
 export const COLORS=['#f2b705','#d3222b','#1f6fd6','#1f9d57','#e9e7df','#e8702a','#7d3fc4'];
 const NAMES=['Keza','Manzi','Ineza','Shema','Teta'],V=(...a)=>new T.Vector3(...a),FULL=3;
@@ -11,7 +12,7 @@ const bubbleM=()=>new T.ShaderMaterial({uniforms:{o:{value:1}},transparent:true,
 
 class Racer{
   constructor(race,o){Object.assign(this,{race,id:o.id,name:o.name,color:o.color,me:!!o.me,car:o.car||null,net:!!o.net,kit:o.kit||[ATTACKS[Math.random()*3|0],HELPS[Math.random()*3|0]],skill:o.skill||1});this.p=V();this.f=V(0,0,-1);this.vel=V();
-    this.shieldM=new T.Mesh(race.bub,bubbleM());this.shieldM.scale.set(1.45,1.05,2.5);this.shieldM.visible=false;this.shieldM.renderOrder=5;race.P.root.add(this.shieldM);
+    this.shieldM=new T.Mesh(race.bub,bubbleM());this.shieldM.scale.set(1.45,1.05,2.5);this.shieldM.visible=false;this.shieldM.renderOrder=5;race.P.root.add(this.shieldM);this.fl=flames();race.P.root.add(this.fl);
     if(!this.me){this.m=rivalCar(o.color);race.root.add(this.m.group);this.m.group.add(label(o.name,'#fff'));this.buf=[]}this.reset(0,0)}
   reset(s,lat){Object.assign(this,{s,lat,v:0,vl:0,yaw:0,spin:0,hp:100,ammo:[1,1],cool:0,shield:0,boost:0,wreck:0,safe:0,end:null,lane:lat,think:1+Math.random()*2,rot:0,ps:s,slow:0,brk:0})}
   get alive(){return this.wreck<=0}
@@ -37,6 +38,7 @@ class Racer{
   follow(now){const b=this.buf;if(!b.length)return;const t=now-130;while(b.length>2&&b[1].t<=t)b.shift();const a=b[0],c=b[1];let s,lat,v,y;if(c&&t>=a.t){const k=clamp((t-a.t)/Math.max(1,c.t-a.t),0,1);s=lerp(a.s,c.s,k);lat=lerp(a.lat,c.lat,k);v=lerp(a.v,c.v,k);y=lerp(a.yaw,c.yaw,k);if(k===1){const e=Math.min(.35,(t-c.t)/1000);s+=c.v*e/this.race.r.step}}else{const e=clamp((t-a.t)/1000,0,.35);s=a.s+a.v*e/this.race.r.step;({lat,v,yaw:y}=a)}
     this.s=s;this.lat=lat;this.v=v;this.yaw=y}
   place(dt){const q=this.race.P.where(this.s,this.lat);if(!this.me){this.p.set(q.x,q.y+SPEC.cg,q.z);const a=Math.atan2(q.tx,-q.tz)+this.yaw+this.spin;this.spin*=Math.exp(-dt*2.2);const g=q.g*Math.cos(this.yaw);this.f.set(Math.sin(a),g,-Math.cos(a)).normalize();const R=V().crossVectors(this.f,V(0,1,0)).normalize(),U=V().crossVectors(R,this.f);const m=this.m,G=m.group;G.position.copy(this.p);G.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(R,U,this.f.clone().negate()));G.rotateZ(clamp(-this.vl*.02,-.05,.05));this.rot+=this.v*dt/SPEC.R;for(let i=0;i<4;i++){m.wheels[i].spin.rotation.x=-this.rot;if(i<2)m.wheels[i].rotation.y=-clamp(this.vl*.05,-.4,.4)}m.tail.emissiveIntensity=this.brk?6:1;G.visible=this.alive&&!(this.safe>0&&(this.race.t*9|0)%2);this.vel.set(q.tx*this.v,0,q.tz*this.v)}
+    const F=this.fl;F.visible=this.boost>0&&this.alive;if(F.visible){F.position.copy(this.p);F.quaternion.copy(this.me?this.car.q:this.m.group.quaternion);F.scale.z=1}
     const S=this.shieldM;S.visible=this.shield>0&&this.alive;if(S.visible){S.position.copy(this.p);S.quaternion.copy(this.me?this.car.q:this.m.group.quaternion);S.material.uniforms.o.value=(.85+.2*Math.sin(this.race.t*9))*Math.min(1,this.shield*2)}}
 }
 export class Race{

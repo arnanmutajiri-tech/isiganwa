@@ -146,7 +146,7 @@ footer{right:calc(34px + var(--sr));bottom:14px;font-size:13px;max-width:calc(10
 }
 /* driving with the thumbs, small so that the road stays in view: --w steering, --p power buttons, --g gas */
 .touch{--w:min(132px,35vh);--p:clamp(38px,11.4vh,46px);--g:min(72px,16vw);--gh:min(112px,30vh);--bh:min(84px,22vh);--map:clamp(54px,calc(100vh - var(--w) - 2*var(--p) - 50px),76px)}
-#touch button{background-color:rgba(12,13,15,.42);font-size:14px;min-height:0;padding:0}#touch>button::after,#tools button::after{content:'';position:absolute;inset:-5px}
+#touch button{background-color:rgba(12,13,15,.42);font-size:14px;min-height:0;padding:0}#touch>button::after,.touch #tools button::after{content:'';position:absolute;inset:-5px}
 #twheel{left:calc(16px + var(--sl));bottom:calc(12px + var(--sb));width:var(--w);opacity:.85}
 [data-steer=arrows] #twheel,[data-steer=tilt] #twheel{display:none}
 [data-steer=arrows] #tarrows{display:flex;gap:8px;left:calc(16px + var(--sl));bottom:calc(14px + var(--sb))}#tarrows button{width:72px;height:min(86px,24vh);pointer-events:auto;touch-action:none}#tarrows svg{width:32px;height:32px}

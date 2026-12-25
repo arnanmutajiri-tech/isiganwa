@@ -26,3 +26,7 @@ In Cloudflare: Workers & Pages, Create application, GitHub, pick this repository
 ## Phones
 
 The game is always shown sideways. On a phone `src/start.js` puts the game in a frame and turns the frame when the phone is held upright, so rotation lock doesn't matter. Open `index.html?game` to get the game without the frame. Check with `python3 tools/phone-test.py` (`LIVE=1` for the real site).
+
+## How it looks
+
+`src/look.js` holds the finer looks: valley mist and sun haze, the wet road with lamp and tail light streaks, the street mirrored in the rain (High only, it switches itself off if the computer slows down), buildings sliding over the paint, exhaust flames. `assets/car-shade.js` and `assets/under.webp` are the soft shadows on and under the car, worked out in Blender with `tools/bake-car.py`; run it again if the shape of the car changes.

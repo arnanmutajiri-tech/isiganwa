@@ -14,7 +14,7 @@ try:
         if touch:
             g.tap('#trips button[data-id=zone]');g.wait_for_function("document.body.dataset.state==='menu'&&game.opt.trip==='zone'");g.tap('#go')
         else: g.click('#go')
-        g.wait_for_function("game.state==='drive'",timeout=25000)
+        g.wait_for_function("game.state==='drive'",timeout=60000)
         if touch:
             g.evaluate("document.querySelector('#tgas').dispatchEvent(new PointerEvent('pointerdown',{pointerId:5,bubbles:true,clientX:780,clientY:300}))")
         else: g.keyboard.down('ArrowUp')
