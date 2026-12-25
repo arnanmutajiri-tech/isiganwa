@@ -6,6 +6,13 @@
 <meta name="claude:search" content="A 3D driving game on real Rwandan roads. Ten real roads from Zaria Court to Gisenyi, each won race opens the next, with a short lesson and beginner, intermediate and pro races. Choose the time of day and weather, and race a yellow hatchback against other cars with glowing power-ups on the road, race a friend on one keyboard with a split screen, or drive against the clock. Keyboard, game controller or touch. Arcade racing game, kart-style power-ups, time trial.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#101114">
+<link rel="manifest" href="app.webmanifest">
+<link rel="icon" type="image/png" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Isiganwa">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="style.css">
 </head>
 <body data-state="load">
@@ -21,7 +28,8 @@
     <div data-opt="rain" role="group" aria-label="Weather"><button type="button" value="0">Dry</button><button type="button" value="1">Rain</button></div>
     <div data-opt="gears" role="group" aria-label="Gears"><button type="button" value="auto">Automatic</button><button type="button" value="manual">Manual</button></div>
     <div data-opt="quality" role="group" aria-label="Graphics"><button type="button" value="low">Low</button><button type="button" value="medium">Medium</button><button type="button" value="high">High graphics</button></div>
-    <div data-opt="steer" role="group" aria-label="Phone steering" class="tonly"><button type="button" value="wheel">Wheel</button><button type="button" value="tilt">Tilt phone</button></div>
+    <div data-opt="steer" role="group" aria-label="Phone steering" class="tonly"><button type="button" value="wheel">Wheel</button><button type="button" value="arrows">Arrows</button><button type="button" value="tilt">Tilt phone</button></div>
+    <button id="optsok" type="button" class="sonly">Done</button>
   </div>
 </main>
 <aside id="card">
@@ -36,13 +44,13 @@
   <p id="meta"><span id="lv"></span><span id="dist"></span><span id="best"></span></p>
   <div id="friends" hidden>
     <p id="off">Racing with friends is switched off right now.</p>
-    <div id="rjoin"><label for="name">Your name</label><input id="name" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Name on your car"><button id="make" type="button">Make a room</button><form id="jform"><label for="code">Or join with a code</label><input id="code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="5 letters"><button type="submit">Join</button></form></div>
+    <div id="rjoin"><label for="name">Your name</label><input id="name" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Name on your car"><button id="make" type="button">Make a room</button><form id="jform"><label for="code">Or join with a code</label><input id="code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Code, 5 letters"><button type="submit">Join</button></form></div>
     <div id="rin"><p>Room <b id="rcode"></b></p><ul id="rlist"></ul><div data-opt="shoot" role="group" aria-label="Powers in this race"><button type="button" value="1">Shoot each other</button><button type="button" value="0">Just racing</button></div><p id="rwait"></p><div class="row"><button id="rlink" type="button">Copy the link</button><button id="rleave" type="button">Leave</button></div></div>
     <p id="rnote" role="status"></p>
   </div>
   <p id="offnote" hidden></p>
   <div id="top10" hidden><h2>Fastest on this road</h2><ol></ol></div>
-  <div class="row"><button id="go" type="button">Drive</button><button id="learn" type="button">Learn<span class="long"> the buttons</span></button><button id="swap" type="button">Swap<span class="long"> start and finish</span></button><button id="more" type="button" aria-expanded="false" class="sonly">Options</button></div>
+  <div class="row" id="gorow"><button id="go" type="button">Drive</button><button id="learn" type="button">Learn<span class="long"> the buttons</span></button><button id="swap" type="button">Swap<span class="long"> start and finish</span></button><button id="more" type="button" aria-expanded="false" class="sonly">Options</button></div>
   <p class="keys" id="keys"></p>
 </aside>
 <footer>Roads and buildings © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://overturemaps.org">Overture Maps</a>, Google Open Buildings. Trees: Meta and WRI. Land colours: Copernicus Sentinel data 2026. Made by Arnan.</footer>
@@ -60,13 +68,13 @@
 <div id="duo" aria-hidden="true"></div>
 <div id="touch">
   <div id="twheel"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="#0c0d0f" stroke-opacity=".75" stroke-width="13"/><circle cx="50" cy="50" r="42" fill="none" stroke="#f4f2ec" stroke-opacity=".55" stroke-width="1.5"/><path d="M12 50h24M64 50h24M50 64v24" stroke="#0c0d0f" stroke-opacity=".75" stroke-width="10"/><circle cx="50" cy="50" r="15" fill="#0c0d0f" fill-opacity=".8"/><path d="M50 3v11" stroke="#f2b705" stroke-width="5"/></svg></div>
+  <div id="tarrows"><button id="tleft" type="button" aria-label="Steer left"><svg viewBox="0 0 40 40"><path d="M26 6 11 20l15 14z"/></svg></button><button id="tright" type="button" aria-label="Steer right"><svg viewBox="0 0 40 40"><path d="m14 6 15 14-15 14z"/></svg></button></div>
   <button id="thand" type="button">Hand<br>brake</button><button id="tbrake" type="button">Brake</button><button id="tgas" type="button">Gas</button><button id="tback" type="button">Look<br>back</button><button id="tuse" type="button" aria-label="Attack"><b></b></button><button id="tswap" type="button" aria-label="Help"><b></b></button><button id="tnexthit" class="chg" type="button" aria-label="Change your attack"><i></i>Next</button><button id="tnextaid" class="chg" type="button" aria-label="Change your help"><i></i>Next</button>
 </div>
 <div id="tools"><button id="brace" type="button">Race now</button><button id="bview" type="button">View</button><button id="breset" type="button">Reset</button><button id="bpause" type="button">Pause</button></div>
 
-<section id="pause" class="panel"><div class="stripe"></div><h2>Paused</h2><button id="resume" type="button">Keep driving</button><button id="prest" type="button">Start again</button><button id="pmenu" type="button">Choose another road</button><button class="full" type="button">Full view</button></section>
+<section id="pause" class="panel"><div class="stripe"></div><h2>Paused</h2><button id="resume" type="button">Keep driving</button><div data-opt="steer" role="group" aria-label="Phone steering" class="tonly"><button type="button" value="wheel">Wheel</button><button type="button" value="arrows">Arrows</button><button type="button" value="tilt">Tilt phone</button></div><button id="prest" type="button">Start again</button><button id="pmenu" type="button">Choose another road</button><button class="full" type="button">Full view</button></section>
 <section id="done" class="panel"><div class="stripe"></div><img id="dpic" class="pic" alt="" hidden><h2 id="dn"></h2><p id="dt"></p><p id="db"></p><p id="da"></p><ol id="board" hidden></ol><button id="next" type="button" hidden>Next level</button><button id="again" type="button">Drive it again</button><button id="dmenu" type="button">Choose another road</button></section>
-<section id="turn"><p>Turn your phone sideways to drive</p></section>
 <div id="toast" role="status"></div>
 <script type="module" src="src/main.js"></script>
 </body>

@@ -8,7 +8,7 @@ const main=String(read('src/main.js')),roads=[...main.matchAll(/^\s*\{id:'[\w-]+
 const pics=new Set([...String(read('src/hud.js')).match(/const PICTURE=(.*);/)[1].matchAll(/'(M\d+)'/g)].map(m=>m[1]));
 const old=/^assets\/(L\d+\.webp|pictures\.js)$/,assets=walk('assets').filter(f=>!old.test(f)&&!(/\/M\d+\.jpg$/.test(f)&&!pics.has(path.basename(f,'.jpg'))));
 const list=a=>Object.fromEntries(a.map(f=>[f,print(f)]));
-const core=list(['index.html','style.css',...walk('src'),...walk('vendor'),...assets]),data=list(roads.flatMap(r=>[`data/${r}.json`,`data/${r}-ground.webp`,`data/${r}-sky.webp`]));
+const core=list(['index.html','app.webmanifest','style.css',...walk('src'),...walk('vendor'),...assets]),data=list(roads.flatMap(r=>[`data/${r}.json`,`data/${r}-ground.webp`,`data/${r}-sky.webp`]));
 fs.writeFileSync(path.join(root,'sw.js'),`// Written by tools/offline.mjs. Do not edit by hand.
 const CORE=${JSON.stringify(core)};
 const ROADS=${JSON.stringify(data)};

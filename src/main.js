@@ -48,7 +48,8 @@ const locked=()=>opt.mode==='power'&&!open(opt.trip);
 const goodLaps=t=>t.km>3.3?1:2; // keeps a race to a few minutes
 const Q={low:{px:1,shadow:0,post:0,view:420,grid:12,trees:.45,aniso:2},medium:{px:1.25,shadow:1024,post:0,view:700,grid:16,trees:.75,aniso:4},high:{px:1.75,shadow:2048,post:1,view:1000,grid:24,trees:1,aniso:8}};
 const phone=matchMedia('(pointer:coarse)').matches;
-const opt=Object.assign({trip:'remera',laps:1,skill:0,swap:0,time:'day',rain:0,gears:'auto',quality:phone?'low':'high',steer:'wheel',mode:'power',shoot:1,hit:'umuriro',aid:'vuba',hit2:'inkuba',aid2:'ingabo',name:''},mem.get('options',{}));if(!(phone?['clock','power','friends']:['clock','power','friends','duo']).includes(opt.mode))opt.mode='power';
+const opt=Object.assign({trip:'remera',laps:1,skill:0,swap:0,time:'day',rain:0,gears:'auto',quality:phone?'medium':'high',steer:'wheel',mode:'power',shoot:1,hit:'umuriro',aid:'vuba',hit2:'inkuba',aid2:'ingabo',name:''},mem.get('options',{}));if(!(phone?['clock','power','friends']:['clock','power','friends','duo']).includes(opt.mode))opt.mode='power';
+if(phone&&!mem.get('sharp',0)){opt.quality='medium';mem.set('sharp',1)} // phones used to start on low
 if(!TRIPS.some(t=>t.id===opt.trip&&!t.off)){opt.trip='remera';opt.swap=0}if(![1,2,3].includes(opt.laps))opt.laps=1;if(!SKILLS[opt.skill])opt.skill=0;if(locked())opt.trip=LEVELS.filter(t=>open(t.id)).pop().id;if(!TIMES[opt.time])opt.time='day';if(!Q[opt.quality])opt.quality='medium';
 
 let R,scene,cam,sun,hemi,dome,composer,fx,bloom,pm,tex={},route,world,car,model,rain,ghostT=0,state='load',view=mem.get('view',0),fov=62,shake=0,camP=V(),camL=V(),t0=0,time=0,count=0,lapS=0,done=false,wrong=0,mute=mem.get('mute',false),lights=null,orbit=0,back=0,envT=null,race=null,clock=0,cps=[],roster=null,room=null,guest=false,goMsg=null,sent=0,coach=null,lesson=false;
@@ -76,8 +77,10 @@ void main(){vec2 d=v-c;float l=length(d*vec2(1.5,1.)),m=k*smoothstep(.22,.95,l);
   // rain streaks
   const n=1400,p=new Float32Array(n*6),s=new Float32Array(n*2);for(let i=0;i<n;i++){const x=Math.random(),y=Math.random(),z=Math.random();p.set([x,y,z,x,y,z],i*6);s[2*i+1]=1}const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('e',new T.BufferAttribute(s,1));
   rain=new T.LineSegments(g,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{t:{value:0},o:{value:V()},vel:{value:V()},b:{value:.4}},vertexShader:'attribute float e;uniform float t;uniform vec3 o,vel;varying float a;void main(){vec3 B=vec3(26.,14.,26.);vec3 f=vec3(0.,-13.,0.);vec3 p=mod(position*B+f*t-o,B)-B*.5+o;p-=(f-vel)*e*.026;a=1.-e;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',fragmentShader:'varying float a;uniform float b;void main(){gl_FragColor=vec4(vec3(.8,.86,.95),b*a);}'}));rain.frustumCulled=false;rain.visible=false;scene.add(rain);
-  model=buildCar();scene.add(model.group);size();addEventListener('resize',size)}
-function size(){const w=innerWidth,h=innerHeight,q=Q[opt.quality];R.setPixelRatio(Math.min(devicePixelRatio||1,q.px));R.setSize(w,h,false);composer.setPixelRatio(Math.min(devicePixelRatio||1,q.px));composer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();document.body.classList.toggle('tall',phone&&h>w)}
+  model=buildCar();scene.add(model.group);size();addEventListener('resize',size);addEventListener('orientationchange',()=>setTimeout(size,350))}
+// phones have very fine screens, so they get more pixels. `res` goes down by itself if the phone can't keep up
+let res=1;const PPX={low:1.25,medium:2,high:2},px=()=>Math.min(devicePixelRatio||1,phone?PPX[opt.quality]*res:Q[opt.quality].px);
+function size(){const w=innerWidth,h=innerHeight;R.setPixelRatio(px());R.setSize(w,h,false);composer.setPixelRatio(px());composer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();document.body.classList.toggle('tall',phone&&h>w)}
 async function loadTex(){const L=new T.TextureLoader(),one=(k,f,srgb=1,rep=1)=>new Promise(r=>L.load(base+'assets/'+f,t=>{if(srgb)t.colorSpace=T.SRGBColorSpace;if(rep)t.wrapS=t.wrapT=T.RepeatWrapping;tex[k]=t;hud.load();r()},undefined,()=>{tex[k]=null;hud.load();r()}));
   await Promise.all([one('road','road.jpg'),one('roadN','road-n.jpg',0),one('grass','grass.jpg'),one('fields','fields.jpg'),one('dirt','dirt.jpg'),one('paving','paving.jpg'),one('roof','roof.jpg'),one('brick','brick.jpg'),one('facades','facades.jpg',1,0),one('city','city.webp',1,0),one('cityM','city-m.webp',0,0),one('plants','plants.webp',1,0),one('sky-sunrise','sky-sunrise.jpg',1,0),one('sky-day','sky-day.jpg',1,0),one('sky-sunset','sky-sunset.jpg',1,0),one('sky-rain','sky-rain.jpg',1,0)])}
 function setTime(){
@@ -110,8 +113,13 @@ async function loadTrip(){
 function endRace(){if(coach){coach.close();coach=null}document.body.classList.remove('lesson');if(race){race.dispose();race=null}if(duo){duo[1].model.group.visible=false;duo=null;document.body.classList.remove('duo');if(world)world.eyes.length=1;model.group.visible=true;size()}}
 function park(){car.reset(route.startI-(route.loop?3:2),route.hw*.45);for(let i=0;i<240;i++)car.step(1/300,{gas:0,brake:0,steer:0,hand:0,hold:1});car.v.set(0,0,0)}
 function toMenu(){lesson=false;if(route)route.laps=laps();if(room&&state!=='load'&&state!=='menu'){if(guest){hud.toast('Leaving the room');leaveRoom()}else net.send({t:'lobby'})}endRace();model.group.visible=true;hud.race(null);showTop();state='menu';document.body.dataset.state='menu';park();orbit=0;hud.menu(mem.get(bestKey(),null));snap();fresh()}
-function drive(){snd.start();if(inp.touch.on&&opt.steer==='tilt'&&inp.tilt==null)inp.askTilt().then(ok=>{inp.useTilt=ok;if(!ok)hud.toast('Tilt is not available here, so use the wheel')});inp.useTilt=opt.steer==='tilt'&&inp.tilt!=null;
-  const friends=room&&goMsg;if(opt.mode==='friends'&&!friends)return;endRace();if(opt.mode==='duo'){startDuo();return}if(opt.mode==='clock')park();else{const p=friends?goMsg.players:null;route.laps=lesson?40:laps();race=new Race({scene,route,car,lesson,ai:SKILLS[friends?1:opt.skill],rivals:lesson?2:5,kit:lesson?['umuriro','vuba']:[opt.hit,opt.aid],power:friends?!!goMsg.o.power:true,seed:friends?goMsg.seed:1+Math.random()*9999|0,friends:p&&p.filter(q=>q.id!==room.you),myId:p?room.you:'me',myName:p?p.find(q=>q.id===room.you).name:'You',send:p?m=>net.send(m):null,on:raceNews});settle();const c={race,car,phone:inp.touch.on,tilt:inp.useTilt};if(lesson){document.body.classList.add('lesson');coach=new Lesson({...c,say:t=>hud.warn(t),done:taught});race.want=o=>coach.want(o)}else if(!friends&&opt.skill===0)coach=new Tips(c)}goMsg=null;cps=[];clock=0;
+function steering(ask=1){const how=ok=>{inp.useTilt=ok;inp.arrows=opt.steer==='arrows';document.body.dataset.steer=ok?'tilt':opt.steer==='arrows'?'arrows':'wheel'};how(opt.steer==='tilt'&&inp.tilt!=null);
+  if(ask&&inp.touch.on&&opt.steer==='tilt'&&inp.tilt==null)inp.askTilt().then(ok=>{if(opt.steer!=='tilt')return;how(ok);if(!ok)hud.toast('Tilt is not available here, so use the wheel')})}
+// phones: use the whole screen, sideways, where the browser allows it
+function whole(){if(!phone)return;const d=document,e=d.documentElement,side=()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch{}};if(d.fullscreenElement||!e.requestFullscreen||matchMedia('(display-mode:fullscreen),(display-mode:standalone)').matches){side();return}e.requestFullscreen({navigationUI:'hide'}).then(side,()=>{})}
+function drive(){snd.start();steering();if(phone&&innerHeight>innerWidth&&!drive.told){drive.told=1;setTimeout(()=>{if(innerHeight>innerWidth)hud.toast('Turn your phone sideways to see more of the road')},900)}
+
+  const friends=room&&goMsg;if(opt.mode==='friends'&&!friends)return;endRace();if(opt.mode==='duo'){startDuo();return}if(opt.mode==='clock')park();else{const p=friends?goMsg.players:null;route.laps=lesson?40:laps();race=new Race({scene,route,car,lesson,ai:SKILLS[friends?1:opt.skill],rivals:lesson?2:5,kit:lesson?['umuriro','vuba']:[opt.hit,opt.aid],power:friends?!!goMsg.o.power:true,seed:friends?goMsg.seed:1+Math.random()*9999|0,friends:p&&p.filter(q=>q.id!==room.you),myId:p?room.you:'me',myName:p?p.find(q=>q.id===room.you).name:'You',send:p?m=>net.send(m):null,on:raceNews});settle();const c={race,car,phone:inp.touch.on};if(lesson){document.body.classList.add('lesson');coach=new Lesson({...c,say:t=>hud.warn(t),done:taught});race.want=o=>coach.want(o)}else if(!friends&&opt.skill===0)coach=new Tips(c)}goMsg=null;cps=[];clock=0;
   hud.race(race,phone);state='count';document.body.dataset.state='drive';count=3.6;time=0;done=false;lapS=0;wrong=0;hud.start();hud.msg('');snap(1)}
 function settle(c=car){for(let i=0;i<240;i++)c.step(1/300,{gas:0,brake:0,steer:0,hand:0,hold:1});c.v.set(0,0,0)}
 // ---- two players on one computer
@@ -164,7 +172,7 @@ function later(e){const w=mem.get('waiting',{});if(!w[e.road]||e.time<w[e.road].
 for(const e of['online','offline'])addEventListener(e,()=>{hud.sync();if(e==='online'){sendTimes().then(showTop);offline.check()}});
 function nextLevel(id){if(id==='lesson'){lesson=false;drive();return}opt.trip=id;opt.laps=goodLaps(trip());mem.set('options',opt);endRace();if(newer){location.reload();return}loadTrip()}
 // ---- the lesson, always on the first road
-async function learn(){if(room)return;opt.mode='power';if(opt.trip!==LEVELS[0].id){opt.trip=LEVELS[0].id;opt.laps=1;await loadTrip()}hud.sync();lesson=true;drive()}
+async function learn(){if(room)return;whole();opt.mode='power';if(opt.trip!==LEVELS[0].id){opt.trip=LEVELS[0].id;opt.laps=1;await loadTrip()}hud.sync();lesson=true;drive()}
 function taught(){mem.set('learned',1);state='done';document.body.dataset.state='done';snd.beep(880,.5);hud.taught()}
 function act(a,e){
   if(a==='mute'){if(duo&&e&&e.code==='KeyM')return;mute=!mute;mem.set('mute',mute);hud.toast(mute?'Sound off':'Sound on')}
@@ -173,7 +181,7 @@ function act(a,e){
   if(a==='full')full();if(a==='enter'){if(document.activeElement&&document.activeElement.matches('button,a'))return;if(state==='menu'&&!locked())go()}
   if(state==='drive'||state==='count'){if(a==='view'){view=(view+1)%3;mem.set('view',view);snap(1);hud.toast(['Behind the car','Bonnet','Inside'][view])}if(a==='lights')lights=!lights;if(a==='pause')pause(true);if(a==='reset'&&state==='drive'&&(!race||race.me.alive))car.reset(car.i,route.hw*.4);if((a==='up'||a==='down')&&!duo){if(car.auto){car.auto=false;hud.toast('Manual gears')}car.shift(a==='up'?1:-1)}}
   else if(a==='pause'&&state==='pause')pause(false)}
-function pause(p){if(p){if(room)hud.toast('Your friends are still driving');pause.was=state;state='pause';document.body.dataset.state='pause';hud.pause()}else{state=pause.was||'drive';document.body.dataset.state='drive'}}
+function pause(p){inp.letGo();if(p){if(room)hud.toast('Your friends are still driving');pause.was=state;state='pause';document.body.dataset.state='pause';hud.pause()}else{state=pause.was||'drive';document.body.dataset.state='drive'}}
 function full(){const d=document,e=d.documentElement;try{const p=d.fullscreenElement||d.webkitFullscreenElement?(d.exitFullscreen||d.webkitExitFullscreen).call(d):(e.requestFullscreen||e.webkitRequestFullscreen).call(e);if(p&&p.catch)p.catch(()=>hud.toast('Full view is not available here'));if(phone&&screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{})}catch{hud.toast('Full view is not available here')}}
 let first=false;const A=V(),B=V(),Cc=V(),qy=new T.Quaternion();
 function snap(){first=true}
@@ -186,7 +194,8 @@ function camera(dt){
     const n=route.on(camP.x,camP.z,car.i,camera.o=camera.o||{});camP.y=Math.max(camP.y,n.y+.7);cam.position.copy(camP);cam.up.set(0,1,0);const sh=shake+sp*.00012;cam.position.x+=(Math.random()-.5)*sh*.35;cam.position.y+=(Math.random()-.5)*sh*.35;cam.lookAt(car.p.x+camL.x*6,car.p.y+.85+camL.y*5,car.p.z+camL.z*6)}
   else{const p=view===1?B.set(0,1.02-SPEC.cg,-.98):B.set(-.37,1.215-SPEC.cg,.27);p.applyQuaternion(car.q).add(car.p);cam.position.copy(p);cam.quaternion.copy(car.q);const look=qy.setFromAxisAngle(Cc.set(0,1,0),-car.steer*(view===2?.35:.12));cam.quaternion.multiply(look).multiply(qy.setFromAxisAngle(Cc.set(1,0,0),view===2?-.085:-.03));cam.position.y+=(Math.random()-.5)*(shake*.12+sp*.00004)}
   first=false;setFov((view===2?66:view===1?68:60)+clamp(sp/60,0,1)*(view===0?15:9))}
-function setFov(v){fov+=(v-fov)*.12;if(cam.aspect<1)v*=1.2;if(Math.abs(cam.fov-fov)>.05){cam.fov=fov;cam.updateProjectionMatrix()}}
+function setFov(v){const up=cam.aspect<1&&state!=='menu'&&!duo;if(up!==!!(cam.view&&cam.view.enabled)||up&&cam.view.fullHeight!==innerHeight){if(up)cam.setViewOffset(innerWidth,innerHeight,0,innerHeight*.17,innerWidth,innerHeight);else cam.clearViewOffset()} // upright phone: keeps the car above the thumbs
+  if(up)v+=9;fov+=(v-fov)*.12;if(Math.abs(cam.fov-fov)>.05){cam.fov=fov;cam.updateProjectionMatrix()}}
 function logic(dt){
   inp.update(dt);const s=state;let I=inp;if(s==='menu'||s==='load')I={gas:0,brake:0,steer:Math.sin(orbit*2)*.0,hand:0,hold:1};
   if(s==='count'){countdown(dt);I={gas:0,brake:0,steer:inp.steer,analog:inp.analog,hand:0,hold:1};}
@@ -209,13 +218,21 @@ function draw(dt){
 let last=0,fps=60,slow=0;
 function frame(n){requestAnimationFrame(frame);R.info.reset();const dt=Math.min(.05,(n-last)/1000||.016),raw=(n-last)/1000;last=n;if(!car||!world||state==='load'||window.__hold)return;
   if(duo){if(state!=='pause'){logicDuo(dt);duo.forEach((p,i)=>world.update(p.car.p.x,p.car.p.z,p.car.i,1,i));drawDuo(dt)}}else if(state!=='pause'||room){logic(dt);world.update(car.p.x,car.p.z,car.i,1);draw(dt)}snd.update(car,view===2,opt.rain,!mute&&(state==='drive'||state==='count'||state==='done'));
+  if(phone){if(raw<.5&&state==='drive'&&time>2)pace(raw);return}
   // if the device can't keep up, step the graphics down once
   if(raw<.5&&state==='drive'){fps+=(1/Math.max(raw,.004)-fps)*.03;if(fps<29&&time>4){slow+=dt;if(slow>3){slow=0;fps=45;const k=opt.quality==='high'?'medium':opt.quality==='medium'?'low':null;if(k){opt.quality=k;world.q=Q[k];world.again();setQuality();hud.toast(`Graphics set to ${k} for a smoother drive`)}}}else slow=0}}
+// phones: every two seconds, if the drive isn't smooth, draw fewer pixels, then simpler graphics. If fewer pixels don't help
+// (some phones hold everything at 30 pictures a second to save battery), go back to the sharp picture
+const P2={t:0,n:0,was:0,idle:0,stop:0};
+function pace(raw){const p=P2;if(p.stop)return;p.t+=raw;p.n++;if(p.t<2)return;const f=p.n/p.t;p.t=p.n=0;if(f>=48){p.was=0;return}
+  if(p.was&&f<p.was*1.06){if(++p.idle>1){p.idle=0;p.was=0;res=1;if(f<27)simpler();else{p.stop=1;size()}return}}else p.idle=0;p.was=f;
+  if(res>.6){res*=.85;size()}else simpler()}
+function simpler(){const k={high:'medium',medium:'low'}[opt.quality];P2.was=0;if(!k){P2.stop=1;return}opt.quality=k;res=1;world.q=Q[k];world.again();setQuality()}
 // ---- friends
 const roadKey=()=>`${opt.trip}.${kind()}`;
 async function showTop(){const k=roadKey();hud.top(null);if(!online||opt.mode!=='clock')return;const t=await top(k);if(k===roadKey()&&opt.mode==='clock')hud.top(t)}
 function setLaps(){if(!route)return;route.laps=laps();if(state==='menu'){hud.menu(mem.get(bestKey(),null));showTop()}}
-function go(){if(locked())return;if(opt.mode!=='friends'){drive();return}if(room&&!guest)net.send({t:'start'})}
+function go(){if(locked())return;whole();if(opt.mode!=='friends'){drive();return}if(room&&!guest)net.send({t:'start'})}
 function enter(code,fresh){opt.name=hud.myName();mem.set('options',opt);hud.roomNote(fresh?'Opening your room':'Looking for the room');net.join(code,opt.name,fresh)}
 function leaveRoom(){net.leave();room=null;guest=false;hud.room(null)}
 // the online server has its own list of roads; if a new road isn't on it yet, friends race on another one
@@ -230,8 +247,11 @@ function heard(m){
   else if(race){if(m.t==='s')race.hear(m.id,m.d);else if(m.t==='left'){const c=race.all.find(o=>o.id===m.id);if(c)hud.toast(`${c.name} left`);race.gone(m.id)}else race.heard(m)}}
 async function start(){
   try{initGL()}catch(e){console.error(e);hud.fail('This browser can’t show 3D graphics. Try Chrome, Edge or Safari on another device.');return}
-  hud.bind({opt,TRIPS,LEVELS,won,open,locked,names,learn,learned:()=>mem.get('learned',0),next:nextLevel,save:()=>mem.set('options',opt),best:()=>mem.get(bestKey(),null),bestOf:id=>mem.get(`best.${id}.0`,null),drive:go,trip:()=>{if(opt.mode==='power')opt.laps=goodLaps(trip());shareSet();loadTrip()},time:()=>{shareSet();setTime();lights=TIMES[opt.time].lamps>0||!!opt.rain},mode:()=>{if(opt.mode!=='friends'&&room)leaveRoom();hud.sync();showTop()},make:()=>enter(newCode(),1),enter:c=>enter(c,0),leave:leaveRoom,share:shareSet,laps:()=>{shareSet();setLaps()},isGuest:()=>guest,use:()=>act('attack'),help:()=>act('help'),nexthit:()=>act('nexthit'),nextaid:()=>act('nextaid'),online,quality:()=>{world.q=Q[opt.quality];world.again();setQuality()},gears:()=>{car.auto=opt.gears==='auto'},resume:()=>pause(false),menu:toMenu,race:()=>{lesson=false;drive()},again:()=>{if(room){if(!guest)net.send({t:'lobby'})}else drive()},full,view:()=>act('view'),reset:()=>act('reset'),pause:()=>act('pause')});
-  if(phone||matchMedia('(any-pointer:coarse)').matches&&innerWidth<1100){inp.touch.on=true;document.body.classList.add('touch')}inp.bindTouch(document);
+  hud.bind({opt,TRIPS,LEVELS,won,open,locked,names,learn,learned:()=>mem.get('learned',0),next:nextLevel,save:()=>mem.set('options',opt),best:()=>mem.get(bestKey(),null),bestOf:id=>mem.get(`best.${id}.0`,null),drive:go,trip:()=>{if(opt.mode==='power')opt.laps=goodLaps(trip());shareSet();loadTrip()},time:()=>{shareSet();setTime();lights=TIMES[opt.time].lamps>0||!!opt.rain},mode:()=>{if(opt.mode!=='friends'&&room)leaveRoom();hud.sync();showTop()},make:()=>enter(newCode(),1),enter:c=>enter(c,0),leave:leaveRoom,share:shareSet,laps:()=>{shareSet();setLaps()},isGuest:()=>guest,use:()=>act('attack'),help:()=>act('help'),nexthit:()=>act('nexthit'),nextaid:()=>act('nextaid'),online,quality:()=>{world.q=Q[opt.quality];world.again();setQuality()},steer:steering,gears:()=>{car.auto=opt.gears==='auto'},resume:()=>pause(false),menu:toMenu,race:()=>{lesson=false;drive()},again:()=>{if(room){if(!guest)net.send({t:'lobby'})}else drive()},full,view:()=>act('view'),reset:()=>act('reset'),pause:()=>act('pause')});
+  if(phone||matchMedia('(any-pointer:coarse)').matches&&innerWidth<1100){inp.touch.on=true;document.body.classList.add('touch')}inp.bindTouch(document);steering(0);
+  // leaving the page pauses the race, and an iPhone needs a touch to bring the sound back
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&!room&&(state==='drive'||state==='count'))pause(true)});addEventListener('pointerdown',()=>{if(snd.c&&snd.c.state!=='running'&&!document.hidden)snd.c.resume()});
+  addEventListener('gesturestart',e=>e.preventDefault());$('#touch').addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
   await loadTex();setQuality();requestAnimationFrame(frame);await loadTrip();window.ok=1;sendTimes();if(!offline.saved)keep();fresh();const h=location.hash.match(/^#r-([A-Z2-9]{5})$/i);if(h&&online){opt.mode='friends';hud.sync();hud.code(h[1].toUpperCase())}}
 // used by the automatic checks
 window.testEnd=()=>{finish();return race.rank};

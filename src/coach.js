@@ -11,16 +11,16 @@ const PRESS={
   back:{keys:['Hold Z'],touch:['Hold Look back','#tback']},
   rear:{keys:['Hold Z','Q'],touch:['Hold Look back','#tback','Attack','#tuse'],join:'and'}};
 class Card{ // the box with the words and the keys
-  constructor(phone,tilt){this.phone=phone;this.tilt=tilt;this.e=$('#coach')}
-  show(n,text,press){for(const b of document.querySelectorAll('.point'))b.classList.remove('point');this.e.hidden=!text;if(!text)return;$('#cstep').textContent=n||'';$('#ctext').textContent=text;const K=$('#ckeys');K.replaceChildren();const p=PRESS[press];if(!p)return;
-    if(press==='steer'&&this.phone&&this.tilt)K.append(el('kbd',null,'Tilt your phone'));
+  constructor(phone){this.phone=phone;this.e=$('#coach')}
+  show(n,text,press){for(const b of document.querySelectorAll('.point'))b.classList.remove('point');this.e.hidden=!text;if(!text)return;$('#cstep').textContent=n||'';$('#ctext').textContent=text;const K=$('#ckeys');K.replaceChildren();const how=document.body.dataset.steer,p=press==='steer'&&how==='arrows'?{...PRESS.steer,touch:['Arrows','#tarrows']}:PRESS[press];if(!p)return;
+    if(press==='steer'&&this.phone&&how==='tilt')K.append(el('kbd',null,'Tilt your phone'));
     else(this.phone?p.touch.filter((_,i)=>i%2===0):p.keys).forEach((k,i)=>{if(i)K.append(el('span',null,p.join||'or'));K.append(el('kbd',null,k))});
     if(this.phone)for(const id of p.touch.filter((_,i)=>i%2))$(id).classList.add('point')}
   close(){this.show()}}
 
 const GOOD=['Good.','Nice.','That’s it.','Well done.'];
 export class Lesson{
-  constructor({race,car,phone,tilt,say,done}){Object.assign(this,{race,car,say,done});this.card=new Card(phone,tilt);this.front=race.all[1];this.rear=race.all[2];this.i=-1;this.t=0;this.gap=0;this.next()}
+  constructor({race,car,phone,say,done}){Object.assign(this,{race,car,say,done});this.card=new Card(phone);this.front=race.all[1];this.rear=race.all[2];this.i=-1;this.t=0;this.gap=0;this.next()}
   steps=[
     {text:'Press and hold to drive.',press:'gas',ok:()=>this.car.speed>9},
     {text:'Steer to the left, then to the right.',press:'steer',start(){this.L=this.R=0},ok(I){if(I.steer<-.45)this.L=1;if(I.steer>.45)this.R=1;return this.L&&this.R}},
@@ -47,7 +47,7 @@ export class Lesson{
 }
 // Beginner races: a reminder when a button would help right now, and not again too soon after it was used
 export class Tips{
-  constructor({race,phone,tilt}){this.race=race;this.card=new Card(phone,tilt);this.rest=5;this.on=0;this.used={}}
+  constructor({race,phone}){this.race=race;this.card=new Card(phone);this.rest=5;this.on=0;this.used={}}
   heard(w,b){const k=w==='hit'?b?'rear':'hit':w;this.used[k]=this.race.t;if(this.on>0&&this.k===k)this.on=.4}
   pick(){const r=this.race,m=r.me,st=r.r.step,a=r.ahead(m),b=r.behind(m),old=(k,s)=>r.t-(this.used[k]??-99)>s,[h,g]=m.kit,near=h==='umuyaga'?12:h==='inkuba'?300:160;
     const ball=r.balls.find(b=>b.to===m&&Math.abs(b.s-m.s)*st<70);if(ball&&old('dodge',9)){this.used.dodge=r.t;return['A fireball is after you. Swerve when it is close.','steer','dodge']}
