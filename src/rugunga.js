@@ -59,6 +59,9 @@ export function rugunga(world,Geo,{words}){const r=world.r;if(!world.city||!r.re
   for(let i=744;i<758;i++){const l=r.hw+2.4,a=pt(i+.5,l),y=gy(i+.5,l);F.box(a[0],y+.42,a[1],4.1,.32,.09,ang(i+.5),STEEL);const p=pt(i,l);F.box(p[0],gy(i,l)-.2,p[1],.12,.95,.14,ang(i),GREY)}
   const reeds=(i0,i1,s,step,far)=>{for(let i=i0;i<i1;i+=step*(few?2.4:1)){const k=i*7.3,l=s*(r.hw+7+hash(k,14)*far),p=pt(i,l);if(world.city.free&&!world.city.free(p[0],p[1],2))continue;plant(hash(k,15)<.52?'banana':hash(k,15)<.78?'fan':'avocado',i,l,.3+.22*hash(k,16),k,1.05)}};
   for(let i=758;i<829;i++){const l=r.hw+6,p=pt(i,l);F.box(p[0],gy(i,l)-.2,p[1],.07,1.9,.07,ang(i),GREY)}reeds(746,829,1,.55,16);reeds(226,344,1,.8,20);reeds(226,340,-1,.8,20);
+  // ---- KK 4 Avenue in Gikondo: brick walls and casuarinas like those in the clip of the streets beside it (our guess for this stretch)
+  for(let i=606;i<648;i++)if(!r.open[i*2+1]&&!r.open[i*2+3])wall('brickwall',i,i+1,2.3,r.hw+4.3,RED);
+  for(let i=533;i<704;i+=few?6:3.2){const k=i*2.7|0;if(i>606&&i<650)continue;for(const s of[1,-1])if(hash(k,s+17)<.6&&!r.open[(i|0)*2+(s>0?1:0)])plant(hash(k,s+18)<.6?'gum':'avocado',i,s*(r.hw+7+hash(k,s+19)*4),.75+.4*hash(k,s+20),k,.82)}
   add(Tr.mesh(world.mTree,2));return K.done()}
 // where the walls, hedges and trees of this file stand, so that nothing else is put there
 export const atRugunga=(r,i,s)=>isRugunga(r)&&(i=r.w(i),s<0?i>=750&&i<=858:i>=743&&i<=829);

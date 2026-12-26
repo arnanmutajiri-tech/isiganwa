@@ -4,6 +4,7 @@
 import * as T from '../vendor/three.js';
 import {lerp,hash} from './route.js';
 import {kit,front,glass,lit,FRONTS,OWN} from './convention.js';
+import {leafy,palms} from './where.js';
 const lin=h=>{const c=new T.Color(h);return[c.r,c.g,c.b]},W1=[1,1,1];
 const WHITE=lin('#e9e8e3'),CREAM=lin('#e4d9c0'),GREY=lin('#8f9294'),DARK=lin('#25282b'),VAULT=lin('#7d8387'),STONE=lin('#b9ad98'),STEEL=lin('#c4cacf'),RAIL=lin('#9db4b8'),ORANGE=lin('#cf8a4e'),PALEOR=lin('#ecc79a'),SLAT=lin('#8a6a4e'),BLUE=lin('#3f86bd'),RED=lin('#b3202a'),BED=['#35551f','#385923','#31501d'].map(lin);
 
@@ -12,15 +13,15 @@ const STREET=[[-95,246],[-108,133],[-117,65],[-124,-14]]; // the middle of the c
 // ---- which road is this, and where on it
 const known=(r,n)=>!!r.real&&!!(r.real.block||[]).some(b=>b[0]===n);
 const convention=r=>r.n===519&&known(r,'Kigali Heights'),nyaru=r=>r.n===1063&&known(r,'MTN Centre'),remera=r=>r.n===966&&!!r.real&&!!(r.real.land||[]).some(l=>l[0]==='BK Arena');
-// KN 5 Road is a dual carriageway: the green strip with the palms lies between our lanes and the other ones, on the right
-export const palmStrip=(r,i)=>convention(r)&&(i=r.w(i),i>=502||i<=34);
+// KN 5 Road is a dual carriageway: the green strip with the palms lies between our lanes and the other ones: 1 = on the right, -1 = on the left
+export const palmStrip=(r,i)=>convention(r)?(i=r.w(i),+(i>=502||i<=34)):palms(r,r.w(i));
 // KG 9 Avenue runs between tall dark trees
-export const shady=(r,i)=>nyaru(r)&&(i=r.w(i),i>=790||i<=150);
+export const shady=(r,i,s)=>nyaru(r)?(i=r.w(i),i>=790||i<=150):leafy(r,r.w(i),s);
 // nothing grows between the road and the KIGALI letters, so that drivers see them
 // and in Musanze neither on the forecourts of the main street nor before the Food Court and the petrol station
 export const openView=(r,i,s)=>r.n===858?s<0&&known(r,'Centenary House')&&(i=r.w(i),i>=757&&i<=768):r.n===703&&known(r,'Goico Plaza')?(i=r.w(i),s<0?i>=634&&i<=674||i<=80&&i%16!==9:i>=636&&i<=664||i>=48&&i<=64):r.n===461&&(r.real?.bus||[]).some(b=>b[2]==='Kwanyiranuma')&&(i=r.w(i),i<=67||i>=439||i>=116&&i<=204||i>=208&&i<=250);
 // the planted strip along one piece of road: ground cover, royal palms, in a row
-export function strip(world,G,tree,at,i,hw){const r=world.r;for(let k=0;k<2;k++){const a=at(i,hw),b=at(i+1,hw),q=(l,t)=>{const A=at(i,l),B=at(i+1,l);return[lerp(A[0],B[0],t),lerp(A[1],B[1],t),lerp(A[2],B[2],t)]},t0=k/2,t1=(k+1)/2;for(let m=0;m<3;m++){const l0=hw+.3+m*1.15,l1=l0+1.15,c=BED[hash(i*6+k*3+m,71)*3|0].map(v=>v*(.92+.2*hash(i*6+k*3+m,72))),up=(p,h)=>[p[0],p[1]+h,p[2]],h=.24;G.quad(up(q(l0,t0),h),up(q(l1,t0),h),up(q(l1,t1),h),up(q(l0,t1),h),null,c,[0,1,0])}}
+export function strip(world,G,tree,at0,i,hw,s=1){const r=world.r,at=(i,l)=>at0(i,s*l),Q=(a,b,c,d,...e)=>s>0?G.quad(a,b,c,d,...e):G.quad(d,c,b,a,...e);for(let k=0;k<2;k++){const a=at(i,hw),b=at(i+1,hw),q=(l,t)=>{const A=at(i,l),B=at(i+1,l);return[lerp(A[0],B[0],t),lerp(A[1],B[1],t),lerp(A[2],B[2],t)]},t0=k/2,t1=(k+1)/2;for(let m=0;m<3;m++){const l0=hw+.3+m*1.15,l1=l0+1.15,c=BED[hash(i*6+k*3+m,71)*3|0].map(v=>v*(.92+.2*hash(i*6+k*3+m,72))),up=(p,h)=>[p[0],p[1]+h,p[2]],h=.24;Q(up(q(l0,t0),h),up(q(l1,t0),h),up(q(l1,t1),h),up(q(l0,t1),h),null,c,[0,1,0])}}
   for(let k=0;k<5;k++){const l=hw+.6+hash(i*5+k,74)*2.6,[x,y,z]=at(i,l),[X,,Z]=at(i+1,l),t=(k+hash(i*5+k,75))/5;world.plant(tree,'grass',lerp(x,X,t),y+.1,lerp(z,Z,t),.2+.16*hash(i*5+k,76),k,.8)}
   if(i%2===0){const[x,y,z]=at(i,hw+2);world.plant(tree,'palm',x,y,z,.62+.16*hash(i,73),i*1.3)}}
 
