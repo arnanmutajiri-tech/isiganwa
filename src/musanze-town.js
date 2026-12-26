@@ -1,12 +1,12 @@
 // Musanze again, now from the photos and clips that a friend of Arnan's gave to this game (December 2026): the Food Court on its lawn,
-// the brown galleries behind it, the red petrol station at the bend, the road that runs dead straight between tall dark trees, and the
+// the brown galleries behind it, the petrol station at the bend, the road that runs dead straight between tall dark trees, and the
 // shops along the main street in the order in which they really stand. No brand names.
 import * as T from '../vendor/three.js';
 import {lerp,hash} from './route.js';
 import {front,glass,lit} from './convention.js';
 import {builder,roofDown} from './streets.js';
 const lin=h=>{const c=new T.Color(h);return[c.r,c.g,c.b]},W1=[1,1,1];
-const WHITE=lin('#e9e8e3'),PALE=lin('#c9c4b8'),CONC=lin('#8f8f8b'),CONC2=lin('#a3a29c'),DARK=lin('#1f2224'),REDROOF=lin('#b4553f'),REDROOF2=lin('#a94d38'),TIMBER=['#b07d48','#a4713f','#ba8850','#9a6838'].map(lin),SLATE=lin('#5b4a3c'),RED=lin('#b0141c'),VAULT=lin('#8d8272'),OCHRE=lin('#c98f2e'),FENCE=lin('#27453a'),BROWN=lin('#7a4130'),GLASS=lin('#7fb3cc'),ORANGE=lin('#d06a36'),TARMAC=lin('#3b3b3c'),YELLOW=lin('#d9a43a');
+const WHITE=lin('#e9e8e3'),PALE=lin('#c9c4b8'),CONC=lin('#8f8f8b'),CONC2=lin('#a3a29c'),DARK=lin('#1f2224'),REDROOF=lin('#b4553f'),REDROOF2=lin('#a94d38'),TIMBER=['#b07d48','#a4713f','#ba8850','#9a6838'].map(lin),SLATE=lin('#5b4a3c'),RED=lin('#b0141c'),FENCE=lin('#27453a'),BROWN=lin('#7a4130'),GLASS=lin('#7fb3cc'),ORANGE=lin('#d06a36'),TARMAC=lin('#3b3b3c'),YELLOW=lin('#d9a43a');
 const SIGNS=['#2f6d99','#b0402f','#e0b83a','#3c7f58','#e6e2d6','#26292c','#2b7fae','#d0672f'];
 // ---- fronts. row(): the open shops at street level, some doors shut, boards of every colour and no words
 const row=(x,n,Y,H,k0,N=6)=>{const w=1024/N;for(let i=0;i<N;i++){const X=i*w,k=k0+i,c=hash(k,21);x.fillStyle='#3a342e';x.fillRect(X+5,Y+40,w-10,H-40);if(c<.72){glass(x,X+9,Y+46,w-18,H-46,k,198);x.fillStyle='rgba(20,18,16,.35)';x.fillRect(X+9,Y+46,w-18,H-46);for(let j=0;j<7;j++){x.fillStyle=`hsl(${20+hash(k*7+j,22)*40} ${12+hash(k*7+j,25)*22}% ${26+hash(k*7+j,23)*26}%)`;x.fillRect(X+14+j*(w-30)/7,Y+H-30-hash(k*7+j,24)*50,(w-40)/7,26)}lit(n,X+9,Y+46,w-18,H-48,k);x.fillStyle='#d8d8d2';x.fillRect(X+w/2-2,Y+46,4,H-46)}else{x.fillStyle=SIGNS[hash(k,25)*8|0];x.fillRect(X+9,Y+46,w-18,H-46);x.fillStyle='rgba(0,0,0,.22)';for(let q=Y+52;q<Y+H;q+=9)x.fillRect(X+9,q,w-18,2)}
@@ -45,7 +45,7 @@ export const TOWN={
   galleries:[24,11,()=>front(1024,470,(x,n)=>{x.fillStyle='#7c4635';x.fillRect(0,0,1024,470);for(let f=0;f<3;f++){const Y=f*156;for(let i=0;i<4;i++){const X=i*256;{const G=x.createLinearGradient(0,Y+14,0,Y+132);G.addColorStop(0,'#141414');G.addColorStop(1,'#4a3a31');x.fillStyle=G}x.fillRect(X+22,Y+14,222,118);for(let j=0;j<2;j++){x.fillStyle='#5f3428';x.fillRect(X+44+j*100,Y+40,64,92);win(x,n,X+52+j*100,Y+50,48,50,f*8+i*2+j+13300,205,'rgba(14,16,18,.5)')}x.fillStyle='#b9b6b0';x.fillRect(X+22,Y+92,222,4);x.fillStyle='#8f8b84';x.fillRect(X+128,Y+14,12,118);x.fillStyle='#96483a';x.fillRect(X,Y,22,156)}x.fillStyle='#a5a19a';x.fillRect(0,Y+132,1024,22)}})]};
 const g3=(x,n)=>{row(x,n,402,158,12880,9)};
 
-export function musanzeTown(world,Geo,K){const{r,F,dx,dz,plain,walls,roof,crown,rect,quad,wallQuad,add}=K,{take,block,facing,side}=builder(world,K),few=world.q.trees<.9,Tr=new Geo(1,1),A=new Geo(0,1);
+export function musanzeTown(world,Geo,K){const{r,F,dx,dz,plain,walls,roof,crown,rect,quad,wallQuad,sign,add}=K,{take,block,facing,side}=builder(world,K),few=world.q.trees<.9,Tr=new Geo(1,1),A=new Geo(0,1);
   // plants and trees of the map that stand in the way
   const clear=(x,z,R)=>{for(const m of world.city.tr.values())for(let i=m.length;i--;){const o=m[i];if(Math.hypot((o.x??o[0])-x,(o.z??o[1])-z)<R)m.splice(i,1)}};
   // ---- the main street, north side, from west to east
@@ -53,17 +53,22 @@ export function musanzeTown(world,Geo,K){const{r,F,dx,dz,plain,walls,roof,crown,
   block(115.2,-17.3,18,14,.18,15.2,'steel',{m:9,top:PALE});take(118.1,-34.1,5);block(182,-9.3,20,13,.17,14.3,'creamglass',{m:9,top:lin('#c79a55')});
   for(const[x,z]of[[201.3,6.8],[221.4,10.6],[247.4,9.4],[264,-3.6],[265.9,10.2],[269.1,-11]])take(x,z,5);
   {const[x,z]=side(65,-31),i=r.w(65);block(x-dx,z-dz,36,14,Math.atan2(r.tz[i],r.tx[i]),14.4,'trio',{m:12,floors:4,edge:PALE,top:lin('#b8533a')})}
-  // ---- at the bend: the white office house with its glass stair tower, the white shop, the red petrol station
+  // ---- at the bend: the white office house with its glass stair tower, the white shop, the petrol station
   {const{p,y}=block(-190.3,34.8,21,15,.472,16.1,'greenwhite',{m:10,floors:4}),f=facing(p),ux=(f.e[0]-f.s[0])/f.l,uz=(f.e[1]-f.s[1])/f.l,x=f.s[0]+ux*f.l*.58,z=f.s[1]+uz*f.l*.58,n=14;for(let i=0;i<n;i++){const a=i/n*6.283,b=(i+1)/n*6.283,P=(t,h)=>[x+Math.cos(t)*2.5,h,z+Math.sin(t)*2.5];for(let k=0;k<9;k++)F.quad(P(b,y+3.4+k*1.65),P(a,y+3.4+k*1.65),P(a,y+5+k*1.65),P(b,y+5+k*1.65),null,GLASS.map(v=>v*(.7+.35*hash(i,k))));for(let k=0;k<=9;k++)F.quad(P(b,y+3.3+k*1.65),P(a,y+3.3+k*1.65),P(a,y+3.42+k*1.65),P(b,y+3.42+k*1.65),null,WHITE);F.quad(P(b,y+18.2),P(a,y+18.2),[x,y+18.6,z],[x,y+18.6,z],null,WHITE,[0,1,0])}}
   block(-253.7,-14.3,18,10,-2.4,8.7,'bendshop',{m:8,top:WHITE});
   {take(-239.4,-4.1,7);const i=r.w(647),[x,z]=side(647,14.6),a=Math.atan2(r.tz[i],r.tx[i]),y=r.ground(x,z),c=Math.cos(a),s=Math.sin(a),at=(u,o,h)=>[x+c*u-s*o,h,z+s*u+c*o],box=(u,o,h,w,H,d,col)=>{const q=at(u,o,0);F.box(q[0],h,q[2],w,H,d,a,col)};clear(x,z,13);
-    // forecourt, round roof on two rows of red columns with white arms, a red shop behind
+    // forecourt, flat roof with a blue, yellow and green edge on white columns, a dark shop behind, the blue price board and young palms
     for(let u=-13;u<13;u+=2)for(let o=-6.5;o<8;o+=2){const g=(p,q)=>{const e=at(p,q,0);return[e[0],r.ground(e[0],e[2])+.09,e[2]]};quad(g(u,o),g(u+2,o),g(u+2,o+2),g(u,o+2),PALE.map(v=>v*(.78+.1*hash(u+30,o+30))),[0,1,0])}
-    const L=6.6,D=4.6,H=5.3,N=12,V=(u,t,k=0)=>at(u,-Math.cos(t*Math.PI)*(D+k),y+H+Math.sin(t*Math.PI)*(1.7+k));for(let j=0;j<N;j++)for(let q=0;q<4;q++){const u0=lerp(-L-.8,L+.8,q/4),u1=lerp(-L-.8,L+.8,(q+1)/4),e=[V(u0,j/N,.3),V(u1,j/N,.3),V(u1,(j+1)/N,.3),V(u0,(j+1)/N,.3)],m=(j+.5)/N*Math.PI,no=[s*Math.cos(m),Math.sin(m)+.05,-c*Math.cos(m)];quad(...e,VAULT.map(v=>v*(.9+.14*hash(j,q))),no);quad(...e.map(v=>[v[0],v[1]-.12,v[2]]),VAULT.map(v=>v*.5),no.map(v=>-v))}
-    for(const u of[-L-.8,L+.8])for(let j=0;j<N;j++){const n=[c*Math.sign(u),0,s*Math.sign(u)];quad(at(u,-Math.cos(j/N*Math.PI)*(D+.3),y+H-.3),at(u,-Math.cos((j+1)/N*Math.PI)*(D+.3),y+H-.3),V(u,(j+1)/N,.3),V(u,j/N,.3),OCHRE,n);quad(at(u,-Math.cos(j/N*Math.PI)*(D+.3),y+H-.3),at(u,-Math.cos((j+1)/N*Math.PI)*(D+.3),y+H-.3),V(u,(j+1)/N,.3),V(u,j/N,.3),OCHRE.map(v=>v*.6),n.map(v=>-v))}
-    for(const o of[-D,D]){box(0,o,y+H-.35,2*L+2.4,.34,.34,WHITE);for(const u of[-L*.86,-L*.3,L*.3,L*.86]){box(u,o*.62,y-.4,.62,H+.3,.62,RED);for(const d of[-1,1]){const q=at(u,o*.62,0),b=at(u+d*1.25,o*.95,0);for(let k=0;k<4;k++){const t=(k+.5)/4;F.box(lerp(q[0],b[0],t),y+H-1.75+t*1.35,lerp(q[2],b[2],t),.26,.42,.26,a,WHITE)}}}}
-    for(const u of[-2.6,2.6]){box(u,0,y,2.2,.22,.9,CONC2);for(const v of[-.55,.55]){box(u+v,0,y+.2,.62,1.55,.5,RED);box(u+v,0,y+1.75,.62,.2,.5,WHITE)}}
-    const S=rect(...(q=>[q[0],q[2]])(at(0,10,0)),11,5,a);plain(S,y-1,y+3.4,RED);walls(S,y+.2,y+2.7,'shops');roof(S,y+3.4,WHITE);crown(S,y+3.4,.3,WHITE)}
+    const L=8,D=4.8,H=5,C1=lin('#1d4f9e'),C2=lin('#f0c22c'),C3=lin('#2f9a78'),SHUT=lin('#23323a'),LED=lin('#ff3a24');box(0,0,y+H,2*L,1.1,2*D,WHITE);box(0,0,y+H+1.1,2*L-.6,.06,2*D-.6,CONC2);
+    for(const[h,k,col]of[[.02,.16,C3],[.2,.12,WHITE],[.34,.22,C2],[.58,.6,C1]]){for(const o of[-D-.05,D+.05])box(0,o,y+H+h,2*L+.24,k,.14,col);for(const u of[-L-.05,L+.05])box(u,0,y+H+h,.14,k,2*D+.1,col)}
+    for(const u of[-L*.6,0,L*.6])for(const o of[-2.6,2.6])box(u,o,y-.4,.5,H+.4,.5,WHITE);
+    for(const u of[-L*.3,L*.3]){box(u,0,y,2.4,.2,1,CONC2);for(const v of[-.6,.6]){box(u+v,0,y+.2,.66,1.35,.5,WHITE);box(u+v,0,y+1.55,.66,.4,.54,C1);box(u+v,0,y+1.2,.4,.22,.56,SHUT)}}
+    // the price board: a green disc on blue, red numbers. No names on it
+    {const u=-11.6,o=-5.6;box(u,o,y-.3,.5,.5,2.3,CONC2);box(u,o,y+.2,.32,4.6,1.9,C1);for(let k=0;k<10;k++){const w=2*Math.sqrt(1-((k+.5)/5-1)**2)*.95;box(u,o,y+4.35+k*.19,.34,.2,w,C3)}for(let k=0;k<3;k++){box(u,o,y+3.75-k*.42,.36,.32,1.6,SHUT);for(let q=0;q<4;q++)box(u,o+.02+q*.17,y+3.8-k*.42,.38,.22,.1,LED)}for(let k=0;k<4;k++)box(u,o,y+2.2-k*.36,.36,.14,1.1-.2*(k%2),WHITE)}
+    // the tall blue board by the road carries the name of the game instead of an advert
+    {const u=-20,m=-3.2;for(const o of[m-1.2,m+1.2])box(u+.1,o,y-.4,.3,3.4,.3,SHUT);box(u+.1,m,y+2.9,.3,5.6,5,SHUT);box(u-.08,m,y+3.05,.1,5.3,4.7,C1);const q=(o,U)=>{const e=at(U,o,0);return[e[0],e[2]]};sign('ISIGANWA',q(m-2.1,u-.14),q(m+2.1,u-.14),y+5.6,1.1,'#ffffff')}
+    for(const[u,o,k]of[[-8.4,-6.3,.5],[-4.6,-6.4,.44],[4.4,-6.4,.46],[8.3,-6.3,.52]]){const e=at(u,o,0);world.plant(Tr,'fan',e[0],r.ground(e[0],e[2]),e[2],k,u+40)}
+    const S=rect(...(q=>[q[0],q[2]])(at(0,10,0)),11,5,a);plain(S,y-1,y+3.4,SHUT);walls(S,y+.2,y+2.7,'shops');roof(S,y+3.4,WHITE);crown(S,y+3.4,.3,WHITE)}
   // ---- the straight road to the north-west between tall dark trees, with its white lamps
   {const[x0,z0]=side(632,9),l=Math.hypot(700,780),ux=-700/l,uz=-780/l,a=Math.atan2(uz,ux);for(let k=0;k<(few?40:80);k++){const s=16+k*(few?10:5);for(const m of[-1,1]){const o=m*(9.5+4.5*hash(k,m+3)),x=x0+ux*s-uz*o,z=z0+uz*s+ux*o,q=r.nearest(x,z,6);if(q&&q.d<r.hw+4)continue;world.plant(Tr,hash(k,m+5)<.3?'cypress':hash(k,m+5)<.55?'avocado':'gum',x,r.ground(x,z),z,(hash(k,m+5)<.3?1.15:hash(k,m+5)<.55?.95:1.05)+.35*hash(k,m+7),k,.6)}
       if(k%(few?3:6)===1){const o=-7.4,x=x0+ux*s-uz*o,z=z0+uz*s+ux*o,y=r.ground(x,z);F.box(x,y-.3,z,.15,9,.15,a,WHITE);F.box(x-uz*1.1,y+8.6,z+ux*1.1,.12,.1,2.3,a,WHITE);F.box(x-uz*2.2,y+8.52,z+ux*2.2,.5,.1,.3,a,CONC2)}}}
