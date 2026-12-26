@@ -167,7 +167,7 @@ export function landmarks(world,Geo){const r=world.r,out=[...conventionArea(worl
       // the grey fence and the lamps on the square in front, and a low bed of yellow-green grass
       const gy=p=>r.ground(x+p[0],z+p[1])-y+.1,gr=lin('#9ba0a0');for(let i=FR-9;i<FR+9;i+=.5){if(Math.abs(i-FR)<.6)continue;const a=pt2(pt,i,1.2),b=pt2(pt,i+.5,1.2);fence(flat,[a[0],gy(a),a[1]],[b[0],gy(b),b[1]],2.4,gr,.24,.13)}
       for(let i=FR-8;i<=FR+8;i+=2.6){const a=pt2(pt,i,1.27),h=gy(a);tube(flat,a[0],h-.2,a[1],.07,.06,6.2,gr,6);tube(flat,a[0],h+5.95,a[1],.12,.5,.22,gr,10);tube(flat,a[0],h+6.17,a[1],.5,.05,.12,gr,10)}
-      for(let i=FR-3.4;i<FR+1.6;i+=.13){const a=pt2(pt,i,1.25+.012*hash(i*100|0,3)),h=gy(a);flat.box(a[0],h-.1,a[1],.9,.55+.35*hash(i*100|0,5),.7,i,[.24+.1*hash(i*100|0,7),.3,.05])}
+      for(let i=FR-3.4;i<FR+1.6;i+=.13){const a=pt2(pt,i,1.25+.012*hash(i*100|0,3)),h=gy(a);flat.box(a[0],h-.1,a[1],1.05,.5+.3*hash(i*100|0,5),.7,Math.atan2(pt2(pt,i+.2,1.25)[1]-a[1],pt2(pt,i+.2,1.25)[0]-a[0]),[.24+.1*hash(i*100|0,7),.3,.05])}
       sign={s:'BK ARENA',at:[FR,FR+BACK-41.4],n:5,y:6.4,h:3,k:[1.024,1.024],fg:'#ffffff'}}
     else{ // Petit Stade: three rows of square concrete panels over a low ground floor set back behind pillars
       H=14.4;const be=lin('#dcc49b'),b2=lin('#baa47e');map=lattice(1024,1024,petitCut,['#dfc79d','#efdcb8','#b8a27c','#5f5039','#403524']);
