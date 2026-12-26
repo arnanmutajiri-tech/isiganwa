@@ -11,6 +11,7 @@ A 3D racing game on real Rwandan roads. No build step: open `index.html` through
 - `src/nyamirambo.js` the Pelé stadium and the mosque in Nyamirambo.
 - `src/musanze.js` Goico Plaza, the main street and the church in Musanze. The volcanoes come from the same height data (`peaks` in `tools/routes.py`).
 - `src/musanze-town.js` Musanze from the friend's second set of photos and clips: the Food Court, the brown galleries, the red petrol station at the bend, the straight road between tall trees, and the shops of the main street in their real order.
+- `src/nyamirambo-street.js` the two roads in Nyamirambo from the friend's third set of clips: the rows of clothes shops, the building with wavy balconies, the green and the white mosque. The main street road is `nyamirambo-main`; its paving comes from `tools/paving-hex.py`.
 - `src/kimironko.js` Kimironko: the market with its yellow gables, its stalls, the shops on KG 11 Avenue and the Anglican church.
 - `src/zone.js` The economic zone in Masoro: factory halls (`sheds` in `tools/real-zone-loop.json`), grain silos, the mill and trucks.
 - `src/lakeside.js` Gisenyi: the beach, boats, straw umbrellas, hotels and villas by Lake Kivu. The lake level comes from `lake` in `tools/routes.py`, the sand and the park trees from `beach` and `woods` in `tools/real-gisenyi-loop.json`.

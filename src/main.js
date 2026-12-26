@@ -27,7 +27,8 @@ export const TRIPS=[
   {id:'city',file:'city-loop',a:'City centre',b:'City Hall loop',km:3.4,loop:1,look:'downtown',group:'Medium'},
   {id:'musanze',file:'musanze-loop',a:'Musanze',b:'Volcano loop',km:2.8,loop:1,look:'highland',group:'Medium'},
   {id:'convention',file:'kcc-loop',a:'Convention Centre',b:'Kigali Heights loop',km:2.1,loop:1,look:'convention',group:'Hard'},
-  {id:'pele',file:'pele-loop',a:'Nyamirambo',b:'Pelé Stadium loop',km:2.3,loop:1,look:'street',group:'Hard'},
+  {id:'pele',file:'pele-loop',a:'Nyamirambo',b:'Pelé Stadium loop',km:2.3,loop:1,look:'nyamirambo',group:'Hard'},
+  {id:'biryogo',file:'nyamirambo-main',a:'Nyamirambo',b:'Main street loop',km:1.8,loop:1,look:'nyamirambo',group:'Hard',extra:'pele'},
   {id:'gisenyi',file:'gisenyi-loop',a:'Gisenyi',b:'Lake Kivu beach loop',km:2.9,loop:1,look:'lakeside',group:'Hard'},
   {id:'final',file:'final-loop',a:'Zaria Court',b:'Airport and back',km:7.3,loop:1,once:1,look:'remera',group:'Grand final'},
   {id:'zaria',file:'zaria-airport',a:'Zaria Court',b:'Kigali Airport',km:2.9,look:'avenue',off:1},
@@ -44,7 +45,8 @@ const TIMES={ // light for each time of day
 // how the computer drivers behave. Your own car is the same in all three
 export const SKILLS=[{name:'Beginner',k:.89,lo:.84,hi:1,wait:5,more:8},{name:'Intermediate',k:1,lo:.9,hi:1.07,wait:1.4,more:4.5},{name:'Pro',k:1.07,lo:.97,hi:1.12,wait:.7,more:2}];
 const LEVELS=TRIPS.filter(t=>!t.off),won=mem.get('won',{}); // won: road id > the hardest mode it was won in, 1 to 3
-const open=id=>{const i=LEVELS.findIndex(t=>t.id===id);return i<=0||!!won[id]||!!won[LEVELS[i-1].id]};
+// an extra road opens with the road it names and never holds back the next one
+const open=id=>{const t=LEVELS.find(t=>t.id===id),main=LEVELS.filter(t=>!t.extra),i=main.indexOf(t);return !!won[id]||(t?.extra?!!won[t.extra]:i<=0||!!won[main[i-1].id])};
 const locked=()=>opt.mode==='power'&&!open(opt.trip);
 const goodLaps=t=>t.km>3.3?1:2; // keeps a race to a few minutes
 const Q={low:{px:1,shadow:0,post:0,view:420,grid:12,trees:.45,aniso:2},medium:{px:1.25,shadow:1024,post:0,view:700,grid:16,trees:.75,aniso:4},high:{px:1.75,shadow:2048,post:1,view:1000,grid:24,trees:1,aniso:8}};
@@ -108,7 +110,7 @@ let shown=null;
 async function loadTrip(){
   const t=trip(),job=loadTrip.n=(loadTrip.n||0)+1;state='load';document.body.dataset.state='load';hud.loading(names());
   try{cache[t.file]=cache[t.file]||await hud.fetch(`${base}data/${t.file}.json`)}catch(e){if(job===loadTrip.n)await noRoad();return}if(job!==loadTrip.n)return;
-  const d=cache[t.file];if(d.real&&!d.tex){const L=new T.TextureLoader(),one=(f,c)=>L.loadAsync(`${base}data/${t.file}-${f}.webp`).then(x=>{if(c)x.colorSpace=T.SRGBColorSpace;x.anisotropy=8;return x});try{d.tex=await Promise.all([one('ground',0),one('sky',1),...['kigali-street','clay-tiles',t.look==='remera'?'paving-zigzag':'paving-clay'].map(f=>L.loadAsync(`${base}assets/${f}.webp`).then(x=>{x.colorSpace=T.SRGBColorSpace;x.anisotropy=8;if(f!=='kigali-street')x.wrapS=x.wrapT=T.RepeatWrapping;return x}))])}catch{if(job===loadTrip.n)await noRoad();return}if(job!==loadTrip.n)return}if(!d.real)await oldPics();if(d.tex)[tex.ground,tex.sat,tex.street,tex.tiles,tex.clay]=d.tex;let a=0,b=d.n-1;if(t.s){a=d.stops[t.s[0]][1];b=d.stops[t.s[1]][1]}if(opt.swap&&!t.loop)[a,b]=[b,a];
+  const d=cache[t.file];if(d.real&&!d.tex){const L=new T.TextureLoader(),one=(f,c)=>L.loadAsync(`${base}data/${t.file}-${f}.webp`).then(x=>{if(c)x.colorSpace=T.SRGBColorSpace;x.anisotropy=8;return x});try{d.tex=await Promise.all([one('ground',0),one('sky',1),...['kigali-street','clay-tiles',t.look==='remera'?'paving-zigzag':t.look==='nyamirambo'?'paving-hex':'paving-clay'].map(f=>L.loadAsync(`${base}assets/${f}.webp`).then(x=>{x.colorSpace=T.SRGBColorSpace;x.anisotropy=8;if(f!=='kigali-street')x.wrapS=x.wrapT=T.RepeatWrapping;return x}))])}catch{if(job===loadTrip.n)await noRoad();return}if(job!==loadTrip.n)return}if(!d.real)await oldPics();if(d.tex)[tex.ground,tex.sat,tex.street,tex.tiles,tex.clay]=d.tex;let a=0,b=d.n-1;if(t.s){a=d.stops[t.s[0]][1];b=d.stops[t.s[1]][1]}if(opt.swap&&!t.loop)[a,b]=[b,a];
   await new Promise(r=>setTimeout(r,30));endRace();if(world){world.dispose();world=null}route=new Route(d,a,b);route.laps=laps();world=new World(scene,route,tex,Q[opt.quality],{names:names(),look:t.look||'country'});car=new Car(route);car.auto=opt.gears==='auto';setTime();hud.route(route,names());shown={trip:opt.trip,swap:opt.swap,laps:opt.laps};
   const i=route.startI;let left=1,total=0,h=0;while(left>0){left=world.update(route.x[i],route.z[i],i,6);total=Math.max(total,left);hud.build(1-left/Math.max(1,total));if(++h%2===0)await new Promise(r=>setTimeout(r,0));if(job!==loadTrip.n)return}
   toMenu();if(room)net.send({t:'ready',v:1})}

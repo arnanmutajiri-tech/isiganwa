@@ -18,7 +18,7 @@ export const palmStrip=(r,i)=>convention(r)&&(i=r.w(i),i>=502||i<=34);
 export const shady=(r,i)=>nyaru(r)&&(i=r.w(i),i>=790||i<=150);
 // nothing grows between the road and the KIGALI letters, so that drivers see them
 // and in Musanze neither on the forecourts of the main street nor before the Food Court and the petrol station
-export const openView=(r,i,s)=>r.n===858?s<0&&known(r,'Centenary House')&&(i=r.w(i),i>=757&&i<=768):r.n===703&&known(r,'Goico Plaza')&&(i=r.w(i),s<0?i>=634&&i<=674||i<=80&&i%16!==9:i>=636&&i<=664||i>=48&&i<=64);
+export const openView=(r,i,s)=>r.n===858?s<0&&known(r,'Centenary House')&&(i=r.w(i),i>=757&&i<=768):r.n===703&&known(r,'Goico Plaza')?(i=r.w(i),s<0?i>=634&&i<=674||i<=80&&i%16!==9:i>=636&&i<=664||i>=48&&i<=64):r.n===461&&(r.real?.bus||[]).some(b=>b[2]==='Kwanyiranuma')&&(i=r.w(i),i<=67||i>=439||i>=116&&i<=204||i>=208&&i<=250);
 // the planted strip along one piece of road: ground cover, royal palms, in a row
 export function strip(world,G,tree,at,i,hw){const r=world.r;for(let k=0;k<2;k++){const a=at(i,hw),b=at(i+1,hw),q=(l,t)=>{const A=at(i,l),B=at(i+1,l);return[lerp(A[0],B[0],t),lerp(A[1],B[1],t),lerp(A[2],B[2],t)]},t0=k/2,t1=(k+1)/2;for(let m=0;m<3;m++){const l0=hw+.3+m*1.15,l1=l0+1.15,c=BED[hash(i*6+k*3+m,71)*3|0].map(v=>v*(.92+.2*hash(i*6+k*3+m,72))),up=(p,h)=>[p[0],p[1]+h,p[2]],h=.24;G.quad(up(q(l0,t0),h),up(q(l1,t0),h),up(q(l1,t1),h),up(q(l0,t1),h),null,c,[0,1,0])}}
   for(let k=0;k<5;k++){const l=hw+.6+hash(i*5+k,74)*2.6,[x,y,z]=at(i,l),[X,,Z]=at(i+1,l),t=(k+hash(i*5+k,75))/5;world.plant(tree,'grass',lerp(x,X,t),y+.1,lerp(z,Z,t),.2+.16*hash(i*5+k,76),k,.8)}
@@ -62,9 +62,9 @@ export function builder(world,K){const{r,dx,dz,rect,plain,walls,roof,crown,inset
   // take the plain house at this spot out of the map, so that the real one can stand there
   const take=(x,z,m=14)=>{for(const a of world.city.bl.values())for(let i=a.length;i--;)if(Math.hypot(a[i].x-x-dx,a[i].z-z-dz)<m)a.splice(i,1)};
   // a block on its true outline: floors stand out a little, a dark band or a pale wall round the roof
-  const block=(x,z,w,d,a,h,kind,{m=14,floors=0,edge=WHITE,top=WHITE,band=0}={})=>{take(x,z,m);const p=rect(x+dx,z+dz,w,d,a),g=p.map(q=>r.ground(q[0],q[1])),near=r.nearest(x+dx,z+dz,3),y=near?Math.max(Math.min(r.y[near.i]+.2,Math.max(...g)+.6),Math.min(...g)):Math.max(...g);plain(p,Math.min(...g)-1.5,y,STONE);walls(p,y,y+h,kind);roof(p,y+h,GREY);
+  const block=(x,z,w,d,a,h,kind,{m=14,floors=0,edge=WHITE,top=WHITE,band=0,rim=1.1}={})=>{take(x,z,m);const p=rect(x+dx,z+dz,w,d,a),g=p.map(q=>r.ground(q[0],q[1])),near=r.nearest(x+dx,z+dz,3),y=near?Math.max(Math.min(r.y[near.i]+.2,Math.max(...g)+.6),Math.min(...g)):Math.max(...g);plain(p,Math.min(...g)-1.5,y,STONE);walls(p,y,y+h,kind);roof(p,y+h,GREY);
     for(let f=1;f<floors;f++){const e=inset(p,-.45),q=y+h*f/floors;plain(e,q-.18,q+.22,edge);roof(e,q+.22,edge);roofDown(F,e,q-.18,edge.map(v=>v*.7))}
-    if(band){const e=inset(p,-1.1);plain(e,y+h,y+h+band,top);roof(e,y+h+band,GREY);roofDown(F,e,y+h,top.map(v=>v*.6))}else crown(p,y+h,1.1,top);return{p,y}};
+    if(band){const e=inset(p,-1.1);plain(e,y+h,y+h+band,top);roof(e,y+h+band,GREY);roofDown(F,e,y+h,top.map(v=>v*.6))}else if(rim)crown(p,y+h,rim,top);return{p,y}};
   // the edge of an outline that looks at the road: its ends, and the way out of the wall
   const facing=p=>{let b=null;p.forEach((s,i)=>{const e=p[(i+1)%p.length],m=[(s[0]+e[0])/2,(s[1]+e[1])/2],n=r.nearest(m[0],m[1],3);if(n&&(!b||n.d<b.d)){const l=Math.hypot(e[0]-s[0],e[1]-s[1]);let nx=(e[1]-s[1])/l,nz=-(e[0]-s[0])/l;const c=p.reduce((t,q)=>[t[0]+q[0]/p.length,t[1]+q[1]/p.length],[0,0]);if((m[0]-c[0])*nx+(m[1]-c[1])*nz<0){nx=-nx;nz=-nz}b={d:n.d,s,e,l,nx,nz}}});return b};
   const side=(i,l)=>{i=r.w(i);return[r.x[i]-r.tz[i]*l,r.z[i]+r.tx[i]*l]};

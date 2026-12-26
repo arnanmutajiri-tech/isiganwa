@@ -218,6 +218,7 @@ for r,g in inf:
     i,sd,l=along(x,z)
     if r['class']=='bus_stop' and l<18 and all(abs(i-b[0])>8 or b[1]!=sd for b in bus):bus.append([i,sd,(r['names'] or {}).get('primary') or ''])
     if r['class']=='crossing' and l<5 and all(abs(i-b)>6 for b in cross):cross.append(i)
+cross+=KEEP.get('cross',[]);bus=[[i,s,KEEP.get('bus_names',{}).get(n,n)] for i,s,n in bus] # crossings seen in photos, and names to change
 sg=[];used=set()
 for a,f,c,n in seg:
     if not n or not re.match(r'K[GKN] \d+',n):continue

@@ -1,1 +1,1 @@
-{"blocks": [["Stadium west", 30.043513, -1.978167, 8, "west"], ["Stadium east", 30.044613, -1.978037, 8, "east"], ["Mosque", 30.046452, -1.979469, 8, "mosque"]], "dry": 0.76, "brick": [], "flat": [[-17, -127, 0.2525, 0.968, 64, 50, 1621.8, 30]]}
+{"blocks": [["Stadium west", 30.043513, -1.978167, 8, "west"], ["Stadium east", 30.044613, -1.978037, 8, "east"], ["Mosque", 30.046452, -1.979469, 8, "mosque"]], "dry": 0.76, "brick": [], "flat": [[-17, -127, 0.2525, 0.968, 64, 50, 1621.8, 30]], "bus_names": {"Kuryanyuma Tax Park": "Kuryanyuma"}}
