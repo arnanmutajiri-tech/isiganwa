@@ -26,6 +26,7 @@ export const TRIPS=[
   {id:'nyarutarama',file:'nyarutarama-loop',a:'Nyarutarama',b:'Golf course loop',km:4.3,loop:1,look:'hills',group:'Easy'},
   {id:'kimironko',file:'kimironko-loop',a:'Kimironko',b:'Market loop',km:4.5,loop:1,look:'street',group:'Medium'},
   {id:'city',file:'city-loop',a:'City centre',b:'City Hall loop',km:3.4,loop:1,look:'downtown',group:'Medium'},
+  {id:'rugunga',file:'rugunga-loop',a:'Murugunga',b:'Valley loop',km:3.6,loop:1,look:'valley',group:'Medium',extra:'city'},
   {id:'musanze',file:'musanze-loop',a:'Musanze',b:'Volcano loop',km:2.8,loop:1,look:'highland',group:'Medium'},
   {id:'convention',file:'kcc-loop',a:'Convention Centre',b:'Kigali Heights loop',km:2.1,loop:1,look:'convention',group:'Hard'},
   {id:'pele',file:'pele-loop',a:'Nyamirambo',b:'Pelé Stadium loop',km:2.3,loop:1,look:'nyamirambo',group:'Hard'},

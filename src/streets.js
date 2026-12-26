@@ -62,7 +62,7 @@ export function builder(world,K){const{r,dx,dz,rect,plain,walls,roof,crown,inset
   // take the plain house at this spot out of the map, so that the real one can stand there
   const take=(x,z,m=14)=>{for(const a of world.city.bl.values())for(let i=a.length;i--;)if(Math.hypot(a[i].x-x-dx,a[i].z-z-dz)<m)a.splice(i,1)};
   // a block on its true outline: floors stand out a little, a dark band or a pale wall round the roof
-  const block=(x,z,w,d,a,h,kind,{m=14,floors=0,edge=WHITE,top=WHITE,band=0,rim=1.1}={})=>{take(x,z,m);const p=rect(x+dx,z+dz,w,d,a),g=p.map(q=>r.ground(q[0],q[1])),near=r.nearest(x+dx,z+dz,3),y=near?Math.max(Math.min(r.y[near.i]+.2,Math.max(...g)+.6),Math.min(...g)):Math.max(...g);plain(p,Math.min(...g)-1.5,y,STONE);walls(p,y,y+h,kind);roof(p,y+h,GREY);
+  const block=(x,z,w,d,a,h,kind,{m=14,floors=0,edge=WHITE,top=WHITE,band=0,rim=1.1,high=0}={})=>{take(x,z,m);const p=rect(x+dx,z+dz,w,d,a),g=p.map(q=>r.ground(q[0],q[1])),near=high?null:r.nearest(x+dx,z+dz,3),y=high?lerp(Math.min(...g),Math.max(...g),.6):near?Math.max(Math.min(r.y[near.i]+.2,Math.max(...g)+.6),Math.min(...g)):Math.max(...g);plain(p,Math.min(...g)-1.5,y,STONE);walls(p,y,y+h,kind);roof(p,y+h,GREY);
     for(let f=1;f<floors;f++){const e=inset(p,-.45),q=y+h*f/floors;plain(e,q-.18,q+.22,edge);roof(e,q+.22,edge);roofDown(F,e,q-.18,edge.map(v=>v*.7))}
     if(band){const e=inset(p,-1.1);plain(e,y+h,y+h+band,top);roof(e,y+h+band,GREY);roofDown(F,e,y+h,top.map(v=>v*.6))}else if(rim)crown(p,y+h,rim,top);return{p,y}};
   // the edge of an outline that looks at the road: its ends, and the way out of the wall

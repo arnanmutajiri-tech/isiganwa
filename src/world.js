@@ -5,7 +5,9 @@ import {clamp,lerp,smooth,hash} from './route.js';
 import {atArena,behindArena,fence} from './arena-road.js';
 import {buildPlace,placeSize,lightPlaces} from './places.js';
 import {City,landmarks,ST} from './city.js';
-import {palmStrip,shady,openView,strip as greenStrip} from './streets.js';
+import {palmStrip,shady,openView as openAt,strip as greenStrip} from './streets.js';
+import {atRugunga} from './rugunga.js';
+const openView=(r,i,s)=>openAt(r,i,s)||atRugunga(r,i,s);
 import {facades as FA,plants as PL} from '../assets/pictures.js';
 // how each road is dressed: which trees, painted walls, kerbs, flags
 export const LOOKS={
@@ -13,6 +15,7 @@ export const LOOKS={
   garden:{trees:[['avocado',.42],['cypress',.74],['palm',.86],['banana',1]],kerb:['#d9d8d2','#d9d8d2'],paint:['#f1ede2','#d9cbb0','#b9c4b0','#c9a98a'],hedge:1},
   street:{trees:[['palm',.2],['avocado',.55],['banana',.9],['cypress',1]],kerb:['#0d0d0d','#e8b21c'],paint:['#f2b321','#1f9a9a','#d8432f','#2f6fc0','#e46a9a','#3fa35a','#f0e6cf'],bold:1,bunting:1},
   nyamirambo:{trees:[['avocado',.55],['palm',.8],['cypress',1]],kerb:['#0d0d0d','#e6e4dc'],paint:['#e8d59a','#efe7d6','#cfd6cc','#d9a26a','#8fb0b8','#c9c4b8','#dfe0da'],hex:1,brace:1,slabs:1},
+  valley:{trees:[['palm',.34],['avocado',.86],['cypress',1]],kerb:['#0d0d0d','#e6e4dc'],paint:['#efe7d6','#e8dcc2','#d8b98f','#e6d3b5','#cfd3cf','#c98f66','#dfe0da'],yellow:1,dashes:1,zig:1,twin:1},
   remera:{trees:[['avocado',.7],['cypress',1]],kerb:['#0d0d0d','#d9d8d2'],paint:['#efe7d6','#e8dcc2','#d8b98f','#e6d3b5','#cfd3cf','#c98f66'],yellow:1,dashes:1,zig:1,twin:1},
   convention:{trees:[['palm',.5],['avocado',.85],['cypress',1]],kerb:['#0d0d0d','#d9d8d2'],paint:['#efe7d6','#e8dcc2','#f1ede2','#e6d3b5','#cfd3cf','#d8b98f'],palms:1,yellow:1,twin:1},
   downtown:{trees:[['avocado',1],['palm',.7]],kerb:['#0d0d0d','#d9d8d2'],paint:['#efe7d6','#e8dcc2','#d9cbb0','#d9a183','#cfd3cf','#e3d6a8'],lamp:1},
@@ -113,7 +116,7 @@ float mow=smoothstep(.55,.8,min(k.r,k.g)),sa=smoothstep(.55,.8,min(k.g,k.b));c0=
     q(p(in0,-b,0),p(-in0,-b,0),p(-in0,-b,top),p(in0,-b,top),[f.in,0,1-f.in,top/H]);const F=new Geo(0,1),c=lin(f.roof),Q=(...v)=>{F.quad(...v,null,c);F.quad(v[1],v[0],v[3],v[2],null,c)};
     if(f.ridge){const l=(f.ridge[0]-.5)*W,r=(f.ridge[1]-.5)*W,o=.5;Q(p(-a,b,e-.05),p(l,0,H-.15),p(l,0,H-.15),p(-a,-b-o,e-.05));Q(p(a,-b-o,e-.05),p(r,0,H-.15),p(r,0,H-.15),p(a,b,e-.05));Q(p(a,-b-o,e),p(-a,-b-o,e),p(l,0,H-.1),p(r,0,H-.1));Q(p(-a,b,e-.12),p(a,b,e-.12),p(a,-b,e-.12),p(-a,-b,e-.12))}else Q(p(-in0,b-.3,top),p(in0,b-.3,top),p(in0,-b,top),p(-in0,-b,top));
     const m=new T.MeshStandardMaterial({map:pic,vertexColors:true,alphaTest:.5,roughness:f.glass?.35:.8,emissive:0xffffff,emissiveMap:pic,emissiveIntensity:(this.night||0)*.1});this.picM=this.picM||[];this.picM.push(m);pic.anisotropy=8;this.root.add(G.mesh(m,3),F.mesh(this.mProp,3))}
-  landmark(i,name,end){const D=PLACES[name],r=this.r;if(!D)return;const ex=r.real&&r.real.places.find(p=>p[0]===name);if(ex){const g=buildPlace(name,Geo,this.tex,this.night||0),[,x,z,a]=ex,[W,,Dp]=placeSize(name),y=i==null?r.ground(x,z):r.y[r.w(i)]-.05;if(i==null)i=r.nearest(x,z,8)?.i??0;g.position.set(x,y,z);g.rotation.y=a;g.updateMatrixWorld(true);this.root.add(g);const P=new Geo(0,1);P.box(x,y-7,z,W+2,7.1,Dp,-a,lin('#a8674c'));this.root.add(P.mesh(this.mProp,2));(this.place=this.place||[]).push({name,k:i,x,z,l:0,g});return}if(r.real)return;const own=placeSize(name),key=D[0],[W,H,Dp]=own||D.slice(1),off=Math.round((W*.5+(end?6:-4))/r.step)*(end?1:1);let best=null;
+  landmark(i,name,end){const D=PLACES[name],r=this.r;if(!D)return;const ex=r.real&&r.real.places.find(p=>p[0]===name);if(ex){const g=buildPlace(name,Geo,this.tex,this.night||0),[,x,z,a]=ex,[W,,Dp]=placeSize(name),y=i==null?r.ground(x,z):r.y[r.w(i)]-.05;if(i==null)i=r.nearest(x,z,8)?.i??0;g.position.set(x,y,z);g.rotation.y=a;g.updateMatrixWorld(true);this.root.add(g);const P=new Geo(0,1);P.box(x,y-7,z,W+2,7.1,Dp,-a,lin(name==='Zaria Court'?'#a78468':'#a8674c'));this.root.add(P.mesh(this.mProp,2));(this.place=this.place||[]).push({name,k:i,x,z,l:0,g});return}if(r.real)return;const own=placeSize(name),key=D[0],[W,H,Dp]=own||D.slice(1),off=Math.round((W*.5+(end?6:-4))/r.step)*(end?1:1);let best=null;
     for(const s of[1,-1])for(const j of[off,off+6,off-5,off+12]){const k=r.w(i+j),tx=r.tx[k],tz=r.tz[k];let l=r.hw+8,ok=0;for(let t=0;t<14&&!ok;t++,l+=3){ok=1;for(let a=-50;a<=50&&ok;a+=2){const q=r.w(k+a),dx=r.x[q]-(r.x[k]-tz*s*(l+Dp/2)),dz=r.z[q]-(r.z[k]+tx*s*(l+Dp/2)),u=Math.abs(dx*tx+dz*tz),v=Math.abs(-dx*tz+dz*tx);if(u<W/2+r.hw+5&&v<Dp/2+r.hw+5)ok=0}}if(!ok)continue;const x=r.x[k]-tz*s*(l+Dp/2),z=r.z[k]+tx*s*(l+Dp/2),g=r.dem(x,z)-r.y[k],cost=l+Math.abs(g)*1.5+Math.abs(j-off)*1.2+(s<0?3:0);if(!best||cost<best.cost)best={k,s,l,x,z,tx,tz,cost}}
     if(!best)return;const{k,s,x,z,tx,tz,l}=best,rot=Math.atan2(tz,tx),y=r.y[k]-.05,R=Math.hypot(W,Dp)/2+2;
     for(let c=0;c<r.nch;c++)r.bld[c]=r.bld[c].filter(b=>Math.hypot(b.x-x,b.z-z)>R+Math.max(b.a,b.b)*.5);r.bld[k/r.CH|0].push({x,z,a:W,b:Dp,r:rot,lm:1,k});

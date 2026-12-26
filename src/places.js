@@ -1,6 +1,7 @@
 // Real places, modelled in code. Every building faces +z, stands on y = 0 and is centred on x.
 import * as T from '../vendor/three.js';
 const C=h=>{const c=new T.Color(h);return[c.r,c.g,c.b]},WH=[1,1,1];
+const clay=[1.6,1.12,.92];
 const cream=C('#e8d6a2'),maroon=C('#4a1717'),navy=C('#223f74'),ochre=C('#b9862f'),dark=C('#17191c'),conc=C('#a39d92'),steel=C('#6f757b');
 const white=C('#d6d6cf'),line=C('#a9aaa5'),tan=C('#bfa58d'),brown=C('#6b442c'),sand=C('#cfae84'),timber=C('#a2632b'),green=C('#2c5a4c'),leaf=C('#2d4a22'),blueC=C('#1d63c4');
 class Kit{
@@ -8,7 +9,7 @@ class Kit{
   box(x,y,z,w,h,d,c,r=0,g=this.G){g.box(x,y,z,w,h,d,r,c)}
   // glass shows one lit or dark window for each cell
   glass(a,b,h0,h1,nu,nv,c=WH){this.W.quad([a[0],h0,a[1]],[b[0],h0,b[1]],[b[0],h1,b[1]],[a[0],h1,a[1]],[0,0,nu/8,nv/8],c)}
-  brick(x,y,z,w,h,d,r=0){const co=Math.cos(r),s=Math.sin(r),P=(a,b,k)=>[x+a*co-b*s,k,z+a*s+b*co],p=[[-w/2,d/2],[w/2,d/2],[w/2,-d/2],[-w/2,-d/2]];for(let i=0;i<4;i++){const a=p[i],b=p[(i+1)%4],L=i%2?d:w;this.B.quad(P(...a,y),P(...b,y),P(...b,y+h),P(...a,y+h),[0,y/2.2,L/2.2,(y+h)/2.2],WH)}}
+  brick(x,y,z,w,h,d,r=0,c=WH){const co=Math.cos(r),s=Math.sin(r),P=(a,b,k)=>[x+a*co-b*s,k,z+a*s+b*co],p=[[-w/2,d/2],[w/2,d/2],[w/2,-d/2],[-w/2,-d/2]];for(let i=0;i<4;i++){const a=p[i],b=p[(i+1)%4],L=i%2?d:w;this.B.quad(P(...a,y),P(...b,y),P(...b,y+h),P(...a,y+h),[0,y/2.2,L/2.2,(y+h)/2.2],c)}}
   tube(x,y,z,r,h,g,c,a0=0,a1=Math.PI*2,n=20,uv=2.2){for(let i=0;i<n;i++){const s=a0+(a1-a0)*i/n,e=a0+(a1-a0)*(i+1)/n,A=[x+Math.sin(s)*r,z+Math.cos(s)*r],B=[x+Math.sin(e)*r,z+Math.cos(e)*r],u0=s*r/uv,u1=e*r/uv;g.quad([A[0],y,A[1]],[B[0],y,B[1]],[B[0],y+h,B[1]],[A[0],y+h,A[1]],g===this.W?[i/8,0,(i+1)/8,h/3/8]:[u0,y/uv,u1,(y+h)/uv],c)}}
   // flat-topped shape with any outline (anticlockwise seen from above when y points up is handled by drawing both sides)
   slab(p,y,h,c,lift){const n=p.length,g=this.G,Y=i=>y+(lift?lift[i]:0);let cx=0,cz=0,cy=0;p.forEach((q,i)=>{cx+=q[0]/n;cz+=q[1]/n;cy+=Y(i)/n});for(let i=0;i<n;i++){const j=(i+1)%n,a=[p[i][0],Y(i),p[i][1]],b=[p[j][0],Y(j),p[j][1]],m=[cx,cy,cz],up=q=>[q[0],q[1]+h,q[2]];g.quad(a,b,up(b),up(a),null,c);g.quad(b,a,up(a),up(b),null,c);for(const[u,v,w]of[[up(a),up(b),up(m)],[b,a,m]]){g.quad(u,v,w,w,null,c);g.quad(v,u,w,w,null,c)}}}
@@ -37,16 +38,19 @@ const LIST={
     k.slab([[-8,14.5],[8,14.5],[9,5],[-9,5]],5,.9,tan);for(const x of[-6.6,-5.2,5.2,6.6])for(const z of[13.3])k.tube(x,0,z,.42,5,k.G,white,0,6.283,12);
     for(const s of[-1,1])for(let i=0;i<5;i++){const x=s*(12.5+i*5.4);k.slab([[x-2.5,12.6],[x+2.5,12.6],[x+2.5,17],[x-2.5,17]],2.5,.12,blueC);k.box(x,0,14.8,.1,2.5,.1,steel)}
     const g=k.sign('KIGALI INDEPENDENT UNIVERSITY',13.4,1,'#1b2e6b');g.position.set(0,23.6,5);return[g]}},
-  'Zaria Court':{size:[66,18,30],make(k){ // balcony wing, round brick tower with a timber canopy, green pavilion
-    const F=3.45,x0=-12,L=42,z=2;k.box(x0,0,z-6,L,F*4+.6,10,sand);for(let f=0;f<4;f++){const y=f*F;k.box(x0,y+F-.28,z+.55,L+.5,.62,3.1,sand);k.glass([x0-L/2,z-.95],[x0+L/2,z-.95],y+.1,y+F-.3,20,1,[1,1,1]);for(let i=0;i<=10;i++)k.brick(x0-L/2+i*L/10,y,z+.3,.42,F-.2,2.5);if(f)for(const h of[.62,.84,1.06])k.box(x0,y+h,z+1.95,L,.05,.05,conc)}
-    k.box(x0,F*4+.1,z-5,L+1.2,.5,14.2,sand);
-    const tx=13.5;k.tube(tx,0,z+1,4.2,17.6,k.B,WH,0,6.283,28);k.brick(tx+5.6,0,z-4,11,10.4,11);k.box(tx+5.6,10.4,z-4,11.4,.5,11.4,conc);k.tube(tx,17.6,z+1,4.35,.4,k.G,conc,0,6.283,28);k.slab(Array.from({length:14},(_,i)=>[tx+Math.sin(i/14*6.283)*4.3,z+1+Math.cos(i/14*6.283)*4.3]),17.6,.3,conc);
-    k.glass([tx+2.6,z+1.56],[tx+10.6,z+1.56],4,9.6,6,2,[1.5,1.2,.9]);for(const h of[3.6,6.8])k.box(tx+6.6,h,z+1.5,8.4,.35,.3,conc);k.box(tx+7,13.6,z-3.2,13,.4,12,conc);for(const p of[[tx+12.8,z+2.4],[tx+12.8,z-8]])k.box(p[0],0,p[1],.5,16.5,.5,conc);k.glass([tx+3,z+2.7],[tx+13,z+2.7],14,15,5,.4,[1,1,1]);
-    k.slab([[tx-3.6,z+6],[tx+17.5,z+7.5],[tx+16.5,z-11],[tx-2,z-10]],16.6,.45,timber,[1.2,3.4,2.4,.6]);k.slab([[tx-3.7,z+6.1],[tx+17.7,z+7.7],[tx+16.7,z-11.1],[tx-2.1,z-10.1]],17.1,.2,green,[1.2,3.4,2.4,.6]);
-    // pavilion with the green eight-sided roof
-    const px=-14,pz=11,o=Array.from({length:8},(_,i)=>[px+Math.sin((i+.5)*Math.PI/4)*7,pz+Math.cos((i+.5)*Math.PI/4)*5]);k.slab(o,3.7,.3,timber);k.slab(o,4,.45,green);for(const q of o)k.box(px+(q[0]-px)*.72,0,pz+(q[1]-pz)*.72,.22,3.8,.22,dark);
-    k.box(12,0,14.4,24,.5,.5,conc);for(let i=0;i<=40;i++)k.box(i*.6,.4,14.6,.05,1.7,.05,dark);for(let i=0;i<9;i++)k.box(1+i*2.8,.3,13.2,2.2,.9+.3*(i%3),1.2,leaf);
-    const g=k.sign('ZARIA COURT',19,2.3,'#e3e4e6');g.position.set(12,1.75,15.1);return[g]}}
+  'Zaria Court':{size:[84,18,27],make(k){ // seen from the square (north): the rooms with their balconies to the right, the round brick tower, the open terraces under a big timber roof, and the pool deck to the left
+    const F=3.45,zc=-1.5,H=F*4+.6,rust=C('#7c4028'),grey=C('#8f9294');
+    k.box(20,0,zc,32,H,8,sand);for(const s of[1,-1]){for(let f=0;f<4;f++){const y=f*F;k.box(20,y+F-.28,zc+s*5.25,32,.62,2.5,sand);s>0?k.glass([4,zc+4.03],[36,zc+4.03],y+.1,y+F-.3,16,1):k.glass([36,zc-4.03],[4,zc-4.03],y+.1,y+F-.3,16,1);for(let i=0;i<=8;i++)k.box(4+i*4,y,zc+s*5.2,.3,F-.2,2.3,i%2?rust:sand);if(f)for(const h of[.62,.84,1.06])k.box(20,y+h,zc+s*6.4,32,.05,.05,conc)}}
+    k.box(20,H,zc,32.4,.45,13.4,sand);k.box(16,H+.4,zc+1,9,1.1,4,grey);k.box(27,H+.4,zc-2,8,.9,3,grey);k.box(26,H+.4,zc+3,10,.6,1.6,white);k.box(9,H+.4,zc-1,5,3,6,tan);
+    // the far end: brick with round corners and thin grey bands
+    k.brick(37.25,0,zc,2.5,H+1,13,0,clay);k.brick(39.75,0,zc,2.5,H+1,8,0,clay);for(const s of[1,-1])k.tube(38.5,0,zc+s*4,2.5,H+1,k.B,clay,0,6.283,20);for(let f=1;f<=4;f++){const y=f*F;k.box(39.76,y,zc,2.54,.3,8,grey);for(const s of[1,-1])k.tube(38.5,y,zc+s*4,2.53,.3,k.G,grey,0,6.283,20)}
+    k.brick(1,0,zc-1.5,6,H+2.6,10,0,clay);k.box(1,H+2.6,zc-1.5,6.3,.4,10.3,conc);k.tube(0,0,3.4,3.7,17.6,k.B,clay,0,6.283,26);for(const y of[4.2,7.6,10.9,14])k.tube(0,y,3.4,3.74,.4,k.G,conc,0,6.283,26);k.slab(Array.from({length:14},(_,i)=>[Math.sin(i/14*6.283)*3.8,3.4+Math.cos(i/14*6.283)*3.8]),17.6,.3,conc);
+    // brick ground floor under the terraces and the pool deck
+    k.brick(-22,0,zc,40,4.2,16,0,clay);k.box(-22,4.2,zc,40.6,.5,16.6,conc);for(const[a,b]of[[-17,-5],[-32,-24]]){k.glass([a,zc+8.05],[b,zc+8.05],.3,3.5,(b-a)/1.5,1,[1.5,1.2,.9]);k.glass([b,zc-8.05],[a,zc-8.05],.3,3.5,(b-a)/1.5,1,[1.5,1.2,.9])}for(const s of[1,-1])k.box(-31,5.6,zc+s*8,22,.06,.06,steel);for(let i=0;i<12;i++)for(const s of[1,-1])k.box(-42+i*2,4.7,zc+s*8,.06,.95,.06,steel);
+    for(const x of[-18.6,-12.6,-6.6])for(const s of[1,-1])k.box(x,4.7,zc+s*6.6,.5,9.6,.5,conc);for(const y of[7.6,10.9,14])k.box(-10,y,zc,18.4,.45,14.4,conc);
+    k.glass([-15,zc+4.8],[-3,zc+4.8],4.8,7.5,8,1,[1.5,1.2,.9]);k.glass([-3,zc-4.8],[-15,zc-4.8],4.8,7.5,8,1,[1.5,1.2,.9]);k.box(-9,4.7,zc,12,2.9,9.5,rust);k.brick(-8,8.05,zc,13,2.85,12.6,0,clay);k.glass([-12.5,zc+6.36],[-5,zc+6.36],8.4,10.6,5,1);k.glass([-5,zc-6.36],[-12.5,zc-6.36],8.4,10.6,5,1);
+    for(const y of[11.35,14.45])for(const s of[1,-1]){k.box(-10,y+1,zc+s*7,18,.06,.06,steel);for(let i=0;i<10;i++)k.box(-19+i*2,y,zc+s*7,.06,1,.06,steel)}for(const x of[-17,-9,-3])for(const s of[1,-1])k.box(x,14.4,zc+s*4,.3,3,.3,dark);
+    const cv=[[1,zc+8.5],[-21.5,zc+10],[-20.5,zc-9.5],[1,zc-8.5]],up=[.3,1.9,1.5,0];k.slab(cv,17,.4,timber,up);k.slab(cv.map(q=>[q[0]*1.01,(q[1]-zc)*1.01+zc]),17.4,.3,green,up);return[]}}
 };
 export const placeSize=n=>LIST[n]&&LIST[n].size;
 let mats=null;
