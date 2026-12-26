@@ -26,11 +26,11 @@ export const TRIPS=[
   {id:'nyarutarama',file:'nyarutarama-loop',a:'Nyarutarama',b:'Golf course loop',km:4.3,loop:1,look:'hills',group:'Easy'},
   {id:'kimironko',file:'kimironko-loop',a:'Kimironko',b:'Market loop',km:4.5,loop:1,look:'street',group:'Medium'},
   {id:'city',file:'city-loop',a:'City centre',b:'City Hall loop',km:3.4,loop:1,look:'downtown',group:'Medium'},
-  {id:'rugunga',file:'rugunga-loop',a:'Murugunga',b:'Valley loop',km:3.6,loop:1,look:'valley',group:'Medium',extra:'city'},
+  {id:'rugunga',file:'rugunga-loop',a:'Murugunga',b:'Valley loop',km:3.6,loop:1,look:'valley',group:'Medium'},
   {id:'musanze',file:'musanze-loop',a:'Musanze',b:'Volcano loop',km:2.8,loop:1,look:'highland',group:'Medium'},
   {id:'convention',file:'kcc-loop',a:'Convention Centre',b:'Kigali Heights loop',km:2.1,loop:1,look:'convention',group:'Hard'},
   {id:'pele',file:'pele-loop',a:'Nyamirambo',b:'Pelé Stadium loop',km:2.3,loop:1,look:'nyamirambo',group:'Hard'},
-  {id:'biryogo',file:'nyamirambo-main',a:'Nyamirambo',b:'Main street loop',km:1.8,loop:1,look:'nyamirambo',group:'Hard',extra:'pele'},
+  {id:'biryogo',file:'nyamirambo-main',a:'Nyamirambo',b:'Main street loop',km:1.8,loop:1,look:'nyamirambo',group:'Hard'},
   {id:'gisenyi',file:'gisenyi-loop',a:'Gisenyi',b:'Lake Kivu beach loop',km:2.9,loop:1,look:'lakeside',group:'Hard'},
   {id:'final',file:'final-loop',a:'Zaria Court',b:'Airport and back',km:7.3,loop:1,once:1,look:'remera',group:'Grand final'},
   {id:'zaria',file:'zaria-airport',a:'Zaria Court',b:'Kigali Airport',km:2.9,look:'avenue',off:1},
@@ -45,17 +45,14 @@ const TIMES={ // light for each time of day
   sunset:{sky:'sunset',el:7,sun:0xffb07c,si:2.6,hemi:.8,fog:0xc98a78,fd:.00022,exp:1.05,top:0x51395c,lamps:.55},
   night:{sky:null,el:38,sun:0x9db8ff,si:.6,hemi:1.5,fog:0x0b111c,fd:.00030,exp:1.15,top:0x0a1122,lamps:1}};
 // how the computer drivers behave. Your own car is the same in all three
-export const SKILLS=[{name:'Beginner',k:.89,lo:.84,hi:1,wait:5,more:8},{name:'Intermediate',k:1,lo:.9,hi:1.07,wait:1.4,more:4.5},{name:'Pro',k:1.07,lo:.97,hi:1.12,wait:.7,more:2}];
+export const SKILLS=[{name:'Beginner',k:.89,lo:.84,hi:1,wait:5,more:8},{name:'Intermediate',k:1,lo:.9,hi:1.07,wait:1.4,more:4.5},{name:'Hard',k:1.07,lo:.97,hi:1.12,wait:.7,more:2}];
 const LEVELS=TRIPS.filter(t=>!t.off),won=mem.get('won',{}); // won: road id > the hardest mode it was won in, 1 to 3
-// an extra road opens with the road it names and never holds back the next one
-const open=id=>{const t=LEVELS.find(t=>t.id===id),main=LEVELS.filter(t=>!t.extra),i=main.indexOf(t);return !!won[id]||(t?.extra?!!won[t.extra]:i<=0||!!won[main[i-1].id])};
-const locked=()=>opt.mode==='power'&&!open(opt.trip);
 const goodLaps=t=>t.km>3.3?1:2; // keeps a race to a few minutes
 const Q={low:{px:1,shadow:0,post:0,view:420,grid:12,trees:.45,aniso:2},medium:{px:1.25,shadow:1024,post:0,view:700,grid:16,trees:.75,aniso:4},high:{px:1.75,shadow:2048,post:1,view:1000,grid:24,trees:1,aniso:8}};
 const phone=matchMedia('(pointer:coarse)').matches;
 const opt=Object.assign({trip:'remera',laps:1,skill:0,swap:0,time:'day',rain:0,gears:'auto',quality:phone?'medium':'high',steer:'wheel',mode:'power',shoot:1,hit:'umuriro',aid:'vuba',hit2:'inkuba',aid2:'ingabo',car:'umusambi',car2:'ingwe',name:''},mem.get('options',{}));if(!(phone?['clock','power','friends']:['clock','power','friends','duo']).includes(opt.mode))opt.mode='power';
 if(phone&&!mem.get('sharp',0)){opt.quality='medium';mem.set('sharp',1)} // phones used to start on low
-if(!TRIPS.some(t=>t.id===opt.trip&&!t.off)){opt.trip='remera';opt.swap=0}if(![1,2,3].includes(opt.laps))opt.laps=1;if(!SKILLS[opt.skill])opt.skill=0;opt.car=kindOf(opt.car);opt.car2=kindOf(opt.car2);if(locked())opt.trip=LEVELS.filter(t=>open(t.id)).pop().id;if(!TIMES[opt.time])opt.time='day';if(!Q[opt.quality])opt.quality='medium';
+if(!TRIPS.some(t=>t.id===opt.trip&&!t.off)){opt.trip='remera';opt.swap=0}if(![1,2,3].includes(opt.laps))opt.laps=1;if(!SKILLS[opt.skill])opt.skill=0;opt.car=kindOf(opt.car);opt.car2=kindOf(opt.car2);if(!TIMES[opt.time])opt.time='day';if(!Q[opt.quality])opt.quality='medium';
 
 let R,scene,cam,sun,hemi,dome,composer,fx,bloom,pm,tex={},route,world,car,model,rain,ghostT=0,state='load',view=mem.get('view',0),fov=62,shake=0,camP=V(),camL=V(),t0=0,time=0,count=0,lapS=0,done=false,wrong=0,mute=mem.get('mute',false),lights=null,orbit=0,back=0,envT=null,race=null,clock=0,cps=[],roster=null,room=null,guest=false,goMsg=null,sent=0,coach=null,lesson=false;
 const snd=new Sound(),hud=new Hud(),cache={};
@@ -111,7 +108,7 @@ const bestKey=()=>`best.${opt.trip}.${kind()}`;
 async function oldPics(){if(tex.L3!==undefined)return;const L=new T.TextureLoader();await Promise.all(PICS.map(k=>L.loadAsync(`${base}assets/${k}.webp`).then(t=>{t.colorSpace=T.SRGBColorSpace;tex[k]=t},()=>{tex[k]=null})))}
 // a road that can't be fetched: go back to the one before, or start on any road that is saved here
 async function noRoad(){if(world&&shown){Object.assign(opt,shown);mem.set('options',opt);hud.sync();toMenu();hud.toast(navigator.onLine?'That road didn’t load. Please try again':'That road isn’t saved on this device yet. Open it once with internet and it will be');return}
-  for(const t of LEVELS)if(t.id!==opt.trip&&(opt.mode!=='power'||open(t.id))&&await offline.has(`data/${t.file}.json`)){opt.trip=t.id;opt.swap=0;hud.sync();return loadTrip()}hud.fail()}
+  for(const t of LEVELS)if(t.id!==opt.trip&&await offline.has(`data/${t.file}.json`)){opt.trip=t.id;opt.swap=0;hud.sync();return loadTrip()}hud.fail()}
 let shown=null;
 async function loadTrip(){
   const t=trip(),job=loadTrip.n=(loadTrip.n||0)+1;state='load';document.body.dataset.state='load';hud.loading(names());
@@ -174,9 +171,9 @@ function raceNews(w,a,b){if(coach){if(w==='used')coach.heard(ATTACKS.includes(a)
 function finish(){if(race){race.me.end=time;state='done';done=true;document.body.dataset.state='done';snd.beep(880,.5);if(room)net.send({t:'end',time});hud.result(race,names(),room?guest?'guest':'host':null,room?null:level(race.rank===1));return}
   if(online){const e={road:roadKey(),time,cp:cps.slice(0,9),dev,name:opt.name,phone};post(e).then(r=>{if(r)hud.place(r.place);else if(!navigator.onLine){later(e);hud.placeLater()}showTop()})}
   done=true;state='done';document.body.dataset.state='done';const k=bestKey(),b=mem.get(k,null),nb=b==null||time<b;if(nb)mem.set(k,time);snd.beep(880,.5);hud.finish(time,nb?null:b,names(),route.length*route.laps/time*3.6)}
-// a win opens the next road. What the player is told, and which road comes next
-function level(win){const i=LEVELS.findIndex(t=>t.id===opt.trip),nx=LEVELS[i+1],was=nx&&open(nx.id);if(win){won[opt.trip]=Math.max(won[opt.trip]||0,opt.skill+1);mem.set('won',won);hud.sync()}
-  if(!nx)return{say:win?'You won the grand final. All of Isiganwa is yours!':'Come first to win the grand final.'};const n=nx.once?'the grand final':nx.a;return win?{say:was?`Next is ${n}.`:`You opened level ${i+2}: ${n}.`,next:nx.id}:{say:was?'':`Come first to open level ${i+2}: ${n}.`}}
+// every road is open from the start; a win is kept and suggests the next road
+function level(win){const i=LEVELS.findIndex(t=>t.id===opt.trip),nx=LEVELS[i+1];if(win){won[opt.trip]=Math.max(won[opt.trip]||0,opt.skill+1);mem.set('won',won);hud.sync()}
+  if(!nx)return{say:win?'You won the grand final. All of Isiganwa is yours!':'Come first to win the grand final.'};return win?{say:`Next is ${nx.once?'the grand final':nx.a}.`,next:nx.id}:{say:'Come first to win this road.'}}
 // ---- offline: everything is saved after the first visit, and a newer version takes over at the menu
 let newer=false;function fresh(){offline.more();if(newer&&!room&&!(document.activeElement&&document.activeElement.matches('input')))parent.location.reload()}
 const keep=()=>offline.start(()=>{newer=true;if(!window.ok||state==='menu')fresh()});if(offline.saved)keep();
@@ -192,7 +189,7 @@ function act(a,e){
   if(a==='mute'){if(duo&&e&&e.code==='KeyM')return;mute=!mute;mem.set('mute',mute);hud.toast(mute?'Sound off':'Sound on')}
   if((a==='attack'||a==='help')&&race&&state==='drive'){const who=duo?owner(e?.code):0;race.use(duo?race.own[who]:race.me,a==='attack'?0:1,(duo?duo[who].pad.back:inp.back)?1:0)}if((a==='nexthit'||a==='nextaid')&&race&&(state==='drive'||state==='count')){const o=duo?owner(e?.code):0;race.change(duo?race.own[o]:race.me,a==='nexthit'?0:1)}if(a==='reset2'){if(duo&&state==='drive'){const p=duo[1];if(p.c.alive)p.car.reset(p.car.i,-route.hw*.4)}return}
   if(e&&e.code==='Escape'&&(document.fullscreenElement||document.webkitFullscreenElement)){full();return}
-  if(a==='full')full();if(a==='enter'){if(document.activeElement&&document.activeElement.matches('button,a'))return;if(state==='menu'&&!locked())go()}
+  if(a==='full')full();if(a==='enter'){if(document.activeElement&&document.activeElement.matches('button,a'))return;if(state==='menu')go()}
   if(state==='drive'||state==='count'){if(a==='view'){view=(view+1)%3;mem.set('view',view);snap(1);hud.toast(['Behind the car','Bonnet','Inside'][view])}if(a==='lights')lights=!lights;if(a==='pause')pause(true);if(a==='reset'&&state==='drive'&&(!race||race.me.alive))car.reset(car.i,route.hw*.4);if((a==='up'||a==='down')&&!duo){if(car.auto){car.auto=false;hud.toast('Manual gears')}car.shift(a==='up'?1:-1)}}
   else if(a==='pause'&&state==='pause')pause(false)}
 function pause(p){inp.letGo();if(p){if(room)hud.toast('Your friends are still driving');pause.was=state;state='pause';document.body.dataset.state='pause';hud.pause()}else{state=pause.was||'drive';document.body.dataset.state='drive'}}
@@ -259,7 +256,7 @@ function easier(){const k=P2.next;Object.assign(P2,{t:0,n:0,was:0,idle:0,stop:0,
 const roadKey=()=>`${opt.trip}.${kind()}`;
 async function showTop(){const k=roadKey();hud.top(null);if(!online||opt.mode!=='clock')return;const t=await top(k);if(k===roadKey()&&opt.mode==='clock')hud.top(t)}
 function setLaps(){if(!route)return;route.laps=laps();if(state==='menu'){hud.menu(mem.get(bestKey(),null));showTop()}}
-function go(){if(locked())return;whole();if(opt.mode!=='friends'){drive();return}if(room&&!guest)net.send({t:'start'})}
+function go(){whole();if(opt.mode!=='friends'){drive();return}if(room&&!guest)net.send({t:'start'})}
 function enter(code,fresh){opt.name=hud.myName();mem.set('options',opt);hud.roomNote(fresh?'Opening your room':'Looking for the room');net.join(code,opt.name,fresh)}
 function leaveRoom(){net.leave();room=null;guest=false;hud.room(null)}
 // the online server has its own list of roads; if a new road isn't on it yet, friends race on another one
@@ -274,7 +271,7 @@ function heard(m){
   else if(race){if(m.t==='s')race.hear(m.id,m.d);else if(m.t==='left'){const c=race.all.find(o=>o.id===m.id);if(c)hud.toast(`${c.name} left`);race.gone(m.id)}else race.heard(m)}}
 async function start(){
   try{initGL()}catch(e){console.error(e);hud.fail('This browser can’t show 3D graphics. Try Chrome, Edge or Safari on another device.');return}
-  hud.bind({opt,TRIPS,LEVELS,won,open,locked,names,learn,learned:()=>mem.get('learned',0),next:nextLevel,save:()=>mem.set('options',opt),best:()=>mem.get(bestKey(),null),bestOf:id=>mem.get(`best.${id}.0`,null),drive:go,trip:()=>{if(opt.mode==='power')opt.laps=goodLaps(trip());shareSet();loadTrip()},time:()=>{shareSet();setTime();lights=TIMES[opt.time].lamps>0||!!opt.rain},mode:()=>{if(opt.mode!=='friends'&&room)leaveRoom();hud.sync();showTop()},make:()=>enter(newCode(),1),enter:c=>enter(c,0),leave:leaveRoom,share:shareSet,car:changeCar,laps:()=>{shareSet();setLaps()},isGuest:()=>guest,power:k=>{if(!race||duo||state!=='drive')return;const i=ATTACKS.includes(k)?0:1,m=race.me;m.kit[i]=k;race.use(m,i,inp.back?1:0)},online,quality:()=>{world.q=Q[opt.quality];world.again();setQuality()},steer:steering,gears:()=>{car.auto=opt.gears==='auto'},resume:()=>pause(false),menu:toMenu,race:()=>{lesson=false;drive()},again:()=>{if(room){if(!guest)net.send({t:'lobby'})}else drive()},full,view:()=>act('view'),reset:()=>act('reset'),pause:()=>act('pause')});
+  hud.bind({opt,TRIPS,LEVELS,won,names,learn,learned:()=>mem.get('learned',0),next:nextLevel,save:()=>mem.set('options',opt),best:()=>mem.get(bestKey(),null),bestOf:id=>mem.get(`best.${id}.0`,null),drive:go,trip:()=>{if(opt.mode==='power')opt.laps=goodLaps(trip());shareSet();loadTrip()},time:()=>{shareSet();setTime();lights=TIMES[opt.time].lamps>0||!!opt.rain},mode:()=>{if(opt.mode!=='friends'&&room)leaveRoom();hud.sync();showTop()},make:()=>enter(newCode(),1),enter:c=>enter(c,0),leave:leaveRoom,share:shareSet,car:changeCar,laps:()=>{shareSet();setLaps()},isGuest:()=>guest,power:k=>{if(!race||duo||state!=='drive')return;const i=ATTACKS.includes(k)?0:1,m=race.me;m.kit[i]=k;race.use(m,i,inp.back?1:0)},online,quality:()=>{world.q=Q[opt.quality];world.again();setQuality()},steer:steering,gears:()=>{car.auto=opt.gears==='auto'},resume:()=>pause(false),menu:toMenu,race:()=>{lesson=false;drive()},again:()=>{if(room){if(!guest)net.send({t:'lobby'})}else drive()},full,view:()=>act('view'),reset:()=>act('reset'),pause:()=>act('pause')});
   if(phone||matchMedia('(any-pointer:coarse)').matches&&innerWidth<1100){inp.touch.on=true;document.body.classList.add('touch')}inp.bindTouch(document);steering(0);
   // leaving the page pauses the race, and an iPhone needs a touch to bring the sound back
   // in the turned game, names and codes are typed in a box outside it

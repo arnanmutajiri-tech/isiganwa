@@ -12,7 +12,7 @@ try:
     g.on('console',lambda m:bad.append(m.text[:200]) if m.type=='error' else None);g.on('pageerror',lambda e:bad.append(str(e)[:400]))
     g.add_init_script("if(!localStorage.getItem('isiganwa.options')){localStorage.setItem('isiganwa.sharp','1');localStorage.setItem('isiganwa.options',JSON.stringify({quality:'low'}))}")
     g.goto('http://localhost:8131/index.html?game');g.wait_for_function('window.ok',timeout=40000)
-    print('fresh start:',g.evaluate("[game.opt.trip,game.opt.skill,game.opt.laps,document.querySelectorAll('#trips .shut').length+' locked']"))
+    print('fresh start:',g.evaluate("[game.opt.trip,game.opt.skill,game.opt.laps]"))
     if not os.environ.get('SKIP'):
       (g.tap if phone else g.click)('#learn');g.wait_for_function("game.state==='drive'",timeout=120000);g.evaluate(DRIVE);shot=0;g.evaluate("n=>{for(;n-->1;)game.coach.next()}",int(os.environ.get('FROM','1')))
       text=lambda:g.evaluate("[document.querySelector('#cstep').textContent,document.querySelector('#ctext').textContent,[...document.querySelectorAll('#ckeys kbd')].map(k=>k.textContent).join(' + '),[...document.querySelectorAll('.point')].map(k=>k.id).join()]")
@@ -51,7 +51,7 @@ try:
             print('result',g.evaluate("window.testEnd()"));g.wait_for_timeout(300);print(' ',g.evaluate("[game.state,document.querySelector('#dn').textContent,document.querySelector('#da').textContent,document.querySelector('#next').hidden,localStorage.getItem('isiganwa.won')]"))
             if not win:g.click('#again');g.wait_for_function("game.state==='drive'",timeout=120000)
         g.screenshot(path=f'{out}/won.jpg',type='jpeg',quality=80);g.click('#next');g.wait_for_function("game.state==='menu'&&game.opt.trip==='zone'",timeout=30000);print('next level loaded',g.evaluate("[game.opt.laps,document.querySelector('#lv').textContent]"));g.screenshot(path=f'{out}/menu2.jpg',type='jpeg',quality=80)
-        g.click('#trips button[data-id=city]');print('locked road says:',g.evaluate("[game.opt.trip,document.querySelector('#toast').textContent]"));g.click('[data-opt=mode] button[value=clock]');print('clock mode locked roads:',g.evaluate("document.querySelectorAll('#trips .shut').length"))
+        g.evaluate("document.querySelector('#trips button[data-id=final]').click()");g.wait_for_function("game.opt.trip==='final'&&!document.querySelector('#go').disabled",timeout=60000);print('the last road opens without winning the others:',g.evaluate("[game.opt.trip,document.querySelector('#go').textContent,document.querySelector('#lv').textContent]"))
         g.reload();g.wait_for_function('window.ok',timeout=40000);print('after closing and coming back:',g.evaluate("localStorage.getItem('isiganwa.won')"))
     print('errors',[x for x in bad if 'REFUSED' not in x]);b.close()
 finally: srv.kill()

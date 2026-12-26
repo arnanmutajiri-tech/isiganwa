@@ -20,7 +20,7 @@ A 3D racing game on real Rwandan roads. No build step: open `index.html` through
 - `src/convention.js` the Convention Centre hill: dome, hall, hotel, the office blocks and the square.
 - `tools/sources/fetch.py` gets building heights, tree heights and satellite colours for a new place. `tools/real.py` adds the real neighbourhood to a road made by `tools/routes.py`; `tools/city-atlas.py` makes the wall pictures.
 - `src/coach.js` the lesson that teaches the buttons, and the reminders in Beginner races.
-- Levels: the order of `TRIPS` in `src/main.js`, from the easiest road to the hardest. Winning a power race opens the next one (saved on the device). `SKILLS` in the same file sets how fast the computer drivers are and how often they attack. Friends, 2 players and Clock can use every road.
+- Levels: the order of `TRIPS` in `src/main.js`, from the easiest road to the hardest. Every road is open from the start; wins are saved on the device. `SKILLS` in the same file sets how fast the computer drivers are and how often they attack. Friends, 2 players and Clock can use every road.
 - Offline: after one visit the game runs without internet. `node tools/offline.mjs` writes `sw.js`, the list of saved files with a fingerprint of each; Vercel runs it on every push. A new version downloads only what changed and takes over at the menu. Friends races and the leaderboard need internet.
 - Tests: `node tools/drive-test.mjs`, `python3 tools/play-test.py`, `python3 tools/friends-test.py`, `python3 tools/duo-test.py`, `python3 tools/lesson-test.py`, `python3 tools/offline-test.py`.
 

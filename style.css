@@ -43,7 +43,7 @@ h1{font-weight:800;font-size:clamp(56px,9vw,112px);line-height:.86;letter-spacin
 #rcode{font-size:34px;letter-spacing:.08em;color:var(--y);line-height:1;-webkit-user-select:text;user-select:text}#rlist{list-style:none;padding:0;margin:8px 0}#rlist li{display:flex;gap:10px;align-items:center;padding:3px 0}#rlist i{width:14px;height:14px}#rlist small{margin-left:auto;font-size:14px;opacity:.8}#rwait{margin-bottom:10px;font-size:15px}#rnote:not(:empty){margin-top:8px;color:var(--y);font-size:15px}
 #go:disabled{opacity:.45;cursor:default}.guest [data-opt=shoot] button:not([aria-pressed=true]){opacity:.35}.guest #trips button:not([aria-pressed=true]){opacity:.35}
 #top10{margin-bottom:14px}#top10 h2{font-size:22px;font-weight:600}#top10 ol,#board{padding:0;list-style:none;counter-reset:n}#top10 li,#board li{display:flex;justify-content:space-between;counter-increment:n;padding:2px 0;font-variant-numeric:tabular-nums}#top10 li span::before,#board li span::before{content:counter(n) '  ';white-space:pre;opacity:.7}#board li{padding:5px 10px;font-size:17px}#board b,#top10 b{font-size:20px;font-weight:600}#board .me{background:var(--y);color:#111}
-#place,#power{position:absolute;display:none}.racing #place{display:flex;align-items:baseline;gap:8px;left:calc(28px + var(--sl));top:16px}#pos{font-size:92px;font-weight:800;line-height:.8;color:var(--y)}#posn{font-size:22px;font-weight:600}
+#place,#power{position:absolute;display:none}.racing #place{display:flex;align-items:baseline;gap:8px;left:calc(236px + var(--sl));top:20px;flex-wrap:wrap;width:190px}#pos{font-size:92px;font-weight:800;line-height:.8;color:var(--y)}#posn{font-size:22px;font-weight:600}
 .powers #power{display:block;right:calc(28px + var(--sr));bottom:150px;width:230px}#hp{height:12px;background:rgba(12,13,15,.6);margin-bottom:8px}#hpb{display:block;height:100%;width:100%;background:#43e07a;transition:width .2s}
 #slots{display:flex;gap:8px;justify-content:flex-end}.slot{position:relative;width:84px}.slot i{display:block;height:84px;background:center/cover;box-shadow:0 2px 10px rgba(0,0,0,.4)}.slot kbd{position:absolute;left:0;top:0;min-width:26px;padding:2px 7px;background:#0c0d0f;color:var(--ink);font:600 17px Saira,sans-serif;text-align:center}.slot b{position:absolute;right:0;top:56px;min-width:28px;padding:0 7px;background:#0c0d0f;color:var(--ink);font-size:22px;line-height:28px;text-align:center}.slot span{display:block;margin-top:4px;font-size:17px;font-weight:600;text-align:center}.none i,#touch .none{filter:grayscale(1) brightness(.5)}.no{animation:no .3s}@keyframes no{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 #warn{position:absolute;top:19%;left:0;right:0;text-align:center;font:800 40px "Saira Extra Condensed","Arial Narrow",Arial,sans-serif;color:#fff;opacity:0}#warn.on{animation:warn 1.8s}@keyframes warn{0%{opacity:0;transform:scale(1.3)}10%,75%{opacity:1;transform:none}100%{opacity:0}}
@@ -70,7 +70,7 @@ footer{right:calc(34px + var(--sr));bottom:14px;font-size:13px;max-width:calc(10
 #names{display:flex;justify-content:space-between;font-weight:600;font-size:15px}
 #line{height:10px;margin:5px 0;background:linear-gradient(90deg,var(--y) calc(var(--p,0)*100%),transparent 0),var(--stripe);background-blend-mode:multiply;box-shadow:0 1px 5px rgba(0,0,0,.4)}
 #nums{display:flex;justify-content:space-between;font-family:"Saira Extra Condensed","Arial Narrow",Arial,sans-serif;font-size:30px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
-#map{position:absolute;left:calc(22px + var(--sl));bottom:22px;width:168px;height:168px}
+#map{position:absolute;left:calc(20px + var(--sl));top:16px;width:200px;height:200px}
 #speed{position:absolute;right:calc(28px + var(--sr));bottom:22px;width:230px}
 #rev{display:flex;gap:2px;height:18px;margin-bottom:4px}#rev i{flex:1;background:rgba(12,13,15,.55)}#rev i:nth-child(even){background:rgba(244,242,236,.35)}#rev i.y{background:var(--y)}#rev i.r{background:#ff3b30}
 .v{display:flex;align-items:baseline;justify-content:flex-end;gap:8px}
@@ -111,8 +111,10 @@ footer{right:calc(34px + var(--sr));bottom:14px;font-size:13px;max-width:calc(10
 @media(max-width:640px){#trips{max-height:292px}}
 @media(max-height:620px),(max-width:640px){#trips{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-x pan-y}#trips::-webkit-scrollbar{display:none}}
 /* levels */
-#trips .n{font:800 23px/1 "Saira Extra Condensed","Arial Narrow",Arial,sans-serif;width:24px;flex:none;text-align:center;color:var(--y)}#trips button .w{margin-right:auto}#trips [aria-pressed=true] .n{color:inherit}#trips .shut{opacity:.5}#trips .shut .n{color:inherit}
-#skill{margin-top:8px}#lv{color:var(--y)}#learn{padding:0 14px;box-shadow:inset 0 0 0 1px rgba(244,242,236,.4)}#learn.new{box-shadow:inset 0 0 0 2px var(--y)}#go:disabled{padding-inline:28px}
+#trips .n{font:800 23px/1 "Saira Extra Condensed","Arial Narrow",Arial,sans-serif;width:24px;flex:none;text-align:center;color:var(--y)}#trips button .w{margin-right:auto}#trips [aria-pressed=true] .n{color:inherit}
+#skill{margin-top:8px}#skillt{margin-top:10px;font-size:15px}#skillt[hidden]{display:none}#skillt+#skill{margin-top:4px}@media(max-height:620px),(max-width:640px){#skillt{display:none}}
+#gaps{flex-basis:100%;margin-top:6px;font-size:15px;font-weight:600;line-height:1.5}#gaps p{white-space:nowrap}#gaps i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px;box-shadow:0 0 0 1.5px #111}.touch #gaps{display:none}
+.half canvas{position:absolute;right:20px;top:62px;width:150px;height:150px}#lv{color:var(--y)}#learn{padding:0 14px;box-shadow:inset 0 0 0 1px rgba(244,242,236,.4)}#learn.new{box-shadow:inset 0 0 0 2px var(--y)}#go:disabled{padding-inline:28px}
 /* lesson and reminders */
 #coach{position:absolute;top:112px;left:50%;transform:translateX(-50%);width:max-content;max-width:min(620px,60vw);background:rgba(12,13,15,.84);padding:12px 22px 14px;text-align:center;text-shadow:none}#coach p{font-size:22px;font-weight:600;line-height:1.25}#cstep{display:block;color:var(--y);font-size:15px}#cstep:empty,#ckeys:empty{display:none}
 #ckeys{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:10px}#ckeys kbd{font:600 21px Saira,sans-serif;background:var(--ink);color:#111;min-width:44px;padding:5px 13px 6px;box-shadow:inset 0 -4px 0 rgba(0,0,0,.28)}
@@ -150,7 +152,7 @@ footer{right:calc(34px + var(--sr));bottom:14px;font-size:13px;max-width:calc(10
   .opts #opts{left:0;right:0;bottom:0;padding:16px 18px calc(16px + var(--sb))}
 }
 /* driving with the thumbs, small so that the road stays in view: --w steering, --p power buttons, --g gas */
-.touch{--w:min(132px,35vh);--p:clamp(38px,11.4vh,46px);--g:min(72px,16vw);--gh:min(112px,30vh);--bh:min(84px,22vh);--map:clamp(54px,calc(100vh - var(--w) - 2*var(--p) - 50px),76px)}
+.touch{--w:min(132px,35vh);--p:clamp(38px,11.4vh,46px);--g:min(72px,16vw);--gh:min(112px,30vh);--bh:min(84px,22vh);--map:clamp(54px,calc(100vh - var(--w) - 2*var(--p) - 50px),98px)}
 #touch button{background-color:rgba(12,13,15,.42);font-size:14px;min-height:0;padding:0}#touch>button::after,.touch #tools button::after{content:'';position:absolute;inset:-5px}
 #twheel{left:calc(16px + var(--sl));bottom:calc(12px + var(--sb));width:var(--w);opacity:.85}
 [data-steer=arrows] #twheel,[data-steer=tilt] #twheel{display:none}
@@ -165,7 +167,7 @@ footer{right:calc(34px + var(--sr));bottom:14px;font-size:13px;max-width:calc(10
 .touch:not(.duo) .kit{display:none!important}
 /* nothing over the car: place, lap, time, speed and damage all sit along the top */
 .touch #map{width:var(--map);height:var(--map);top:calc(8px + var(--st))}
-.touch.racing #place{left:calc(26px + var(--map) + var(--sl));top:calc(12px + var(--st));flex-direction:column;gap:5px}.touch #pos{font-size:42px}.touch #posn{font-size:15px;line-height:1}
+.touch.racing #place{width:auto;left:calc(26px + var(--map) + var(--sl));top:calc(12px + var(--st));flex-direction:column;gap:5px}.touch #pos{font-size:42px}.touch #posn{font-size:15px;line-height:1}
 .touch #names{display:none}.touch :is(#top,#speed),.touch.powers #power{left:calc(80px + var(--map) + var(--sl));right:calc(196px + var(--sr));width:auto;transform:none;bottom:auto}
 .touch #top{top:calc(12px + var(--st))}.touch #line{margin:0 0 5px;height:7px}.touch #nums{font-size:20px}
 .touch #speed{top:calc(22px + var(--st));display:grid;justify-items:center}.touch #rev{display:none}.touch .v{gap:5px}.touch #kmh{font-size:36px}.touch #gear{font-size:20px;margin:0;min-width:14px}
