@@ -9,6 +9,7 @@ import {kivu} from './kivu.js';
 import {zariaCourt} from './zaria-court.js';
 import * as T from '../vendor/three.js';
 import {relief,RELIEF_NORMAL} from './look.js';
+import {finish} from './detail.js';
 import {clamp,lerp,hash} from './route.js';
 import {conventionArea,knownBlocks} from './convention.js';
 import {golfCourse} from './golf.js';
@@ -47,7 +48,8 @@ export class City{
     const Q=dec(d.t);for(let i=0;i<d.nt;i++)put(this.tr,Q[3*i]/10+dx,Q[3*i+1]/10+dz,[Q[3*i]/10+dx,Q[3*i+1]/10+dz,Q[3*i+2]/10,i]);
     const P=dec(d.cars);for(let i=0;i<d.nc;i++)put(this.ca,P[3*i]/10+dx,P[3*i+1]/10+dz,[P[3*i]/10+dx,P[3*i+1]/10+dz,P[3*i+2]/1000,i]);
     this.mats(t,d);
-    const pm=world.mProp,was=pm.onBeforeCompile;pm.onBeforeCompile=(s,g)=>{was&&was.call(pm,s,g);s.uniforms.cN=this.night;s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float cN;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.76,.5)*.17*max(0.,1.-cN*1.4);')}}
+    for(const pm of[world.mProp,world.mKerb]){const was=pm.onBeforeCompile;pm.onBeforeCompile=(s,g)=>{was&&was.call(pm,s,g);s.uniforms.cN=this.night;s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float cN;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.76,.5)*.17*max(0.,1.-cN*1.4);')}}
+    finish(this.mWall,2);finish(this.mPic,2);finish(this.mTile,2)}
   mats(t,d){
     const m=this.mWall=relief(new T.MeshStandardMaterial({vertexColors:true,roughness:.88}));m.onBeforeCompile=s=>{Object.assign(s.uniforms,{cT:{value:t.city},cM:{value:t.cityM},cN:this.night});
       s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 cu,cs;varying vec2 vU,vS;').replace('#include <uv_vertex>','#include <uv_vertex>\nvU=cu;vS=cs;');

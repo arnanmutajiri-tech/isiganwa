@@ -4,7 +4,8 @@ import {Car,SPEC} from './physics.js';
 import {World} from './world.js';
 import {buildCar,ready} from './car-model.js';
 import {CARS,KINDS,kindOf,paints} from './garage.js';
-import {U,Mirror,Shade,street,burn,setRelief} from './look.js';
+import {relief,U,Mirror,Shade,street,burn,setRelief} from './look.js';
+import {setDetail,finish as detailed} from './detail.js';
 import {Sound} from './audio.js';
 import {Input} from './input.js';
 import {Hud,fmt} from './hud.js';
@@ -54,12 +55,14 @@ const TIMES={ // light for each time of day
 export const SKILLS=[{name:'Beginner',k:.89,lo:.84,hi:1,wait:5,more:8},{name:'Intermediate',k:1,lo:.9,hi:1.07,wait:1.4,more:4.5},{name:'Hard',k:1.07,lo:.97,hi:1.12,wait:.7,more:2}];
 const LEVELS=TRIPS.filter(t=>!t.off),won=medals(mem),tour=new Tour(mem); // won: road id > level > 1 gold, 2 silver, 3 bronze
 const goodLaps=t=>t.km>3.3?1:2; // keeps a race to a few minutes
-const Q={low:{px:1,shadow:0,post:0,view:420,grid:12,trees:.45,aniso:2},medium:{px:1.25,shadow:1024,post:0,view:700,grid:16,trees:.75,aniso:4},high:{px:1.75,shadow:2048,post:1,view:1000,grid:24,trees:1,aniso:8}};
+const Q={low:{px:1,shadow:0,post:0,view:420,grid:12,trees:.45,aniso:2},medium:{px:1.25,shadow:1024,post:0,view:700,grid:16,trees:.75,aniso:4},high:{px:1.75,shadow:2048,post:1,view:1000,grid:24,trees:1,aniso:8},ultra:{px:0,shadow:4096,post:1,view:1400,grid:32,trees:1.35,aniso:16}};
+// "4K" draws as many points as a 4K screen has, also on a smaller screen, where it makes every edge finer. For strong computers only
+const fourK=()=>Math.min(3,Math.max(1,Math.sqrt(3840*2160/(innerWidth*innerHeight))));
 const phone=matchMedia('(pointer:coarse)').matches;
 const opt=Object.assign({trip:'remera',laps:1,skill:0,swap:0,time:'day',rain:0,gears:'auto',quality:phone?'medium':'high',steer:'wheel',mode:'power',shoot:1,hit:'umuriro',aid:'vuba',hit2:'inkuba',aid2:'ingabo',car:'umusambi',car2:'ingwe',name:''},mem.get('options',{}));if(!(phone?['clock','power','friends','tour']:['clock','power','friends','duo','tour']).includes(opt.mode))opt.mode='power';
 if(phone&&!mem.get('sharp',0)){opt.quality='medium';mem.set('sharp',1)} // phones used to start on low
 if(opt.mode==='tour'){opt.trip=tour.road(opt.skill);opt.laps=0}
-if(!TRIPS.some(t=>t.id===opt.trip&&!t.off)){opt.trip='remera';opt.swap=0}if(![1,2,3].includes(opt.laps))opt.laps=opt.mode==='tour'?goodLaps(TRIPS.find(t=>t.id===opt.trip)):1;if(!SKILLS[opt.skill])opt.skill=0;opt.car=kindOf(opt.car);opt.car2=kindOf(opt.car2);if(!TIMES[opt.time])opt.time='day';if(!Q[opt.quality])opt.quality='medium';
+if(!TRIPS.some(t=>t.id===opt.trip&&!t.off)){opt.trip='remera';opt.swap=0}if(![1,2,3].includes(opt.laps))opt.laps=opt.mode==='tour'?goodLaps(TRIPS.find(t=>t.id===opt.trip)):1;if(!SKILLS[opt.skill])opt.skill=0;opt.car=kindOf(opt.car);opt.car2=kindOf(opt.car2);if(!TIMES[opt.time])opt.time='day';if(!Q[opt.quality])opt.quality='medium';if(phone&&opt.quality==='ultra')opt.quality='high';
 
 let R,scene,cam,sun,hemi,dome,composer,fx,bloom,pm,tex={},route,world,car,model,rain,ghostT=0,state='load',view=mem.get('view',0),fov=62,shake=0,camP=V(),camL=V(),t0=0,time=0,count=0,lapS=0,done=false,wrong=0,mute=mem.get('mute',false),lights=null,orbit=0,back=0,envT=null,race=null,clock=0,cps=[],roster=null,room=null,guest=false,goMsg=null,sent=0,coach=null,lesson=false;
 const snd=new Sound(),hud=new Hud(),cache={};
@@ -74,7 +77,7 @@ function initGL(){
     fragmentShader:`varying vec3 d;uniform sampler2D map;uniform float has,az,night,env;uniform vec3 top,hor,sd,sc;float h(vec3 p){return fract(sin(dot(p,vec3(12.98,78.23,37.7)))*43758.5);}
 void main(){vec3 n=normalize(d);float e=asin(clamp(n.y,-1.,1.)),a=(atan(n.x,-n.z)-az)/3.14159;a=mod(a+.5,2.);float back=smoothstep(1.,1.5,a)*smoothstep(2.,1.5,a);float u=a>1.?2.-a:a,v=clamp(e/.62,0.,1.);
 vec3 g=mix(hor,top,pow(clamp(n.y,0.,1.),.55));vec3 c=g;if(has>.5){vec3 t=texture2D(map,vec2(clamp(u,.002,.998),.02+v*.96)).rgb;t=mix(t,g,back*.55);c=mix(t,g,smoothstep(.72,1.,v));c=mix(hor,c,smoothstep(-.01,.11,e));}
-float s=max(dot(n,sd),0.);if(night>.5){vec3 q=floor(n*220.);float st=step(.9975,h(q))*smoothstep(.02,.3,n.y);c+=st*.7*h(q+3.);c+=vec3(.75,.82,1.)*smoothstep(.99955,.9997,s)*2.;c+=vec3(.05,.07,.12)*pow(s,60.);c+=vec3(.16,.09,.04)*exp(-max(e,0.)*9.)*.35;}
+float s=max(dot(n,sd),0.);if(night>.5){vec3 q=floor(n*260.),w=fract(n*260.)-.5;float b=h(q+3.),st=step(.993,h(q))*smoothstep(.02,.3,n.y);c+=st*b*b*b*1.6*vec3(1.,.97,.9)*exp(-dot(w,w)*(60.-30.*b));c+=vec3(.75,.82,1.)*smoothstep(.99955,.9997,s)*2.;c+=vec3(.05,.07,.12)*pow(s,60.);c+=vec3(.16,.09,.04)*exp(-max(e,0.)*9.)*.35;}
 else c+=sc*(pow(s,900.)*14.+pow(s,40.)*.16);if(n.y<0.)c=mix(hor,env>.5?hor*.30:hor,smoothstep(0.,-.12,n.y));gl_FragColor=vec4(c,1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
@@ -96,7 +99,7 @@ const cars={};function garage(who,kind,color=CARS[kind].color){const id=who+kind
 function changeCar(){if(model.kind!==opt.car){const m=garage(0,opt.car);scene.remove(model.group);scene.add(m.group);model=m}if(room)net.send({t:'car',k:opt.car})}
 const shapeAll=(i=0)=>setTimeout(()=>{if(i>=KINDS.length)return;if(state==='menu')ready(KINDS[i++]);shapeAll(i)},350);
 // phones have very fine screens, so they get more pixels. `res` goes down by itself if the phone can't keep up
-let res=1;const PPX={low:1.25,medium:2,high:2},px=()=>Math.min(devicePixelRatio||1,phone?PPX[opt.quality]*res:Q[opt.quality].px);
+let res=1;const PPX={low:1.25,medium:2,high:2},px=()=>!phone&&opt.quality==='ultra'?fourK():Math.min(devicePixelRatio||1,phone?PPX[opt.quality]*res:Q[opt.quality].px);
 function size(){const w=innerWidth,h=innerHeight;R.setPixelRatio(px());R.setSize(w,h,false);composer.setPixelRatio(px());composer.setSize(w,h);mirror.size(Math.round(w*px()),Math.round(h*px()));cam.aspect=w/h;cam.updateProjectionMatrix()}
 async function loadTex(){const L=new T.TextureLoader(),one=(k,f,srgb=1,rep=1)=>new Promise(r=>L.load(base+'assets/'+f,t=>{if(srgb)t.colorSpace=T.SRGBColorSpace;if(rep)t.wrapS=t.wrapT=T.RepeatWrapping;tex[k]=t;hud.load();r()},undefined,()=>{tex[k]=null;hud.load();r()}));
   await Promise.all([one('road','road.jpg'),one('roadN','road-n.jpg',0),one('grass','grass.jpg'),one('fields','fields.jpg'),one('dirt','dirt.jpg'),one('paving','paving.jpg'),one('roof','roof.jpg'),one('brick','brick.jpg'),one('facades','facades.jpg',1,0),one('city','city.webp',1,0),one('cityM','city-m.webp',0,0),one('plants','plants.webp',1,0),one('sky-sunrise','sky-sunrise.jpg',1,0),one('sky-day','sky-day.jpg',1,0),one('sky-sunset','sky-sunset.jpg',1,0),one('sky-rain','sky-rain.jpg',1,0)])}
@@ -107,7 +110,7 @@ function setTime(){
   sun.color.set(k.sun);sun.intensity=k.si*(wet?night?.7:.22:1);hemi.intensity=k.hemi*(wet?1.5:1);hemi.color.copy(top).lerp(new T.Color(0xffffff),.45);hemi.groundColor.set(night?0x0a0a0c:0x57462f);scene.fog.color.copy(f);scene.fog.density=k.fd*(wet?3.2:1);R.toneMappingExposure=k.exp;
   u.env.value=1;const s=new T.Scene(),d=dome.clone();s.add(d);const tm=R.toneMapping;R.toneMapping=T.NoToneMapping;if(envT)envT.dispose();envT=pm.fromScene(s,0,.1,10);R.toneMapping=tm;u.env.value=0;scene.environment=envT.texture;scene.environmentIntensity=night?1.0:wet?.9:.8;
   const lamps=wet&&!night?Math.max(k.lamps,.35):k.lamps;world&&world.setNight(lamps,wet);rain.visible=!!wet;rain.material.uniforms.b.value=night?.16:.34;car&&(car.wet=wet);bloom.strength=night?.5:.24;U.uLa.value=lamps*(night?1:.45);{const w=night?.05:opt.time==='day'?wet?.42:.55:.32;U.uWall.value.setRGB(w,w*.88,w*.74).lerp(f,.15)}U.uMir.value=0;mirror.off=false;fx.uniforms.sc.value.set(k.sun);lights=lamps>0||wet}
-function setQuality(){const q=Q[opt.quality];setRelief(opt.quality==='high'?2:opt.quality==='medium'?1:0);if(mirror){mirror.off=false;U.uMir.value=0}R.shadowMap.enabled=!!q.shadow;sun.castShadow=!!q.shadow;if(q.shadow){sun.shadow.mapSize.set(q.shadow,q.shadow);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}const c=sun.shadow.camera;c.left=c.bottom=-48;c.right=c.top=48;c.near=1;c.far=420;c.updateProjectionMatrix();sun.shadow.bias=-.00025;sun.shadow.normalBias=.06}
+function setQuality(){const q=Q[opt.quality];{const n=opt.quality==='low'?0:opt.quality==='medium'?1:2;setRelief(n);setDetail(n)}if(mirror){mirror.off=false;U.uMir.value=0}R.shadowMap.enabled=!!q.shadow;sun.castShadow=!!q.shadow;if(q.shadow){sun.shadow.mapSize.set(q.shadow,q.shadow);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}const c=sun.shadow.camera;c.left=c.bottom=-48;c.right=c.top=48;c.near=1;c.far=420;c.updateProjectionMatrix();sun.shadow.bias=-.00025;sun.shadow.normalBias=.06}
   for(const k in tex)if(tex[k]){tex[k].anisotropy=q.aniso}scene.traverse(o=>{if(o.material)o.material.needsUpdate=true});size()}
 const trip=()=>TRIPS.find(t=>t.id===opt.trip);
 export const names=()=>{const t=trip();return opt.swap&&!t.loop?[t.b,t.a]:[t.a,t.b]};
@@ -140,9 +143,13 @@ function drive(){snd.start();steering();if(phone)easier();const friends=room&&go
 // kinds of material that some roads only show halfway: lit signs, fronts, painted parts without a picture, and the water of a fountain
 let extra=null;function extras(){if(extra)return extra;extra=new T.Group();const g=new T.PlaneGeometry(.01,.01),map=new T.DataTexture(new Uint8Array(4).fill(255),1,1);map.colorSpace=T.SRGBColorSpace;map.needsUpdate=true;g.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(12).fill(1),3));
   for(const o of[{map,emissiveMap:map,emissive:0xffffff,transparent:true,alphaTest:.3},{map,emissiveMap:map,emissive:0xffffff,transparent:true,alphaTest:.3,side:T.DoubleSide},{map,emissiveMap:map,emissive:0xffffff,side:T.DoubleSide},{map,emissiveMap:map,emissive:0xffffff,vertexColors:true},{map,emissiveMap:map,emissive:0xffffff,vertexColors:true,alphaTest:.5,side:T.DoubleSide},{map,vertexColors:true},{vertexColors:true}])for(const receiveShadow of[true,false]){const m=new T.Mesh(g,new T.MeshStandardMaterial(o));m.receiveShadow=receiveShadow;m.frustumCulled=false;extra.add(m)}
+  // the fronts of buildings that only come round a corner later
+  for(const foot of[0,1])for(const o of[{},{alphaTest:.5,side:T.DoubleSide}]){const m=new T.Mesh(g,detailed(new T.MeshStandardMaterial({map,emissiveMap:map,emissive:0xffffff,vertexColors:true,...o}),2,foot));m.receiveShadow=true;m.frustumCulled=false;extra.add(m)}
+  for(const fine of[0,1])for(const alphaTest of[0,.5]){const k=relief(new T.MeshStandardMaterial({map,emissiveMap:map,emissive:0xffffff,vertexColors:true,alphaTest})),m=new T.Mesh(g,fine?detailed(k,2):k);m.receiveShadow=true;m.frustumCulled=false;extra.add(m)}
+  {const m=new T.Mesh(g,detailed(new T.MeshStandardMaterial({vertexColors:true}),1));m.receiveShadow=true;m.frustumCulled=false;extra.add(m)}
   const jet=new T.Mesh(g,new T.MeshBasicMaterial({transparent:true,opacity:.5,depthWrite:false}));jet.frustumCulled=false;extra.add(jet);return extra}
 // draws every effect of a power race once, behind the first picture of the start
-function warm(){const m=race.me,s=m.shield;m.p.copy(car.p);const end=race.P.warm(car.p,new T.Vector3(0,0,-1).applyQuaternion(car.q));m.shield=1;m.place(0);m.shieldM.visible=m.fl.visible=true;spray.add(car.p.x,car.p.y,car.p.z,0,0,0,MIST,.1,.1);const x=extras();x.position.copy(car.p);scene.add(x);draw(.001);scene.remove(x);end();m.shield=s;m.place(0);snap(1);draw(.001)}
+function warm(){const m=race.me,s=m.shield;m.p.copy(car.p);const end=race.P.warm(car.p,new T.Vector3(0,0,-1).applyQuaternion(car.q));m.shield=1;m.place(0);m.shieldM.visible=m.fl.visible=true;spray.add(car.p.x,car.p.y,car.p.z,0,0,0,MIST,.1,.1);const x=extras();x.position.copy(car.p);scene.add(x);draw(.001);scene.remove(x);if(!Q[opt.quality].post)R.compile(world.root,cam,scene);end();m.shield=s;m.place(0);snap(1);draw(.001)}
 function settle(c=car){for(let i=0;i<240;i++)c.step(1/300,{gas:0,brake:0,steer:0,hand:0,hold:1});c.v.set(0,0,0)}
 // ---- two players on one computer
 let duo=null,model2=null,halves=null;
@@ -259,7 +266,7 @@ function frame(n){requestAnimationFrame(frame);R.info.reset();const dt=Math.min(
   if(duo){if(state!=='pause'){logicDuo(dt);duo.forEach((p,i)=>world.update(p.car.p.x,p.car.p.z,p.car.i,1,i));drawDuo(dt)}}else if(state!=='pause'||room){logic(dt);world.update(car.p.x,car.p.z,car.i,1);draw(dt)}snd.update(car,view===2,opt.rain,!mute&&(state==='drive'||state==='count'||state==='done'));
   if(phone){if(raw<.5&&state==='drive'&&time>2)pace(raw);return}
   // if the device can't keep up, step the graphics down once
-  if(raw<.5&&state==='drive'){fps+=(1/Math.max(raw,.004)-fps)*.03;if(fps<46&&time>4&&opt.quality==='high'){fx.uniforms.ao.value=0;if(opt.rain)mirror.off=true}if(fps<29&&time>4){slow+=dt;if(slow>3){slow=0;fps=45;const k=opt.quality==='high'?'medium':opt.quality==='medium'?'low':null;if(k){opt.quality=k;world.q=Q[k];world.again();setQuality();hud.toast(`Graphics set to ${k} for a smoother drive`)}}}else slow=0}}
+  if(raw<.5&&state==='drive'){fps+=(1/Math.max(raw,.004)-fps)*.03;if(fps<46&&time>4&&(opt.quality==='high'||opt.quality==='ultra')){fx.uniforms.ao.value=0;if(opt.rain)mirror.off=true}if(fps<(opt.quality==='ultra'?40:29)&&time>4){slow+=dt;if(slow>3){slow=0;fps=45;const k={ultra:'high',high:'medium',medium:'low'}[opt.quality];if(k){opt.quality=k;world.q=Q[k];world.again();setQuality();hud.toast(`Graphics set to ${k} for a smoother drive`)}}}else slow=0}}
 // phones: every two seconds, if the drive isn't smooth, draw fewer pixels, then simpler graphics. If fewer pixels don't help
 // (some phones hold everything at 30 pictures a second to save battery), go back to the sharp picture
 const P2={t:0,n:0,was:0,idle:0,stop:0};

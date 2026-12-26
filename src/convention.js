@@ -1,6 +1,7 @@
 // The hill of the Kigali Convention Centre: the woven dome, the hall, the hotel round its garden, the two office blocks beside
 // the square, and the fountain on the square. Outlines are the real ones, heights come from the building height map.
 import * as T from '../vendor/three.js';
+import {finish} from './detail.js';
 import {lerp,hash} from './route.js';
 import {mtnCentre} from './mtn-centre.js';
 const col=new T.Color(),lin=h=>{col.set(h);return[col.r,col.g,col.b]},W1=[1,1,1];
@@ -34,7 +35,7 @@ export const FRONTS={
   hall:[18,6,()=>front(1024,341,(x,n)=>{x.fillStyle='#cfc4b0';x.fillRect(0,0,1024,341);for(let i=0;i<16;i++){glass(x,i*64+5,34,54,307,i+900,196);x.fillStyle='rgba(20,30,34,.45)';x.fillRect(i*64+5,34,54,307);if(i%5===1){n.fillStyle='#4a3313';n.fillRect(i*64+5,120,54,221)}}x.fillStyle='#8d8371';x.fillRect(0,28,1024,8)})],
   // the big hall: upright wooden slats
   slats:[16,8,()=>front(1024,512,(x,n)=>{x.fillStyle='#e3ddd0';x.fillRect(0,0,1024,512);for(let i=0;i<64;i++){const v=hash(i,33);if(i%16<10){x.fillStyle=`hsl(25 38% ${32+v*14}%)`;x.fillRect(i*16+2,70,9,380);n.fillStyle=`hsl(34 80% ${12+v*12}%)`;n.fillRect(i*16+11,70,5,380)}}})]};
-const made={},frontMat=(k,out)=>{const t=made[k]=made[k]||FRONTS[k][2](),m=new T.MeshStandardMaterial({map:t[0],emissiveMap:t[1],emissive:0xffffff,emissiveIntensity:0,vertexColors:true,roughness:.42,metalness:.12,...(FRONTS[k][3]?{alphaTest:.5,side:T.DoubleSide,roughness:.85,metalness:0}:{})});m.userData.glow=.7;out.push(m);return m};
+const made={},frontMat=(k,out)=>{const t=made[k]=made[k]||FRONTS[k][2](),m=new T.MeshStandardMaterial({map:t[0],emissiveMap:t[1],emissive:0xffffff,emissiveIntensity:0,vertexColors:true,roughness:.42,metalness:.12,...(FRONTS[k][3]?{alphaTest:.5,side:T.DoubleSide,roughness:.85,metalness:0}:{})});m.userData.glow=.7;finish(m,2,FRONTS[k][1]<9);out.push(m);return m};
 // the dome's skin, nine turns high and once round: pale panes in a woven frame by day. By night each turn is lit from the ramp below it:
 // green at the bottom, gold and copper above it, then blue up to the top. The colours change part of the way round, as the ramp climbs
 function skin(){return front(2048,1152,(x,n)=>{const R=9,h=128,N=32,w=64;for(let r=0;r<R;r++)for(let i=0;i<N;i++){const X=i*w,Y=(R-1-r)*h,c=hash(i>>2,r*3+1)*3,b=r+i/N,k=b<2.55?0:b<4.1?1:b<4.65?2:3,HUE=[146,33,17,226][k],SAT=[88,52,46,90][k],LUM=[19,34,29,31][k];for(let t=0;t<4;t++){const v=hash(i*4+t,r+11),P=[[X,Y,X+w,Y],[X+w,Y,X+w,Y+h],[X+w,Y+h,X,Y+h],[X,Y+h,X,Y]][t],go=q=>{q.beginPath();q.moveTo(P[0],P[1]);q.lineTo(P[2],P[3]);q.lineTo(X+w/2,Y+h/2);q.closePath();q.fill()};x.fillStyle=`hsl(${c<1.6?34+v*10:205} ${c<1.6?20+v*14:10+v*8}% ${34+v*22}%)`;go(x);n.fillStyle=`hsl(${HUE+v*6-3} ${SAT}% ${LUM+v*6}%)`;go(n)}}
