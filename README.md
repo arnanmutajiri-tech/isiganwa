@@ -30,3 +30,5 @@ The game is always shown sideways. On a phone `src/start.js` puts the game in a 
 ## How it looks
 
 `src/look.js` holds the finer looks: valley mist and sun haze, the wet road with lamp and tail light streaks, the street mirrored in the rain (High only, it switches itself off if the computer slows down), buildings sliding over the paint, exhaust flames. `assets/car-shade.js` and `assets/under.webp` are the soft shadows on and under the car, worked out in Blender with `tools/bake-car.py`; run it again if the shape of the car changes.
+
+The road in front of BK Arena (`src/arena-road.js`), the arena's front, the pavement (`assets/paving-zigzag.webp`, cut from a photo by `tools/paving-photo.py`), the drain covers, the yellow centre line and the night colours of the Convention Centre dome follow Arnan's own photos of December 2026. The big screen shows the name of the game, because what it really shows changes with every event.
