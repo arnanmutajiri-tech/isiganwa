@@ -50,7 +50,7 @@ try:
             g.evaluate("""w=>{const r=game.race;for(const c of r.all)if(!c.me){if(w){c.s=game.route.startI;c.end=null}}}""",win)
             print('result',g.evaluate("window.testEnd()"));g.wait_for_timeout(300);print(' ',g.evaluate("[game.state,document.querySelector('#dn').textContent,document.querySelector('#da').textContent,document.querySelector('#next').hidden,localStorage.getItem('isiganwa.won')]"))
             if not win:g.click('#again');g.wait_for_function("game.state==='drive'",timeout=120000)
-        g.screenshot(path=f'{out}/won.jpg',type='jpeg',quality=80);g.click('#next');g.wait_for_function("game.state==='menu'&&game.opt.trip==='zone'",timeout=30000);print('next level loaded',g.evaluate("[game.opt.laps,document.querySelector('#lv').textContent]"));g.screenshot(path=f'{out}/menu2.jpg',type='jpeg',quality=80)
+        g.screenshot(path=f'{out}/won.jpg',type='jpeg',quality=80);g.click('#next');g.wait_for_function("game.state==='menu'&&game.opt.trip==='nyarutarama'",timeout=30000);print('next level loaded',g.evaluate("[game.opt.laps,document.querySelector('#lv').textContent]"));g.screenshot(path=f'{out}/menu2.jpg',type='jpeg',quality=80)
         g.evaluate("document.querySelector('#trips button[data-id=final]').click()");g.wait_for_function("game.opt.trip==='final'&&!document.querySelector('#go').disabled",timeout=60000);print('the last road opens without winning the others:',g.evaluate("[game.opt.trip,document.querySelector('#go').textContent,document.querySelector('#lv').textContent]"))
         g.reload();g.wait_for_function('window.ok',timeout=40000);print('after closing and coming back:',g.evaluate("localStorage.getItem('isiganwa.won')"))
     print('errors',[x for x in bad if 'REFUSED' not in x]);b.close()

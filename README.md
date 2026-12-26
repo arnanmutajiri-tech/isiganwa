@@ -17,7 +17,7 @@ A 3D racing game on real Rwandan roads. No build step: open `index.html` through
 - `link` in `tools/routes.py` joins two streets by a short piece that the map does not have.
 - `src/nyamirambo-street.js` the two roads in Nyamirambo from the friend's third set of clips: the rows of clothes shops, the building with wavy balconies, the green and the white mosque. The main street road is `nyamirambo-main`; its paving comes from `tools/paving-hex.py`.
 - `src/kimironko.js` Kimironko: the market with its yellow gables, its stalls, the shops on KG 11 Avenue and the Anglican church.
-- `src/zone.js` The economic zone in Masoro: factory halls (`sheds` in `tools/real-zone-loop.json`), grain silos, the mill and trucks.
+- `src/zone.js` The economic zone in Masoro: factory halls (`sheds` in `tools/real-zone-loop.json`), grain silos, the mill and trucks. Hidden from the menu for now (`off:1` in `TRIPS`, `src/main.js`).
 - `src/lakeside.js` Gisenyi: the beach, boats, straw umbrellas, hotels and villas by Lake Kivu. The lake level comes from `lake` in `tools/routes.py`, the sand and the park trees from `beach` and `woods` in `tools/real-gisenyi-loop.json`.
 - `src/convention.js` the Convention Centre hill: dome, hall, hotel, the office blocks and the square.
 - `tools/sources/fetch.py` gets building heights, tree heights and satellite colours for a new place. `tools/real.py` adds the real neighbourhood to a road made by `tools/routes.py`; `tools/city-atlas.py` makes the wall pictures.

@@ -24,7 +24,7 @@ const PICS=['L3','L5','L6','L7','L8']; // pictures of the finish buildings
 export const TRIPS=[
   // the levels, from the easiest road to the hardest: how many tight bends, how narrow, how steep, how long
   {id:'remera',file:'zaria-loop',a:'Zaria Court',b:'Amahoro Stadium loop',km:3.9,loop:1,look:'remera',group:'Easy'},
-  {id:'zone',file:'zone-loop',a:'Economic Zone',b:'Factory loop',km:2.9,loop:1,look:'industry',group:'Easy'},
+  {id:'zone',file:'zone-loop',a:'Economic Zone',b:'Factory loop',km:2.9,loop:1,look:'industry',group:'Easy',off:1}, // hidden until it has been filmed (January 2027): take off:1 away to bring it back
   {id:'nyarutarama',file:'nyarutarama-loop',a:'Nyarutarama',b:'Golf course loop',km:4.3,loop:1,look:'hills',group:'Easy'},
   {id:'kimironko',file:'kimironko-loop',a:'Kimironko',b:'Market loop',km:4.5,loop:1,look:'street',group:'Medium'},
   {id:'city',file:'city-loop',a:'City centre',b:'City Hall loop',km:3.4,loop:1,look:'downtown',group:'Medium'},
