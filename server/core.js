@@ -7,15 +7,17 @@ export const metres=k=>{const[id,v]=String(k).split('.'),l=LOOPS[id];return!ROAD
 const TIMES=['sunrise','day','sunset','night'],BAD=/f+u+c+k|sh[i1]t|b[i1]tch|n[i1]gg|c+u+n+t|d[i1]ck|p[o0]rn|r[a4]pe|h[i1]tler|inyenzi|interahamwe/i;
 export const cleanName=s=>{s=String(s||'').normalize('NFKC').replace(/[^\p{L}\p{N} .'-]/gu,'').replace(/\s+/g,' ').trim().slice(0,14);return!s||BAD.test(s.replace(/[ .'-]/g,''))?'Driver':s};
 export const COLORS=['#d3222b','#1f6fd6','#1f9d57','#e9e7df','#e8702a','#7d3fc4'];
+// the cars of src/garage.js. They only look different
+export const CARS=['umusambi','ingwe','kagoma','ingagi','intashya'];
 const num=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b;
 export class Room{
   constructor(){this.p=new Map();this.o={trip:'remera',swap:0,laps:3,time:'day',rain:0,power:1};this.phase='lobby';this.n=0;this.t0=0}
   say(m,not){const s=JSON.stringify(m);for(const[id,c]of this.p)if(id!==not)try{c.send(s)}catch{}}
-  state(){const players=[...this.p].map(([id,c])=>({id,name:c.name,color:c.color,ready:c.ready}));for(const[id,c]of this.p)try{c.send(JSON.stringify({t:'room',you:id,host:this.host,players,o:this.o,phase:this.phase}))}catch{}}
+  state(){const players=[...this.p].map(([id,c])=>({id,name:c.name,color:c.color,car:c.car,ready:c.ready}));for(const[id,c]of this.p)try{c.send(JSON.stringify({t:'room',you:id,host:this.host,players,o:this.o,phase:this.phase}))}catch{}}
   // returns the player's id, or a reason why they can't come in
   join(send,name,fresh){if(!this.p.size){if(!fresh)return{no:'That room isn’t open. Check the code, or make a new room.'};this.phase='lobby'}if(this.p.size>=6)return{no:'That room is full. Six drivers is the most.'};if(this.phase==='race')return{no:'They are racing now. Try again when the race is over.'};
     const id='p'+String(++this.n).padStart(3,'0'),used=new Set([...this.p.values()].map(c=>c.color));let nm=cleanName(name);const names=new Set([...this.p.values()].map(c=>c.name));for(let i=2;names.has(nm);i++)nm=cleanName(name).slice(0,12)+' '+i;
-    this.p.set(id,{send,name:nm,color:COLORS.find(c=>!used.has(c)),ready:false,w:0,c:0,end:null});if(!this.host||!this.p.has(this.host))this.host=id;this.state();return{id}}
+    this.p.set(id,{send,name:nm,color:COLORS.find(c=>!used.has(c)),car:CARS[0],ready:false,w:0,c:0,end:null});if(!this.host||!this.p.has(this.host))this.host=id;this.state();return{id}}
   leave(id){if(!this.p.delete(id))return;if(this.host===id)this.host=this.p.keys().next().value;if(!this.p.size){this.phase='lobby';return}this.say({t:'left',id});this.over();this.state()}
   over(){if(this.phase==='race'&&[...this.p.values()].every(c=>c.end!=null))this.phase='done'}
   hear(id,raw,now=Date.now()){const c=this.p.get(id);if(!c||typeof raw!=='string'||raw.length>600)return;if(now-c.w>1000){c.w=now;c.c=0}if(++c.c>40&&raw.length>60)return;if(c.c>60&&!raw.startsWith('{"t":"end"'))return;let m;try{m=JSON.parse(raw)}catch{return}if(!m||typeof m!=='object')return;
@@ -23,9 +25,10 @@ export class Room{
     else if(m.t==='use'){if(this.phase!=='race'||!['vuba','umuriro','inkuba','umuyaga','ingabo','garage'].includes(m.k))return;const ids=Array.isArray(m.ids)?m.ids.filter(i=>this.p.has(i)).slice(0,3):null;this.say({t:'use',id,k:m.k,ids,b:m.b?1:0},id)}
     else if(m.t==='pick'){if(this.phase==='race'&&num(m.r,0,5000)&&num(m.k,0,2))this.say({t:'pick',id,r:m.r|0,k:m.k|0},id)}
     else if(m.t==='boom'){if(this.phase==='race')this.say({t:'boom',id,by:this.p.has(m.by)?m.by:null},id)}
+    else if(m.t==='car'){if(CARS.includes(m.k)&&c.car!==m.k&&this.phase!=='race'){c.car=m.k;this.state()}}
     else if(m.t==='ready'){const r=!!m.v;if(c.ready!==r){c.ready=r;this.state()}}
     else if(m.t==='set'){if(id!==this.host||this.phase==='race'||!m.o)return;const o=m.o;if(!ROADS[o.trip]||!TIMES.includes(o.time))return;const trip=o.trip!==this.o.trip||!!o.swap!==!!this.o.swap;this.o={trip:o.trip,swap:o.swap?1:0,laps:o.laps===1||o.laps===2?o.laps:3,time:o.time,rain:o.rain?1:0,power:o.power===0?0:1};if(trip)for(const x of this.p.values())x.ready=false;this.state()}
-    else if(m.t==='start'){if(id!==this.host||this.phase==='race'||[...this.p.values()].some(x=>!x.ready))return;this.phase='race';this.t0=now;for(const x of this.p.values())x.end=null;this.say({t:'go',seed:1+Math.floor(Math.random()*9999),players:[...this.p].map(([i,x])=>({id:i,name:x.name,color:x.color})),o:this.o})}
+    else if(m.t==='start'){if(id!==this.host||this.phase==='race'||[...this.p.values()].some(x=>!x.ready))return;this.phase='race';this.t0=now;for(const x of this.p.values())x.end=null;this.say({t:'go',seed:1+Math.floor(Math.random()*9999),players:[...this.p].map(([i,x])=>({id:i,name:x.name,color:x.color,car:x.car})),o:this.o})}
     else if(m.t==='end'){const took=(now-this.t0)/1000;if(this.phase!=='race'||c.end!=null||!num(m.time,metres(this.o.trip+(LOOPS[this.o.trip]&&this.o.laps<3?'.l'+this.o.laps:''))/75,took+3))return;c.end=m.time;this.say({t:'end',id,time:m.time},id);this.over()}
     else if(m.t==='lobby'){if(id===this.host&&this.phase!=='lobby'){this.phase='lobby';this.say({t:'back'});this.state()}}
   }

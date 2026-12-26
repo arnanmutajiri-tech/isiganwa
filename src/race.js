@@ -3,17 +3,17 @@ import * as T from '../vendor/three.js';
 import {clamp,lerp,hash} from './route.js';
 import {SPEC} from './physics.js';
 import {rivalCar} from './car-model.js';
+import {CARS,KINDS,kindOf,paints,shape} from './garage.js';
 import {flames} from './look.js';
 import {Powers,POWERS,LIGHTS,ATTACKS,HELPS,others} from './powers.js';
-export const COLORS=['#f2b705','#d3222b','#1f6fd6','#1f9d57','#e9e7df','#e8702a','#7d3fc4'];
 const NAMES=['Keza','Manzi','Ineza','Shema','Teta'],V=(...a)=>new T.Vector3(...a),FULL=3;
 const label=(txt,col)=>{const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.font='700 40px Saira,Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineWidth=8;x.strokeStyle='rgba(0,0,0,.7)';x.strokeText(txt,128,32,240);x.fillStyle=col==='#f2b705'?col:'#fff';x.fillText(txt,128,32,240);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;const s=new T.Sprite(new T.SpriteMaterial({map:t,transparent:true,depthWrite:false,fog:false,toneMapped:false}));s.scale.set(2.4,.6,1);s.position.y=1.75;s.renderOrder=7;return s};
 const bubbleM=()=>new T.ShaderMaterial({uniforms:{o:{value:1}},transparent:true,blending:T.AdditiveBlending,depthWrite:false,vertexShader:'varying float e;void main(){vec4 p=modelViewMatrix*vec4(position,1.);vec3 n=normalize(normalMatrix*normal);e=1.-abs(dot(n,normalize(p.xyz)));gl_Position=projectionMatrix*p;}',fragmentShader:'varying float e;uniform float o;void main(){float a=(.03+pow(e,3.2)*1.1)*o;gl_FragColor=vec4(vec3(.22,.55,1.)*a*1.5,a);}'});
 
 class Racer{
-  constructor(race,o){Object.assign(this,{race,id:o.id,name:o.name,color:o.color,me:!!o.me,car:o.car||null,net:!!o.net,kit:o.kit||[ATTACKS[Math.random()*3|0],HELPS[Math.random()*3|0]],skill:o.skill||1});this.p=V();this.f=V(0,0,-1);this.vel=V();
-    this.shieldM=new T.Mesh(race.bub,bubbleM());this.shieldM.scale.set(1.45,1.05,2.5);this.shieldM.visible=false;this.shieldM.renderOrder=5;race.P.root.add(this.shieldM);this.fl=flames();race.P.root.add(this.fl);
-    if(!this.me){this.m=rivalCar(o.color);race.root.add(this.m.group);this.m.group.add(label(o.name,'#fff'));this.buf=[]}this.reset(0,0)}
+  constructor(race,o){Object.assign(this,{race,id:o.id,name:o.name,color:o.color,kind:kindOf(o.kind),me:!!o.me,car:o.car||null,net:!!o.net,kit:o.kit||[ATTACKS[Math.random()*3|0],HELPS[Math.random()*3|0]],skill:o.skill||1});this.p=V();this.f=V(0,0,-1);this.vel=V();
+    this.shieldM=new T.Mesh(race.bub,bubbleM());this.out=shape(this.kind)||{};this.tall=this.out.tall||0;this.shieldM.scale.set(1.45,1.05+this.tall*1.35,2.5);this.shieldM.visible=false;this.shieldM.renderOrder=5;race.P.root.add(this.shieldM);this.fl=flames();race.P.root.add(this.fl);
+    if(!this.me){this.m=rivalCar(o.color,this.kind);race.root.add(this.m.group);const l=label(o.name,'#fff');l.position.y+=this.tall;this.m.group.add(l);this.buf=[]}this.reset(0,0)}
   reset(s,lat){Object.assign(this,{s,lat,v:0,vl:0,yaw:0,spin:0,hp:100,ammo:[1,1],cool:0,shield:0,boost:0,wreck:0,safe:0,end:null,lane:lat,think:1+Math.random()*2,rot:0,ps:s,slow:0,brk:0})}
   get alive(){return this.wreck<=0}
   // computer driver
@@ -38,13 +38,15 @@ class Racer{
   follow(now){const b=this.buf;if(!b.length)return;const t=now-130;while(b.length>2&&b[1].t<=t)b.shift();const a=b[0],c=b[1];let s,lat,v,y;if(c&&t>=a.t){const k=clamp((t-a.t)/Math.max(1,c.t-a.t),0,1);s=lerp(a.s,c.s,k);lat=lerp(a.lat,c.lat,k);v=lerp(a.v,c.v,k);y=lerp(a.yaw,c.yaw,k);if(k===1){const e=Math.min(.35,(t-c.t)/1000);s+=c.v*e/this.race.r.step}}else{const e=clamp((t-a.t)/1000,0,.35);s=a.s+a.v*e/this.race.r.step;({lat,v,yaw:y}=a)}
     this.s=s;this.lat=lat;this.v=v;this.yaw=y}
   place(dt){const q=this.race.P.where(this.s,this.lat);if(!this.me){this.p.set(q.x,q.y+SPEC.cg,q.z);const a=Math.atan2(q.tx,-q.tz)+this.yaw+this.spin;this.spin*=Math.exp(-dt*2.2);const g=q.g*Math.cos(this.yaw);this.f.set(Math.sin(a),g,-Math.cos(a)).normalize();const R=V().crossVectors(this.f,V(0,1,0)).normalize(),U=V().crossVectors(R,this.f);const m=this.m,G=m.group;G.position.copy(this.p);G.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(R,U,this.f.clone().negate()));G.rotateZ(clamp(-this.vl*.02,-.05,.05));this.rot+=this.v*dt/SPEC.R;for(let i=0;i<4;i++){m.wheels[i].spin.rotation.x=-this.rot;if(i<2)m.wheels[i].rotation.y=-clamp(this.vl*.05,-.4,.4)}m.tail.emissiveIntensity=this.brk?6:1;G.visible=this.alive&&!(this.safe>0&&(this.race.t*9|0)%2);this.vel.set(q.tx*this.v,0,q.tz*this.v)}
-    const F=this.fl;F.visible=this.boost>0&&this.alive;if(F.visible){F.position.copy(this.p);F.quaternion.copy(this.me?this.car.q:this.m.group.quaternion);F.scale.z=1}
+    const F=this.fl;F.visible=this.boost>0&&this.alive;if(F.visible){F.position.copy(this.p);F.quaternion.copy(this.me?this.car.q:this.m.group.quaternion);F.scale.z=1;if(this.out.flame){F.translateY(this.out.flame[0]);F.translateZ(this.out.flame[1])}}
     const S=this.shieldM;S.visible=this.shield>0&&this.alive;if(S.visible){S.position.copy(this.p);S.quaternion.copy(this.me?this.car.q:this.m.group.quaternion);S.material.uniforms.o.value=(.85+.2*Math.sin(this.race.t*9))*Math.min(1,this.shield*2)}}
 }
 export class Race{
   constructor(o){Object.assign(this,o);this.r=o.route;this.power=o.power!==false;this.ai=o.ai||{k:1,lo:.9,hi:1.07,wait:1.4,more:4.5};this.root=new T.Group();o.scene.add(this.root);this.bub=new T.SphereGeometry(1,28,18);this.P=new Powers(o.scene,o.route,o.seed||1);if(!this.power)this.P.rows=0;this.t=0;this.balls=[];this.over=[];
-    this.me=new Racer(this,{id:o.myId||'me',name:o.myName||'You',color:COLORS[0],me:true,car:o.car,kit:o.kit});this.all=[this.me];if(o.duo)this.all.push(new Racer(this,{id:'two',me:true,...o.duo}));this.own=this.all.slice();
-    if(o.duo){}else if(o.friends)for(const f of o.friends)this.all.push(new Racer(this,{...f,net:true}));else for(let i=0;i<(o.rivals??5);i++)this.all.push(new Racer(this,{id:'r'+i,name:NAMES[i],color:COLORS[i+1],skill:[.97,.93,.89,.85,.81][i]*this.ai.k}));this.grid()}
+    this.me=new Racer(this,{id:o.myId||'me',name:o.myName||'You',color:CARS[kindOf(o.kind)].color,kind:o.kind,me:true,car:o.car,kit:o.kit});this.all=[this.me];if(o.duo)this.all.push(new Racer(this,{id:'two',me:true,...o.duo}));this.own=this.all.slice();
+    // the computer takes the other cars, and one more of the kind that is most like yours
+    const kinds=o.friends?o.friends.map(f=>f.car):[...KINDS.filter(k=>k!==this.me.kind),this.me.kind==='intashya'?'umusambi':'intashya'],cols=paints([{kind:this.me.kind},...kinds.map(kind=>({kind}))]).slice(1);
+    if(o.duo){}else if(o.friends)o.friends.forEach((f,i)=>this.all.push(new Racer(this,{...f,car:null,kind:kinds[i],color:cols[i],net:true})));else for(let i=0;i<(o.rivals??5);i++)this.all.push(new Racer(this,{id:'r'+i,name:NAMES[i],kind:kinds[i],color:cols[i],skill:[.97,.93,.89,.85,.81][i]*this.ai.k}));this.grid()}
   // starting grid: two by two, you at the back against the computer, in room order against friends
   grid(){const n=this.all.length,order=this.friends?[...this.all].sort((a,b)=>a.id<b.id?-1:1):[...this.all.slice(1),this.me];order.forEach((c,i)=>{c.reset(this.r.startI-1-1.5*(i>>1),(i%2?1:-1)*this.r.hw*.45);c.gridS=c.s;if(c.car)this.seat(c);if(c.buf)c.buf.length=0});this.P.clear();this.balls.forEach(b=>this.P.root.remove(b.m));this.balls=[];this.over=[];this.t=0;for(const c of this.all)c.place(0)}
   seat(c){const i=Math.round(c.s),car=c.car;car.reset(i,c.lat);const d=(c.s-i)*this.r.step,k=this.r.w(i);car.p.x+=this.r.tx[k]*d;car.p.z+=this.r.tz[k]*d}

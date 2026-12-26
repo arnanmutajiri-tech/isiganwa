@@ -31,6 +31,8 @@ The game is always shown sideways. On a phone `src/start.js` puts the game in a 
 
 ## How it looks
 
+The cars: `src/car-model.js` shapes the yellow hatchback and everything all cars share, `src/garage.js` the four other bodies (Ingwe, Kagoma, Ingagi, Intashya), their names, colours and wheels. They only look different: `src/physics.js` knows one car, so the leaderboard stays fair. To add one: a line in `CARS`, `SHAPES` and `WHEELS`, its details in `shell()`, its name in `CARS` of `server/core.js` and a button in `index.html`, then `python3 tools/car-pictures.py` for the menu pictures. Friends see each other's car; if two choose the same one, the second gets another colour.
+
 `src/look.js` holds the finer looks: valley mist and sun haze, the wet road with lamp and tail light streaks, the street mirrored in the rain (High only, it switches itself off if the computer slows down), buildings sliding over the paint, exhaust flames. `assets/car-shade.js` and `assets/under.webp` are the soft shadows on and under the car, worked out in Blender with `tools/bake-car.py`; run it again if the shape of the car changes.
 
 The road in front of BK Arena (`src/arena-road.js`), the arena's front, the pavement (`assets/paving-zigzag.webp`, cut from a photo by `tools/paving-photo.py`), the paved square (`tools/arena-square.py`), the drain covers, the yellow centre line and the night colours of the Convention Centre dome follow Arnan's own photos of December 2026. The big screen shows the name of the game, because what it really shows changes with every event.

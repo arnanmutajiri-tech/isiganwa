@@ -14,9 +14,11 @@ try:
     a,c=G;a.goto(SITE+'/index.html');a.wait_for_function('window.ok',timeout=60000);a.fill('#name','Arnan');a.click('#make');a.wait_for_function('game.room');code=a.evaluate('game.room.code');print('room',code)
     c.goto(f'{SITE}/index.html#r-{code}');c.wait_for_function('window.ok',timeout=60000);c.fill('#name','Keza');c.click('#jform button');c.wait_for_function('game.room&&game.room.players.length===2')
     a.click(f'#trips button[data-id={ROAD}]');c.wait_for_function(f"game.opt.trip==='{ROAD}'",timeout=20000);print('friend follows the road choice');ROAD=='final' or a.click('#laps button[value="1"]');c.wait_for_function('game.route.laps===1',timeout=9000);print('friend follows the number of laps');a.wait_for_function('game.room.players.every(p=>p.ready)&&!document.querySelector("#go").disabled',timeout=60000)
+    a.click('#cars [value=ingwe]');c.click('#cars [value=ingagi]');a.wait_for_function("game.room.players.some(p=>p.car==='ingagi')",timeout=9000);c.wait_for_function("game.room.players.some(p=>p.car==='ingwe')",timeout=9000)
     a.screenshot(path='/tmp/f1.png');a.click('#go')
     for g in G: g.wait_for_function("game.state==='drive'",timeout=60000)
     print('both racing')
+    print('cars on each screen',[g.evaluate('game.race.all.map(c=>[c.name,c.kind,c.color])') for g in G])
     for g in G: g.keyboard.down('ArrowUp')
     a.wait_for_timeout(7000);R="game.race.all.map(c=>[c.name,+c.s.toFixed(1),Math.round(c.v*3.6)])"
     print('screen 1',a.evaluate(R));print('screen 2',c.evaluate(R))
