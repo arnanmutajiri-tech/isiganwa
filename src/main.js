@@ -37,6 +37,7 @@ export const TRIPS=[
   {id:'pele',file:'pele-loop',a:'Nyamirambo',b:'Pelé Stadium loop',km:2.3,loop:1,look:'nyamirambo',group:'Hard'},
   {id:'biryogo',file:'nyamirambo-main',a:'Nyamirambo',b:'Main street loop',km:1.8,loop:1,look:'nyamirambo',group:'Hard'},
   {id:'gisenyi',file:'gisenyi-loop',a:'Gisenyi',b:'Lake Kivu beach loop',km:2.9,loop:1,look:'lakeside',group:'Hard'},
+  {id:'kivu',file:'kivu-loop',a:'Lake Kivu',b:'Lake road loop',km:9.2,loop:1,look:'cornice',group:'Hard'},
   {id:'final',file:'final-loop',a:'Zaria Court',b:'Airport and back',km:7.3,loop:1,once:1,look:'remera',group:'Grand final'},
   {id:'zaria',file:'zaria-airport',a:'Zaria Court',b:'Kigali Airport',km:2.9,look:'avenue',off:1},
   {id:'ulk',file:'nyarutarama-ulk',a:'Nyarutarama',b:'ULK, Gisozi',km:9,look:'garden',off:1},

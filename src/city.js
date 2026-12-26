@@ -4,6 +4,8 @@ import {rugunga} from './rugunga.js';
 import {kimihurura} from './kimihurura.js';
 import {rwandex} from './rwandex.js';
 import {kacyiru} from './kacyiru.js';
+import {gisenyi} from './gisenyi.js';
+import {kivu} from './kivu.js';
 import {zariaCourt} from './zaria-court.js';
 import * as T from '../vendor/three.js';
 import {relief,RELIEF_NORMAL} from './look.js';
@@ -78,6 +80,8 @@ rD=(vec2(dot(textureGrad(cT,q+a*vec2(1.,-1.)*k,a*k,b*k).rgb,vec3(.3,.55,.15)),do
   // sunlight thrown back by the red ground warms the walls that lie in the shade
   bounce(m){m.emissive.set(0xffe2bd);m.emissiveMap=m.map;this.soft.push(m);return m}
   light(n){this.night.value=n;for(const m of this.soft)m.emissiveIntensity=.17*Math.max(0,1-n*1.4);this.mSign.emissiveIntensity=.06+n*.5}
+  // is there no house within m metres of this spot?
+  free(x,z,m){const C=this.CELL,cx=Math.floor(x/C),cz=Math.floor(z/C);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(const h of this.bl.get((cx+a)*65536+cz+b)||[]){const R=Math.max(h.a,h.b)*.56+m;if((h.x-x)**2+(h.z-z)**2<R*R)return false}return true}
   // everything that stands in one square of ground, placed at (x0,z0)
   fill(o,cx,cz,near){const k=cx*65536+cz,W=new Walls(),R=new this.Geo(1,1),P=new this.Geo(0,1),S=new this.Geo(1,1),Tr=new this.Geo(1,1),Pc=new this.Geo(1,1),Rt=new this.Geo(1,1),x0=cx*this.CELL,z0=cz*this.CELL;
     for(const b of this.bl.get(k)||[])this.house(b,W,R,P,S,x0,z0,Pc,Rt);
@@ -161,7 +165,7 @@ function stadiumLight(m,out){m.emissive.set(0xffffff);m.emissiveMap=m.map;m.emis
 float st=fract(vMapUv.x/14.)*6.;vec3 am=vec3(.62,.36,.13),gr=vec3(.03,.62,.16),bl=vec3(.05,.36,.95),lc=mix(am,gr,smoothstep(.6,1.2,st));lc=mix(lc,bl,smoothstep(1.9,2.5,st));lc=mix(lc,am,smoothstep(3.2,3.9,st));lc=mix(lc,gr*.8+am*.2,smoothstep(4.6,5.,st)*(1.-smoothstep(5.2,5.8,st)));
 totalEmissiveRadiance*=lc*(.55+.75*smoothstep(0.,.45,vMapUv.y)*(1.-.5*smoothstep(.6,1.,vMapUv.y)));`)};return m}
 const tube=(P,x,y,z,r0,r1,h,c,n=8)=>{for(let i=0;i<n;i++){const s=i/n*6.283,t=(i+1)/n*6.283;P.quad([x+Math.cos(t)*r0,y,z+Math.sin(t)*r0],[x+Math.cos(s)*r0,y,z+Math.sin(s)*r0],[x+Math.cos(s)*r1,y+h,z+Math.sin(s)*r1],[x+Math.cos(t)*r1,y+h,z+Math.sin(t)*r1],null,c)}};
-export function landmarks(world,Geo){const r=world.r,out=[...rugunga(world,Geo,{words}),...kimihurura(world,Geo,{words}),...rwandex(world,Geo,{words}),...kacyiru(world,Geo,{words}),...conventionArea(world,Geo,{words}),...knownBlocks(world,Geo,{words}),...cityCentre(world,Geo,{words}),...streets(world,Geo,{words}),...nyamirambo(world,Geo,{words}),...nyamiramboStreet(world,Geo,{words}),...musanze(world,Geo,{words}),...kimironko(world,Geo,{words}),...zone(world,Geo,{words}),...lakeside(world,Geo,{words})];golfCourse(world,Geo);out.push(...zariaCourt(world,Geo));arenaRoad(world,Geo,{words});
+export function landmarks(world,Geo){const r=world.r,out=[...rugunga(world,Geo,{words}),...kimihurura(world,Geo,{words}),...rwandex(world,Geo,{words}),...kacyiru(world,Geo,{words}),...gisenyi(world,Geo,{words}),...kivu(world,Geo,{words}),...conventionArea(world,Geo,{words}),...knownBlocks(world,Geo,{words}),...cityCentre(world,Geo,{words}),...streets(world,Geo,{words}),...nyamirambo(world,Geo,{words}),...nyamiramboStreet(world,Geo,{words}),...musanze(world,Geo,{words}),...kimironko(world,Geo,{words}),...zone(world,Geo,{words}),...lakeside(world,Geo,{words})];golfCourse(world,Geo);out.push(...zariaCourt(world,Geo));arenaRoad(world,Geo,{words});
   for(const[name,X0,Z0,rad]of r.real.land||[]){if(!['Amahoro Stadium','BK Arena','Petit Stade'].includes(name))continue;const x=X0+(r.dx||0),z=Z0+(r.dz||0),N=72,pt=(i,k)=>{const j=((i%N)+N)%N,a=j/N*Math.PI*2;return[Math.cos(a)*rad[j]*k,Math.sin(a)*rad[j]*k]},g=new T.Group();let y=-1e9,lo=1e9;for(let i=0;i<N;i+=6){const p=pt(i,1),h=r.ground(x+p[0],z+p[1]);y=Math.max(y,h);lo=Math.min(lo,h)}y=lerp(lo,y,.6);
     const round=name!=='Petit Stade',len=[0];for(let i=0;i<N;i++){const a=pt(i,1),b=pt(i+1,1);len.push(len[i]+Math.hypot(a[0]-b[0],a[1]-b[1]))}const per=len[N];
     // a band round the building from one ring to the next; rings are [size, height]

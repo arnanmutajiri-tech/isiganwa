@@ -2,6 +2,7 @@
 // villa with the blue roof, the cream arcades of the town's shops. Boats, straw umbrellas, benches and the other fronts are our own.
 import * as T from '../vendor/three.js';
 import {lerp,hash} from './route.js';
+import {isKivu} from './where.js';
 import {kit,front,glass,lit,FRONTS} from './convention.js';
 const lin=h=>{const c=new T.Color(h);return[c.r,c.g,c.b]},CREAM=lin('#efe6d2'),STONE=lin('#77706a'),TILE=lin('#a4553a'),WHITE=lin('#eef0ee'),WOOD=lin('#6b4a30'),STRAW=lin('#a98d57'),STRAW2=lin('#8f7443'),PATH=lin('#b9b0a2'),FOAM=[.75,.82,.82];
 const LOOK={
@@ -20,7 +21,7 @@ export function lakeside(world,Geo,{words}){const r=world.r,D=r.real;if(!D||!D.s
   // ---- things along the beach. The shore is walked in steps of 1 m; side() points from the water to the land
   const Y=D.shore[0],S=[],P=D.shore[1].map(([x,z])=>[x+dx,z+dz]);for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l>200)continue;for(let t=0;t<l;t++){const x=lerp(a[0],b[0],t/l),z=lerp(a[1],b[1],t/l),q=r.nearest(x,z,4);if(!q||q.d>78)continue;let n=[-(b[1]-a[1])/l,(b[0]-a[0])/l];if(r.shore(x+n[0]*3,z+n[1]*3)<0)n=[-n[0],-n[1]];S.push([x,z,n,q.i,q.d])}}
   const mW=new T.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:.34,roughness:.9,depthWrite:false}),W=new Geo(0,0);let last=null;for(const s of S){const w=.5+.35*Math.sin(s[0]*.21+s[1]*.13),o=[[s[0]+s[2][0]*.5,s[1]+s[2][1]*.5],[s[0]-s[2][0]*w,s[1]-s[2][1]*w]];if(last&&Math.hypot(last[0][0]-o[0][0],last[0][1]-o[0][1])<3)for(const[a,b]of[[last,o],[o,last]])W.quad([a[0][0],Y+.05,a[0][1]],[b[0][0],Y+.05,b[0][1]],[b[1][0],Y+.05,b[1][1]],[a[1][0],Y+.05,a[1][1]],null,FOAM,[0,1,0]);last=o}add(W.mesh(mW,0));
-  const beach=S.filter(s=>s[4]<62),cone=(x,y,z,R,h,c)=>{for(let i=0;i<10;i++){const a=i/10*6.28319,b=(i+1)/10*6.28319,m=(a+b)/2,A=[x+Math.cos(a)*R,y,z+Math.sin(a)*R],B=[x+Math.cos(b)*R,y,z+Math.sin(b)*R],t=[x,y+h,z];quad(A,B,t,t,c.map(v=>v*(i%2?1:.86)),[Math.cos(m),1,Math.sin(m)]);quad(A,B,t,t,STRAW2,[-Math.cos(m),-1,-Math.sin(m)])}};
+  const beach=S.filter(s=>s[4]<62&&!(isKivu(r)&&s[3]>=130&&s[3]<2100)),cone=(x,y,z,R,h,c)=>{for(let i=0;i<10;i++){const a=i/10*6.28319,b=(i+1)/10*6.28319,m=(a+b)/2,A=[x+Math.cos(a)*R,y,z+Math.sin(a)*R],B=[x+Math.cos(b)*R,y,z+Math.sin(b)*R],t=[x,y+h,z];quad(A,B,t,t,c.map(v=>v*(i%2?1:.86)),[Math.cos(m),1,Math.sin(m)]);quad(A,B,t,t,STRAW2,[-Math.cos(m),-1,-Math.sin(m)])}};
   // straw umbrellas with two beds each, benches that look at the water
   const PAINT=['#c8372d','#e8b21c','#2f7d4f','#2766a8','#e9e6da'].map(lin);
   beach.forEach((s,i)=>{const[x,z,n]=s,at=(o,u=0)=>[x+n[0]*o-n[1]*u,z+n[1]*o+n[0]*u],A=Math.atan2(n[1],n[0]);

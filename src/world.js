@@ -23,7 +23,8 @@ export const LOOKS={
   gikondo:{trees:[['avocado',.5],['gum',.78],['cypress',.94],['palm',1]],kerb:['#0d0d0d','#dfcb98'],paint:['#efe7d6','#d8a052','#c97a48','#e8dcc2','#b9664a','#cfd3cf'],yellow:1,dashes:1},
   leafy:{trees:[['avocado',.62],['gum',.8],['cypress',.94],['palm',1]],kerb:['#0d0d0d','#e6e4dc'],paint:['#efe7d6','#e8dcc2','#c98f66','#d8b98f','#f1ede2','#cfd3cf'],yellow:1,dashes:1},
   highland:{trees:[['cypress',.45],['avocado',1]],kerb:['#0d0d0d','#e6e4dc'],paint:['#efe7d6','#e3d3b2','#dfe6ea','#d8b98f','#c98f66','#cfd3cf'],cool:1,yellow:1,twin:1},
-  lakeside:{trees:[['palm',.22],['avocado',.86],['cypress',1]],kerb:['#0d0d0d','#e6e4dc'],paint:['#f1ede2','#efe7d6','#e8dcc2','#dfe6ea','#e6d3b5','#d9cbb0'],lamp:1},
+  cornice:{trees:[['avocado',.5],['gum',.78],['banana',.9],['cypress',1]],kerb:['#9a8f7c','#9a8f7c'],paint:['#efe7d6','#e8dcc2','#d9b48a','#b9664a','#e6e4dc','#c9b79a'],lamp:1,yellow:1,dashes:1},
+  lakeside:{trees:[['palm',.22],['avocado',.86],['cypress',1]],kerb:['#0d0d0d','#e6e4dc'],paint:['#f1ede2','#efe7d6','#e8dcc2','#dfe6ea','#e6d3b5','#d9cbb0'],lamp:1,yellow:1,dashes:1},
   industry:{trees:[['avocado',.62],['palm',.74],['cypress',1]],kerb:['#0d0d0d','#e6e4dc'],paint:['#e9e6da','#dfe6ea','#c98f66','#a4513c','#cfd3cf','#e3d3b2'],lamp:1},
   hills:{trees:[['avocado',.6],['palm',.8],['cypress',1]],kerb:['#0d0d0d','#d9d8d2'],paint:['#f1ede2','#efe7d6','#e8dcc2','#d9cbb0','#cfd3cf','#e6d3b5'],flowers:1,lamp:1},
   country:{trees:[['palm',.3],['avocado',.72],['banana',.9],['cypress',1]],kerb:['#0d0d0d','#d9d8d2'],paint:null}};
