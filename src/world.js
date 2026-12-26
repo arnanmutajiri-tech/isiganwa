@@ -1,5 +1,5 @@
 // Builds the world round the car while you drive: hills, road, kerbs, buildings, trees, lamps.
-import {U,ROAD_VARS,ROAD_LIGHT} from './look.js';
+import {U,ROAD_VARS,ROAD_LIGHT,relief} from './look.js';
 import * as T from '../vendor/three.js';
 import {clamp,lerp,smooth,hash} from './route.js';
 import {atArena,behindArena,fence} from './arena-road.js';
@@ -51,7 +51,7 @@ export class World{
     this.gate(route.startI,1);if(!route.loop){this.gate(route.endI,0);this.landmark(route.endI,this.names[1],1)}this.landmark(route.startI,this.names[0],0);if(route.real)for(const p of route.real.places)if(p[0]!==this.names[0])this.landmark(null,p[0],0)}
   mats(t){
     const std=o=>new T.MeshStandardMaterial(o);this.wet={value:0};
-    const road=this.mRoad=std({map:t.road,normalMap:t.roadN,normalScale:new T.Vector2(.55,.55),roughness:.92});
+    const road=this.mRoad=relief(std({map:t.road,normalMap:t.roadN,normalScale:new T.Vector2(.55,.55),roughness:.92}));
     road.onBeforeCompile=s=>{s.uniforms.uWet=this.wet;s.uniforms.uHw={value:this.r.hw};s.uniforms.uLn={value:new T.Vector2(this.L.yellow?1:0,this.L.dashes?1:0)};s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vR;varying vec3 vWp;').replace('#include <uv_vertex>','#include <uv_vertex>\nvR=vec2(uv.x*6.,uv.y*6.);').replace('#include <project_vertex>','#include <project_vertex>\nvWp=(modelMatrix*vec4(transformed,1.)).xyz;');for(const k of['tMir','uTM','uMir','uOn','uSL','uSC','uSZ'])s.uniforms[k]=U[k];
       s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
 ${ROAD_VARS}
@@ -62,6 +62,11 @@ float tr=exp(-pow((abs(abs(x)-uHw*.5)-.78)/.30,2.));diffuseColor.rgb*=1.-.16*tr;
 float ew=.07+.03*uLn.y,edge=smoothstep(ew+aa,ew,abs(abs(x)-(uHw-.28)))*mix(1.,step(fract(y/3.6),.52),uLn.y);float dash=smoothstep(.065+aa,.065,abs(x))*step(fract(y/9.),.42);float wear=.55+.45*smoothstep(.25,.6,ns(vec2(x*7.,y*3.)));
 diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.74,.73,.69),dash>edge?vec3(.72,.50,.20):vec3(.76,.68,.50),uLn.x),max(edge,dash)*wear*.85);
 float soil=smoothstep(uHw-.5,uHw+.05,abs(x)+ns(vec2(x*2.,y*.8))*.35);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.35,1.02,.78),soil*.6);
+// a few old cracks with tar in them, and shade and dust in the corner by the kerb
+#if RELIEF>0
+{float z1=ns(vec2(x*.55+7.,y*.16)),cr=abs(ns(vec2(x*1.3+z1*3.,y*.45))-.5),gate=smoothstep(.62,.74,ns(vec2(x*.12+40.,y*.035)));float cw=fwidth(cr)*.8+.006;diffuseColor.rgb*=1.-.42*gate*(1.-smoothstep(cw*.4,cw*1.6,cr))*(1.-smoothstep(.012,.05,cw));}
+diffuseColor.rgb*=1.-.38*smoothstep(uHw-.34,uHw-.02,abs(x));
+#endif
 wPud=uWet*smoothstep(.46,.66,ns(vec2(x*.32+3.,y*.13))*.86+tr*.08);diffuseColor.rgb*=1.-uWet*.42-wPud*.15;}`)
       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(mix(roughnessFactor,.34,uWet),.03,wPud);')
       .replace('#include <normal_fragment_maps>','vec3 n0=normal;\n#include <normal_fragment_maps>\nnormal=normalize(mix(normal,n0,wPud*.95));').replace('#include <opaque_fragment>',ROAD_LIGHT)};
@@ -82,6 +87,7 @@ c0=mix(c0,d*vec3(1.22,1.,.84),smoothstep(.12,.42,k.b+n*.3)*.75);c0=mix(c0,lawn*v
 float mow=smoothstep(.55,.8,min(k.r,k.g)),sa=smoothstep(.55,.8,min(k.g,k.b));c0=mix(c0,vec3(.13,.235,.045)*(.86+g.g*.9)*(1.+.13*step(.5,fract((vW.x+vW.y*.6)/11.))),mow);c0=mix(c0,${r.lk?'vec3(.40,.31,.19)*(.62+d.g*1.3)':'vec3(.72,.62,.44)*(.8+d.g*.5)'},sa);diffuseColor.rgb*=c0*(1.-uWet*.3);`).replace('#include <color_fragment>','')}}
     this.mFar=new T.MeshLambertMaterial(R0&&t.sat?{map:t.sat,color:0x86a077}:{vertexColors:true});this.mFar.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <project_vertex>','float dd=distance((modelMatrix*vec4(transformed,1.)).xz,cameraPosition.xz);transformed.y-=90.*(1.-smoothstep(500.,1500.,dd))+6.;\n#include <project_vertex>')};
     this.mSide=std({map:R0&&t.clay||t.paving,roughness:.9});this.mPaint=std({vertexColors:true,roughness:.85,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-5});this.mSoil=std({map:t.dirt,roughness:.97});this.mProp=std({vertexColors:true,roughness:.75});this.mWall=std({map:t.facades,vertexColors:true,roughness:.86});this.mRoof=std({map:t.roof,vertexColors:true,roughness:.62,metalness:.15});
+    for(const m of[this.mSide,this.mWall,this.mRoof])relief(m);
     this.mStreet=std({map:t.road,color:0xb0aaa2,roughness:.95,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});this.mTrack=std({map:t.dirt,roughness:.97,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
     this.mTree=std({map:t.plants,color:0xc3cba4,envMapIntensity:.6,alphaTest:.42,side:T.DoubleSide,roughness:.85,vertexColors:true});this.mTree.onBeforeCompile=function(s){s.uniforms.uK={value:this.userData.k||180};s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float uK;').replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);').replace('#include <alphatest_fragment>','diffuseColor.a*=1.+max(0.,length(fwidth(vMapUv))*uK-.6)*.5;\n#include <alphatest_fragment>').replace('#include <opaque_fragment>','outgoingLight=reflectedLight.directDiffuse+reflectedLight.indirectDiffuse;\n#if NUM_DIR_LIGHTS>0\n{float bk=max(dot(normalize(-vViewPosition),directionalLights[0].direction),0.);outgoingLight+=diffuseColor.rgb*vec3(1.05,1.25,.35)*directionalLights[0].color*(.05+.30*bk*bk*bk);}\n#endif\n#include <opaque_fragment>')};
     // blades of grass for the sides of the road

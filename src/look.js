@@ -46,6 +46,29 @@ add+=diffuseColor.rgb*uSC[i]*L.w*step(.3,uSZ[i])*exp(-dot(vWp.xz-L.xz,vWp.xz-L.x
 outgoingLight=max(outgoingLight,vec3(0.))+add;}
 #include <opaque_fragment>`;
 
+// ---- stones, bricks, tiles and window frames that stand out of their flat pictures (High; Medium only gets the dark gaps)
+// The picture itself says what lies deep: mortar and gaps are darker than what is around them. From that come the bumps,
+// the shade in every gap, and which parts are smooth (glass) or rough (stone).
+const RELIEFS=new Set();let depth=0;
+export const RELIEF_NORMAL=`#if RELIEF>1
+{vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition),r1=cross(py,normal),r2=cross(normal,px);float dt=dot(px,r1)*faceDirection;vec3 gr=sign(dt)*(rD.x*r1+rD.y*r2);normal=normalize(abs(dt)*normal-gr);}
+#endif`;
+const chunk=(k,add)=>T.ShaderChunk[k]+=`\n#if defined(RELIEF) && defined(USE_MAP)\n${add}\n#endif`;
+chunk('map_fragment',`#if RELIEF>0
+const vec3 LU=vec3(.30,.55,.15);float rL=dot(sampledDiffuseColor.rgb,LU),rB=dot(texture2D(map,vMapUv,2.6).rgb,LU);diffuseColor.rgb*=1.-clamp((rB-rL)*2.2,0.,.42);
+float rG=smoothstep(.0,.05,sampledDiffuseColor.b-sampledDiffuseColor.r)*(1.-smoothstep(.18,.34,rL));
+#if RELIEF>1
+vec2 rD=(vec2(dot(texture2D(map,vMapUv+dFdx(vMapUv)).rgb,LU),dot(texture2D(map,vMapUv+dFdy(vMapUv)).rgb,LU))-rL)*.05*(1.-rG);
+#endif
+#endif`);
+chunk('roughnessmap_fragment',`#if RELIEF>0
+roughnessFactor=mix(clamp(roughnessFactor+.10-(rL-rB)*1.1,.3,1.),.16,rG);
+#endif`);
+chunk('normal_fragment_maps',RELIEF_NORMAL);
+const deepen=m=>{m.defines={...m.defines,RELIEF:depth};m.needsUpdate=true};
+export const relief=m=>{RELIEFS.add(m);deepen(m);m.addEventListener('dispose',()=>RELIEFS.delete(m));return m};
+export function setRelief(n){depth=n;RELIEFS.forEach(deepen)}
+
 // ---- cars: the street slides over the paint and glass
 const CAR_VARS=`uniform vec4 uRd;uniform vec3 uCp,uWall;uniform float uLa;float hc(float n){return fract(sin(n*12.98)*43758.5);}`;
 const CAR_LIGHT=`{vec3 vw=inverseTransformDirection(-normalize(vViewPosition),viewMatrix),nw=inverseTransformDirection(normal,viewMatrix),r=reflect(vw,nw),wp=cameraPosition+(vec4(-vViewPosition,0.)*viewMatrix).xyz;
@@ -59,6 +82,15 @@ was=clearcoatSpecularIndirect*material.clearcoat;
 #endif
 outgoingLight+=(col*F-was)*wall*.9;
 if(uLa>0.&&r.y>.08){float k=7./r.y,la=abs(sx*k)-4.4,lz=(fract((z0+al*k)/42.)-.5)*42.;outgoingLight+=vec3(1.,.72,.42)*uLa*exp(-la*la*.25-lz*lz*.06)*(.2+F)*1.1;}
+// a thin line of light along the edges, from the sky above and the low sun behind
+{float rim=pow(1.-clamp(-dot(vw,nw),0.,1.),5.)*smoothstep(-.35,.5,nw.y);vec3 rc=vec3(.10,.12,.14);
+#ifdef USE_FOG
+rc=fogColor*.22;
+#endif
+#if NUM_DIR_LIGHTS>0
+rc+=directionalLights[0].color*.22*pow(max(dot(vw,inverseTransformDirection(directionalLights[0].direction,viewMatrix)),0.),2.);
+#endif
+outgoingLight+=rc*rim;}
 outgoingLight=clamp(outgoingLight,vec3(0.),vec3(2.4));}
 #include <opaque_fragment>`;
 const carShader=s=>{Object.assign(s.uniforms,{uRd:U.uRd,uCp:U.uCp,uWall:U.uWall,uLa:U.uLa});s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\n'+CAR_VARS).replace('#include <opaque_fragment>',CAR_LIGHT)};
@@ -73,7 +105,9 @@ export function underCar(g){if(!under){const t=new T.TextureLoader().load(new UR
 let fl=null;
 export function flames(){if(!fl){const P=[],E=[],ix=[],n=14,m=8;for(const x of[-.52,.52]){const k=P.length/3;for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){const v=j/m,a=i/n*6.2832,r=.075*(1-v)**.7*(1+1.5*v);P.push(x+Math.cos(a)*r,.225-SPEC.cg+Math.sin(a)*r,1.98+v*1.5);E.push(v,x)}for(let j=0;j<m;j++)for(let i=0;i<n;i++){const a=k+j*(n+1)+i;ix.push(a,a+1,a+n+1,a+1,a+n+2,a+n+1)}}
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('e',new T.Float32BufferAttribute(E,2));g.setIndex(ix);
-    fl={g,m:new T.ShaderMaterial({uniforms:{t:{value:0}},transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,vertexShader:'attribute vec2 e;uniform float t;varying float v;void main(){v=e.x;vec3 p=position;float w=v*v*.10;p.x+=sin(t*47.+v*9.+e.y*5.)*w;p.y+=cos(t*39.+v*8.+e.y*9.)*w;p.z-=v*.45*(.5+.5*sin(t*61.+e.y*20.));gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',fragmentShader:'varying float v;void main(){vec3 c=mix(vec3(1.2,1.5,3.2),vec3(3.,1.1,.22),smoothstep(.05,.45,v));gl_FragColor=vec4(c*(1.-v)*(1.-v),1.);}'})}}
+    fl={g,m:new T.ShaderMaterial({uniforms:{t:{value:0}},transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,vertexShader:'attribute vec2 e;uniform float t;varying float v;varying vec2 q;void main(){v=e.x;q=vec2(position.x*9.+e.y*7.,position.y*9.);vec3 p=position;float w=v*v*.10;p.x+=sin(t*47.+v*9.+e.y*5.)*w;p.y+=cos(t*39.+v*8.+e.y*9.)*w;p.z-=v*.45*(.5+.5*sin(t*61.+e.y*20.));gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',fragmentShader:`varying float v;varying vec2 q;uniform float t;float h(vec2 p){return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+void main(){float a=n(vec2(q.x+q.y,v*7.-t*19.))*.65+n(vec2(q.x*2.3-q.y,v*15.-t*31.))*.35,body=smoothstep(v*1.05-.16,v*1.05+.20,a),ring=.75+.5*pow(.5+.5*cos(v*34.),3.)*(1.-smoothstep(.2,.55,v));
+vec3 c=mix(vec3(.30,.62,2.6),vec3(2.7,.95,.13),smoothstep(.05,.30,v));c=mix(c,vec3(1.7,.26,.03),smoothstep(.42,.9,v));gl_FragColor=vec4(c*body*ring*(1.-v)*(1.-v*.6),1.);}`})}}
   const o=new T.Mesh(fl.g,fl.m);o.renderOrder=6;o.visible=false;o.frustumCulled=false;return o}
 export const burn=dt=>{if(fl)fl.m.uniforms.t.value=(fl.m.uniforms.t.value+dt)%100};
 
@@ -91,6 +125,20 @@ export class Mirror{
       s=new T.Vector4((Math.sign(k.x)+e[8])/e[0],(Math.sign(k.y)+e[9])/e[5],-1,(1+e[10])/e[14]);k.multiplyScalar(2/k.dot(s));e[2]=k.x;e[6]=k.y;e[10]=k.z+1;e[14]=k.w;
     const road=world.mRoad,auto=R.shadowMap.autoUpdate,rt=R.getRenderTarget(),mir=U.uMir.value;road.visible=world.mPool.visible=false;if(under)under.m.visible=false;R.shadowMap.autoUpdate=false;U.tMir.value=U.none;U.uMir.value=0;
     R.setRenderTarget(this.rt);R.clear();R.render(scene,v);R.setRenderTarget(rt);road.visible=true;world.mPool.visible=world.night>0;if(under)under.m.visible=true;R.shadowMap.autoUpdate=auto;U.tMir.value=this.rt.texture;U.uMir.value=mir;return true}
+}
+
+// ---- ambient occlusion: corners, gaps and the ground under things get less light. Half size, High only
+export class Shade{
+  constructor(){this.rt=new T.WebGLRenderTarget(4,4,{depthBuffer:false});this.cam=new T.OrthographicCamera(-1,1,1,-1,0,1);this.m=new T.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{tD:{value:null},vw:{value:null}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
+    // vw: half width and height of the view at 1 m, near, far
+    fragmentShader:`varying vec2 v;uniform sampler2D tD;uniform vec4 vw;
+vec3 P(vec2 u){ivec2 S=textureSize(tD,0),c=clamp(ivec2(u*vec2(S)),ivec2(0),S-1);float z=vw.z*vw.w/(vw.w-texelFetch(tD,c,0).x*(vw.w-vw.z));return vec3((vec2(c)+.5)/vec2(S)*2.-1.,-1.)*vec3(vw.xy,1.)*z;}
+float shade(){vec3 p=P(v);float z=-p.z;if(z>110.||z<.9)return 1.;vec3 px=dFdx(p),py=dFdy(p),n=normalize(cross(px,py));if(abs(px.z)+abs(py.z)>z*.2)return 1.;
+float R=.95,a=1.5708*mod(floor(gl_FragCoord.x)+2.*floor(gl_FragCoord.y),4.)*.25,o=0.;vec2 q=min(R/(z*vw.xy*2.),vec2(.11));
+for(int i=0;i<12;i++){float f=(float(i)+.5)/12.,t=a+float(i)*2.4;vec3 w=P(v+vec2(cos(t),sin(t))*q*f)-p;float l=dot(w,w);o+=max(0.,dot(w,n)-.012-z*.0025)/(l+.02)*smoothstep(R*R*1.6,R*R*.3,l);}
+return 1.-min(.62,o*.125)*smoothstep(110.,45.,z);}
+void main(){gl_FragColor=vec4(shade());}`});this.s=new T.Scene();const q=new T.Mesh(new T.PlaneGeometry(2,2),this.m);q.frustumCulled=false;this.s.add(q)}
+  draw(R,from,vw){const w=from.width+1>>1,h=from.height+1>>1;if(this.rt.width!==w||this.rt.height!==h)this.rt.setSize(w,h);this.m.uniforms.tD.value=from.depthTexture;this.m.uniforms.vw.value=vw;const was=R.getRenderTarget(),au=R.shadowMap.autoUpdate;R.shadowMap.autoUpdate=false;R.setRenderTarget(this.rt);R.render(this.s,this.cam);R.setRenderTarget(was);R.shadowMap.autoUpdate=au;return this.rt.texture}
 }
 
 // ---- once for every picture: where the light on the road comes from

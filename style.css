@@ -184,3 +184,12 @@ footer{right:calc(34px + var(--sr));bottom:14px;font-size:13px;max-width:calc(10
 #ask{position:fixed;inset:0;z-index:2;background:#141518;padding:calc(24px + env(safe-area-inset-top,0px)) 20px 20px;display:grid;align-content:start;gap:14px;font-size:18px}
 #ask input{display:block;width:100%;height:52px;margin-top:8px;padding:0 14px;font:inherit;font-size:20px;color:inherit;background:rgba(244,242,236,.1);border:1px solid rgba(244,242,236,.4);border-radius:0;-webkit-user-select:text;user-select:text}
 #ask div{display:flex;gap:10px}#ask button{flex:1;min-height:50px;font-weight:600;background:rgba(244,242,236,.13)}#ask button:first-child{background:var(--y);color:#111}
+/* medals, the tour and the see-through car */
+.medal{display:inline-block;flex:none;width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 1.5px rgba(244,242,236,.38)}.medal.gold{background:#f7c321;box-shadow:inset 0 0 0 2px #9c7208}.medal.silver{background:#dfe4e8;box-shadow:inset 0 0 0 2px #7d8890}.medal.bronze{background:#d0824a;box-shadow:inset 0 0 0 2px #7b431b}#trips [aria-pressed=true] .medal:not(.gold,.silver,.bronze){box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.4)}
+.md{display:flex;gap:4px;flex:none}.md:empty{display:none}#skill .medal{margin-left:7px;vertical-align:-1px}#trips button[hidden]{display:none}
+#dmed{display:flex;align-items:center;gap:12px;font-size:20px;font-weight:600}#dmed[hidden]{display:none}#dmed .medal{width:36px;height:36px;box-shadow:inset 0 0 0 5px rgba(0,0,0,.28)}
+#stand{margin-top:12px}#stg{color:var(--y);font-weight:600}#stand ol{columns:2;column-gap:26px}#trips .w{min-width:0}#trips .to{overflow:hidden;text-overflow:ellipsis}#trips b:not(.to){flex:none}#stand p{font-size:16px;line-height:1.35}#stand ol{list-style:none;padding:0;counter-reset:n}#stand li{display:flex;justify-content:space-between;counter-increment:n;padding:2px 0}#stand li span::before{content:counter(n) '  '}#stand li.me{color:var(--y)}#tnew{padding:0 14px;box-shadow:inset 0 0 0 1px rgba(244,242,236,.4)}#tnew[hidden]{display:none}
+#delta{text-align:center;font-weight:600;font-size:18px;margin-top:2px}#delta.late{color:#ff8f86}#delta.soon{color:#6ff09c}.touch #delta{position:absolute;left:0;right:0;top:58px;font-size:15px}
+@media(max-height:620px){#stand p{font-size:14px}#stand ol{font-size:14px}#dmed .medal{width:24px;height:24px}#dmed{font-size:16px}.medal{width:10px;height:10px}}
+#done #again[hidden]+#dmenu{grid-column:1/-1}
+@media(max-height:620px) and (min-width:641px){#done.panel #again[hidden]+#dmenu{grid-column:1/3}}

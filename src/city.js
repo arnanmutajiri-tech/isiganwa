@@ -3,6 +3,7 @@
 import {rugunga} from './rugunga.js';
 import {zariaCourt} from './zaria-court.js';
 import * as T from '../vendor/three.js';
+import {relief,RELIEF_NORMAL} from './look.js';
 import {clamp,lerp,hash} from './route.js';
 import {conventionArea,knownBlocks} from './convention.js';
 import {golfCourse} from './golf.js';
@@ -43,15 +44,24 @@ export class City{
     this.mats(t,d);
     const pm=world.mProp,was=pm.onBeforeCompile;pm.onBeforeCompile=(s,g)=>{was&&was.call(pm,s,g);s.uniforms.cN=this.night;s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float cN;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.76,.5)*.17*max(0.,1.-cN*1.4);')}}
   mats(t,d){
-    const m=this.mWall=new T.MeshStandardMaterial({vertexColors:true,roughness:.88});m.onBeforeCompile=s=>{Object.assign(s.uniforms,{cT:{value:t.city},cM:{value:t.cityM},cN:this.night});
+    const m=this.mWall=relief(new T.MeshStandardMaterial({vertexColors:true,roughness:.88}));m.onBeforeCompile=s=>{Object.assign(s.uniforms,{cT:{value:t.city},cM:{value:t.cityM},cN:this.night});
       s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 cu,cs;varying vec2 vU,vS;').replace('#include <uv_vertex>','#include <uv_vertex>\nvU=cu;vS=cs;');
-      s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vU,vS;uniform sampler2D cT,cM;uniform float cN;vec3 cK;float cH;')
+      s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vU,vS;uniform sampler2D cT,cM;uniform float cN;vec3 cK;float cH;vec2 rD=vec2(0.);')
       .replace('#include <map_fragment>',`{vec2 g=floor(vU),f=vU-g;if(abs(vS.x-4.)<.5)g.y=0.;float h=fract(sin(dot(g+floor(vS.y+.5)*vec2(1.37,.71),vec2(12.98,78.23)))*43758.5);cH=fract(h*7.31);vec2 a=dFdx(vU),b=dFdy(vU);
 float lod=.5*log2(max(dot(a,a),dot(b,b))*65536.+1e-6),pad=min(.5,.5*exp2(max(lod,0.))/256.);f=clamp(f,pad,1.-pad);vec2 q=vec2((floor(h*4.)+f.x)/4.,1.-(floor(vS.x+.5)+1.-f.y)/10.),k=vec2(.25,.1);
-vec3 c=textureGrad(cT,q,a*k,b*k).rgb;cK=textureGrad(cM,q,a*k,b*k).rgb;diffuseColor.rgb=c*mix(vec3(1.),vColor.rgb*1.3,cK.r);diffuseColor.rgb*=1.-cK.g*.35;}`).replace('#include <color_fragment>','')
+vec3 c=textureGrad(cT,q,a*k,b*k).rgb;cK=textureGrad(cM,q,a*k,b*k).rgb;diffuseColor.rgb=c*mix(vec3(1.),vColor.rgb*1.3,cK.r);diffuseColor.rgb*=1.-cK.g*.35;
+// red earth splashed up by the rain at the foot of the walls
+if(g.y<.5&&abs(vS.x-4.)>.5){float e=smoothstep(.20,.0,vU.y+.05*sin(vU.x*9.+sin(vU.x*23.)));diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.80,.58,.44),e*.8*(1.-cK.g));}
+#if RELIEF>0
+float l0=dot(c,vec3(.3,.55,.15)),l1=dot(textureGrad(cT,q,a*k*6.,b*k*6.).rgb,vec3(.3,.55,.15));diffuseColor.rgb*=1.-clamp((l1-l0)*1.5,0.,.35);
+#endif
+#if RELIEF>1
+rD=(vec2(dot(textureGrad(cT,q+a*vec2(1.,-1.)*k,a*k,b*k).rgb,vec3(.3,.55,.15)),dot(textureGrad(cT,q+b*vec2(1.,-1.)*k,a*k,b*k).rgb,vec3(.3,.55,.15)))-l0)*.06*(1.-cK.g);
+#endif
+}`).replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+RELIEF_NORMAL).replace('#include <color_fragment>','')
       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.1,cK.g);').replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor=mix(metalnessFactor,.35,cK.g);')
       .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.76,.5)*.17*max(0.,1.-cN*1.4)*(1.-cK.g);totalEmissiveRadiance+=vec3(1.,.72,.38)*cN*cK.b*step(.5,cH)*(.4+cH*.8)*clamp(.16+3.2*dot(diffuseColor.rgb,vec3(.333)),0.,1.)*.75;')};
-    this.mPic=new T.MeshStandardMaterial({map:t.street,vertexColors:true,roughness:.85,alphaTest:.5});this.bounce(this.mPic);this.mTile=new T.MeshStandardMaterial({map:t.tiles,vertexColors:true,roughness:.85});
+    this.mPic=new T.MeshStandardMaterial({map:t.street,vertexColors:true,roughness:.85,alphaTest:.5});relief(this.bounce(this.mPic));this.mTile=new T.MeshStandardMaterial({map:t.tiles,vertexColors:true,roughness:.85});relief(this.mTile);
     // bougainvillea: green leaves with clusters of pink on top, thin at the edges; it repeats from left to right
     if(this.w.L.flowers){const N=512,e=document.createElement('canvas');e.width=N;e.height=N/2;const g=e.getContext('2d');for(let k=0;k<2600;k++){const t=k/2600,X=hash(k,51)*N,q=hash(k,52),top=.5+.32*Math.sin(X/N*12.566)+.12*Math.sin(X/N*37.7+1),Y=(.5+(q-.5)*top*(.75+.5*hash(k,53)))*N/2,pink=t>.35&&hash(X/26|0,Y/22|0)<.72,z=4+hash(k,54)*5,v=hash(k,55);g.fillStyle=pink?`hsl(${322+v*14} ${68+v*14}% ${34+v*26}%)`:`hsl(${92+v*18} 38% ${14+v*16}%)`;for(const o of[0,N,-N]){g.beginPath();g.ellipse(X+o,Y,z,z*.6,v*6.3,0,7);g.fill()}}
       const f=new T.CanvasTexture(e);f.colorSpace=T.SRGBColorSpace;f.wrapS=T.RepeatWrapping;f.anisotropy=4;this.mFlower=new T.MeshStandardMaterial({map:f,vertexColors:true,alphaTest:.4,side:T.DoubleSide,roughness:.9});this.bounce(this.mFlower)}
@@ -61,7 +71,7 @@ vec3 c=textureGrad(cT,q,a*k,b*k).rgb;cK=textureGrad(cM,q,a*k,b*k).rgb;diffuseCol
     // Kigali's name plates: white, a thin black line, the street type small and high
     const plate=(key,s)=>{cell(key,'','#f3f3ef','#16181a');const X=(n-1)%4*512,Y=((n-1)/4|0)*93,k=s.lastIndexOf(' '),a=s.slice(0,k),b=s.slice(k+1).toUpperCase();x.strokeStyle='#16181a';x.lineWidth=5;x.beginPath();x.roundRect(X+9,Y+9,494,75,16);x.stroke();x.fillStyle='#16181a';x.textAlign='left';x.font='600 66px Saira,Arial,sans-serif';const w=x.measureText(a).width;x.font='600 34px Saira,Arial,sans-serif';const w2=x.measureText(b).width,l=X+256-(w+14+w2)/2;x.fillText(b,l+w+14,Y+37);x.font='600 66px Saira,Arial,sans-serif';x.fillText(a,l,Y+50);x.textAlign='center'};
     SHOPS.forEach((s,i)=>{const bg=SBG[i*5%SBG.length];cell('h'+i,s,bg,bg==='#f2b705'||bg==='#f4f2ec'?'#15161a':'#fff')});for(const[k,s]of names)k==='b'?cell('b'+s,s,'#1f4f9c','#fff','#fff'):plate('s'+s,s);
-    const st=new T.CanvasTexture(c);st.colorSpace=T.SRGBColorSpace;st.anisotropy=8;this.mSign=new T.MeshStandardMaterial({map:st,roughness:.6,emissive:0xffffff,emissiveMap:st,emissiveIntensity:.06})}
+    const st=new T.CanvasTexture(c);st.colorSpace=T.SRGBColorSpace;st.anisotropy=8;this.mSign=new T.MeshStandardMaterial({map:st,roughness:.6,emissive:0xffffff,emissiveMap:st,emissiveIntensity:.06});relief(this.mSign)}
   // sunlight thrown back by the red ground warms the walls that lie in the shade
   bounce(m){m.emissive.set(0xffe2bd);m.emissiveMap=m.map;this.soft.push(m);return m}
   light(n){this.night.value=n;for(const m of this.soft)m.emissiveIntensity=.17*Math.max(0,1-n*1.4);this.mSign.emissiveIntensity=.06+n*.5}
@@ -188,7 +198,7 @@ export function landmarks(world,Geo){const r=world.r,out=[...rugunga(world,Geo,{
       const low=tx2(1024,256,x=>{x.fillStyle='#b29c76';x.fillRect(0,0,1024,256);x.fillStyle='#97835f';x.fillRect(0,0,1024,40);x.fillStyle='#22282a';x.fillRect(120,60,230,196);x.fillStyle='#8f9a9c';for(let i=0;i<=4;i++)x.fillRect(118+i*58,60,5,196);x.fillStyle='#2a3338';x.fillRect(560,120,170,44);x.fillStyle='#b02a26';x.fillRect(880,190,26,34)});
       skins.push([low,.8,G=>band(G,[.92,-1.5],[.92,3.7],W1,20,1),0]);for(let i=0;i<N;i+=2){const p=pt(i,.975);flat.box(p[0],-4,p[1],.8,7.8,.8,i/N*6.283,be)}band(flat,[.92,3.7],[1,3.7],b2);band(skin,[1,3.6],[1,H],W1,7.2,1.5);band(flat,[1,H],[1.01,H+.5],be);band(flat,[1.01,H+.5],[.001,H+1.6],b2);
       sign={s:'PETIT STADE',at:[0,17,36,53],n:4,y:H-1.9,h:1.3,k:[1.012,1.012],fg:'#dcd3c4'}}
-    const b=flat.mesh(world.mProp,3);b.receiveShadow=true;const wall=new T.MeshStandardMaterial({map,vertexColors:true,roughness:.7});g.add(skin.mesh(name==='Amahoro Stadium'?stadiumLight(wall,out):world.city.bounce(wall),3),b);
+    const b=flat.mesh(world.mProp,3);b.receiveShadow=true;const wall=relief(new T.MeshStandardMaterial({map,vertexColors:true,roughness:.7}));g.add(skin.mesh(name==='Amahoro Stadium'?stadiumLight(wall,out):world.city.bounce(wall),3),b);
     for(const[t,ro,f,glow,night]of skins){const G=new Geo(1,1);f(G);const m=new T.MeshStandardMaterial({map:t,vertexColors:true,roughness:ro,metalness:ro<.2?.35:0});if(glow){m.userData.glow=glow;m.emissive.set(0xffd9a0);m.emissiveMap=night||t;m.emissiveIntensity=0;out.push(m)}g.add(G.mesh(m,1))}
     if(sign){const S=new Geo(1,0),n=sign.n;for(const c of sign.at)for(let j=0;j<n*2;j++){const i=c-n/2+j/2,e=(q,u)=>pt2(pt,q,sign.k[u]),A=e(i+.5,0),B=e(i,0),C=e(i,1),D=e(i+.5,1),y0=sign.y,y1=y0+sign.h;S.quad([A[0],y0,A[1]],[B[0],y0,B[1]],[C[0],y1,C[1]],[D[0],y1,D[1]],[1-(j+1)/n/2,0,1-j/n/2,1])}const wm=new T.MeshStandardMaterial({map:words(sign.s,sign.fg),transparent:true,alphaTest:.3,emissive:0xffffff,emissiveIntensity:.35,roughness:.5});wm.emissiveMap=wm.map;g.add(S.mesh(wm,0))}
     // the light paving round the arena and the small stadium

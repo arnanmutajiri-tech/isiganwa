@@ -1,6 +1,7 @@
 // The road in front of BK Arena, from Arnan's own photos of 26 December 2026: the "Ticket 2" booth, the light brown fence on its
 // stone wall, the white guard hut by the gate, the tall poles with spotlights, and the striped island where the way to the arena begins.
 import * as T from '../vendor/three.js';
+import {relief} from './look.js';
 import {lerp,hash} from './route.js';
 const col=new T.Color(),lin=h=>{col.set(h);return[col.r,col.g,col.b]};
 const FENCE=lin('#a3977f'),BEIGE=lin('#c4ae90'),ROOF=lin('#d8c9ae'),SHADE=lin('#8a7860'),HUT=lin('#c9ccca'),HUT2=lin('#b0b4b2'),DARK=lin('#1b2024'),POLE=lin('#a9aeb0'),WHITE=lin('#dcdbd6'),TAR=lin('#55554f');
@@ -28,7 +29,7 @@ export function arenaRoad(world,Geo,{words}){const r=world.r;if(!passesArena(r))
   const l0=hw+2.75,st=.6,N=Math.round((TO-FROM)/st);let d=0;for(let k=0;k<N;k++){const i=lerp(FROM,TO,k/N),j=lerp(FROM,TO,(k+1)/N),h=.78,A=at(i,l0),B=at(j,l0),C=at(i,l0+.42),D=at(j,l0+.42),y=(p,v)=>[p[0],p[1]+v,p[2]],n=Math.hypot(B[0]-A[0],B[2]-A[2]);
     S.quad(y(B,-.3),y(A,-.3),y(A,h),y(B,h),[(d+n)/7,0,d/7,1],[1,1,1]);S.quad(y(C,-1.5),y(D,-1.5),y(D,h),y(C,h),[d/7,0,(d+n)/7,1],[.8,.8,.8]);G.quad(y(B,h),y(A,h),y(C,h),y(D,h),null,BEIGE,[0,1,0]);d+=n;
     fence(G,at(i,l0+.2,h),at(j,l0+.2,h),1.95)}
-  const wall=new T.MeshStandardMaterial({map:stoneTex(),vertexColors:true,roughness:.9});add(S.mesh(wall,3));
+  const wall=relief(new T.MeshStandardMaterial({map:stoneTex(),vertexColors:true,roughness:.9}));add(S.mesh(wall,3));
   // the ticket booth: a plain light brown block, a flat roof that reaches out over the window
   const box=(i,l,w,h,dp,c,up=0,G1=G)=>{const p=at(i,l,up);G1.box(...p,w,h,dp,turn(i),c)};
   {const i=FROM-1.35,l=l0+2.1;box(i,l,8.4,4.3,3.9,BEIGE,-1);box(i,l-.35,9.3,.42,5.1,ROOF,3.3);box(i,l-.35,9,.06,4.8,SHADE,3.24);box(i-.15,l-1.99,4.4,1.15,.08,DARK,1.15);for(let k=0;k<=4;k++)box(i-.15+(k-2)*.268,l-2.04,.07,1.15,.06,BEIGE,1.15);box(i-.15,l-2.15,4.9,.1,.5,ROOF,1.02);box(i+.9,l-1.99,.95,2.1,.08,SHADE,.05);

@@ -2,6 +2,7 @@
 // steps, the gate made of containers, two small football pitches with their lamps, and the courts beside BK Arena.
 // From a friend's drone video of 26 December 2026 and the outlines on the map. The hotel itself is in places.js.
 import * as T from '../vendor/three.js';
+import {relief} from './look.js';
 import {lerp,hash} from './route.js';
 import {fence} from './arena-road.js';
 const col=new T.Color(),lin=h=>{col.set(h);return[col.r,col.g,col.b]},W1=[1,1,1];
@@ -61,4 +62,4 @@ export function zariaCourt(world,Geo){const r=world.r,pl=r.real&&(r.real.places|
   const Po=new Geo(1,0),pool=(X,Z,R)=>{const[x,z]=A(X,Z),q=(a,b)=>[x+a*R,r.ground(x+a*R,z+b*R)+.16,z+b*R];Po.quad(q(-1,1),q(1,1),q(1,-1),q(-1,-1),[0,0,1,1],null,[0,1,0])};
   for(const[X,Z,R]of[[45803,26251,9],[45785,26262,9],[45770,26275,9],[45797,26268,8],[45829,26256,9],[45872,26228,10],[45871,26248,10],[45866,26208,9],[45812,26206,10],[45830,26196,10],[45806,26184,8],[45850,26192,9],[45806,26166,9],[45910,26213,11],[45880,26214,9],[45848,26270,8]]){pool(X,Z,R);if(R!==8&&R!==11){const F=frame(X,Z,hash(X,3)*3);F.box(0,-.2,0,.12,4.2,.12,BLACK);for(const s of[1,-1]){F.box(s*.45,3.7+s*.15,0,.9,.07,.07,BLACK);F.box(0,3.85-s*.1,s*.4,.07,.07,.8,BLACK);L.box(...F.p(s*.85,3.76+s*.15,0),.18,.12,.18,F.a,W1)}}}
   pool(45848,26246,22);
-  const add=(g,m,o)=>{const e=g.mesh(m,o);if(e){e.updateMatrix();world.root.add(e)}},[t0,t1]=art(),mat=new T.MeshStandardMaterial({map:t0,emissiveMap:t1,emissive:0xffffff,emissiveIntensity:0,vertexColors:true,roughness:.7});mat.userData.glow=.85;add(G,world.mProp,3);add(L,mat,2);add(PT,world.mPaint,2);add(Po,world.mPool,0);return[mat]}
+  const add=(g,m,o)=>{const e=g.mesh(m,o);if(e){e.updateMatrix();world.root.add(e)}},[t0,t1]=art(),mat=new T.MeshStandardMaterial({map:t0,emissiveMap:t1,emissive:0xffffff,emissiveIntensity:0,vertexColors:true,roughness:.7});relief(mat);mat.userData.glow=.85;add(G,world.mProp,3);add(L,mat,2);add(PT,world.mPaint,2);add(Po,world.mPool,0);return[mat]}

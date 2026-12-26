@@ -35,10 +35,11 @@
 </main>
 <aside id="card">
   <div class="stripe"></div>
-  <div id="mode" data-opt="mode" role="group" aria-label="Kind of race"><button type="button" value="power">Power race</button><button type="button" value="friends">Friends</button><button type="button" value="duo" class="nt">2 players</button><button type="button" value="clock">Clock</button></div>
+  <div id="mode" data-opt="mode" role="group" aria-label="Kind of race"><button type="button" value="power">Power race</button><button type="button" value="friends">Friends</button><button type="button" value="duo" class="nt">2 players</button><button type="button" value="clock">Clock</button><button type="button" value="tour">Tour</button></div>
   <img id="pic" class="pic" alt="" hidden>
   <p id="fromto"><b id="from"></b><b id="dest"></b></p>
   <div id="laps" data-opt="laps" role="group" aria-label="How many laps"><button type="button" value="1">1 lap</button><button type="button" value="2">2 laps</button><button type="button" value="3">3 laps</button></div>
+  <div id="stand" hidden><b id="stg"></b><p>Five races across Rwanda. Every place gives points, and the first three go on to the next stage.</p><ol></ol></div>
   <p id="skillt">Choose your level</p>
   <div id="skill" data-opt="skill" role="group" aria-label="How hard"><button type="button" value="0">Beginner</button><button type="button" value="1">Intermediate</button><button type="button" value="2">Hard</button></div>
   <div id="cars" class="cars"><p>Your car: <span id="carn"></span></p><div data-opt="car" role="group" aria-label="Your car"><button type="button" value="umusambi"><img src="assets/car-umusambi.webp" alt="" width="240" height="120">Umusambi</button><button type="button" value="ingwe"><img src="assets/car-ingwe.webp" alt="" width="240" height="120">Ingwe</button><button type="button" value="kagoma"><img src="assets/car-kagoma.webp" alt="" width="240" height="120">Kagoma</button><button type="button" value="ingagi"><img src="assets/car-ingagi.webp" alt="" width="240" height="120">Ingagi</button><button type="button" value="intashya"><img src="assets/car-intashya.webp" alt="" width="240" height="120">Intashya</button></div></div>
@@ -53,13 +54,13 @@
   </div>
   <p id="offnote" hidden></p>
   <div id="top10" hidden><h2>Fastest on this road</h2><ol></ol></div>
-  <div class="row" id="gorow"><button id="go" type="button">Drive</button><button id="learn" type="button">Learn<span class="long"> the buttons</span></button><button id="swap" type="button">Swap<span class="long"> start and finish</span></button><button id="more" type="button" aria-expanded="false" class="sonly">Options</button></div>
+  <div class="row" id="gorow"><button id="go" type="button">Drive</button><button id="learn" type="button">Learn<span class="long"> the buttons</span></button><button id="tnew" type="button" hidden>Start<span class="long"> the tour</span> again</button><button id="swap" type="button">Swap<span class="long"> start and finish</span></button><button id="more" type="button" aria-expanded="false" class="sonly">Options</button></div>
   <p class="keys" id="keys"></p>
 </aside>
 <footer>Roads and buildings © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://overturemaps.org">Overture Maps</a>, Google Open Buildings. Trees: Meta and WRI. Land colours: Copernicus Sentinel data 2026. Made by Arnan.</footer>
 
 <div id="hud" aria-hidden="true">
-  <div id="top"><div id="names"></div><div id="line"></div><div id="nums"><span id="time">0:00.00</span><span id="left"></span></div></div>
+  <div id="top"><div id="names"></div><div id="line"></div><div id="nums"><span id="time">0:00.00</span><span id="left"></span></div><div id="delta" hidden></div></div>
   <canvas id="map" width="440" height="440"></canvas>
   <div id="speed"><div id="rev"></div><div class="v"><span id="gear">1</span><span id="kmh">0</span><small>km/h</small></div></div>
   <div id="place"><b id="pos">1</b><span id="posn"></span><div id="gaps"></div></div>
@@ -79,7 +80,7 @@
 <div id="tools"><button id="brace" type="button">Race now</button><button id="bview" type="button">View</button><button id="breset" type="button">Reset</button><button id="bpause" type="button">Pause</button></div>
 
 <section id="pause" class="panel"><div class="stripe"></div><h2>Paused</h2><button id="resume" type="button">Keep driving</button><div data-opt="steer" role="group" aria-label="Phone steering" class="tonly"><button type="button" value="wheel">Wheel</button><button type="button" value="arrows">Arrows</button><button type="button" value="tilt">Tilt phone</button></div><button id="prest" type="button">Start again</button><button id="pmenu" type="button">Choose another road</button><button class="full" type="button">Full view</button></section>
-<section id="done" class="panel"><div class="stripe"></div><img id="dpic" class="pic" alt="" hidden><h2 id="dn"></h2><p id="dt"></p><p id="db"></p><p id="da"></p><ol id="board" hidden></ol><button id="next" type="button" hidden>Next level</button><button id="again" type="button">Drive it again</button><button id="dmenu" type="button">Choose another road</button></section>
+<section id="done" class="panel"><div class="stripe"></div><img id="dpic" class="pic" alt="" hidden><h2 id="dn"></h2><p id="dmed" hidden></p><p id="dt"></p><p id="db"></p><p id="da"></p><ol id="board" hidden></ol><button id="next" type="button" hidden>Next level</button><button id="again" type="button">Drive it again</button><button id="dmenu" type="button">Choose another road</button></section>
 <div id="toast" role="status"></div>
 </body>
 </html>

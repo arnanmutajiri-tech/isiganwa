@@ -1,5 +1,6 @@
 // Real places, modelled in code. Every building faces +z, stands on y = 0 and is centred on x.
 import * as T from '../vendor/three.js';
+import {relief} from './look.js';
 const C=h=>{const c=new T.Color(h);return[c.r,c.g,c.b]},WH=[1,1,1];
 const clay=[1.6,1.12,.92];
 const cream=C('#e8d6a2'),maroon=C('#4a1717'),navy=C('#223f74'),ochre=C('#b9862f'),dark=C('#17191c'),conc=C('#a39d92'),steel=C('#6f757b');
@@ -57,5 +58,5 @@ let mats=null;
 export function buildPlace(name,Geo,tex,night){const p=LIST[name];if(!p)return null;
   if(!mats){const cell=(lit)=>{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');for(let i=0;i<8;i++)for(let j=0;j<8;j++){const r=((i*7+j*13+i*j*3)%11)/11;x.fillStyle=lit?(r>.45?`rgba(255,${200+r*30|0},140,${.5+r*.5})`:'#0a0c10'):`hsl(208 ${22+r*18}% ${20+r*16}%)`;x.fillRect(i*32,j*32,32,32);x.fillStyle=lit?'#000':'#0d1013';x.fillRect(i*32,j*32,32,1.6);x.fillRect(i*32,j*32,1.6,32);x.fillRect(i*32+15,j*32,1.6,32)}const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;return t};
     mats={flat:new T.MeshStandardMaterial({vertexColors:true,roughness:.72}),win:new T.MeshStandardMaterial({map:cell(0),vertexColors:true,roughness:.12,metalness:.35,envMapIntensity:1.4,emissive:0xffffff,emissiveMap:cell(1),emissiveIntensity:0}),brick:new T.MeshStandardMaterial({vertexColors:true,roughness:.9})}}
-  mats.brick.map=tex.brick||null;mats.win.emissiveIntensity=night;const k=new Kit(Geo,mats),x=p.make(k);return k.done(x)}
+  if(!mats.brick.map&&tex.brick)relief(mats.brick);mats.brick.map=tex.brick||null;mats.win.emissiveIntensity=night;const k=new Kit(Geo,mats),x=p.make(k);return k.done(x)}
 export const lightPlaces=n=>{if(mats)mats.win.emissiveIntensity=n*.6};
