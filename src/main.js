@@ -29,6 +29,8 @@ import {offline} from './offline.js';
 import {Net,newCode,online,top,post} from './net.js';
 const $=s=>document.querySelector(s),base=new URL('../',import.meta.url).href,V=(...a)=>new T.Vector3(...a);
 const mem={get(k,d){try{const v=localStorage.getItem('isiganwa.'+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem('isiganwa.'+k,JSON.stringify(v))}catch{}}};
+// the Kigali final became one big lap: times of the short one don't count any more
+if(mem.get('kigaliLap',0)!==8.8){try{Object.keys(localStorage).filter(k=>/^isiganwa\.(best|drive)\.kigali\./.test(k)).forEach(k=>localStorage.removeItem(k))}catch{}mem.set('kigaliLap',8.8)}
 
 const PICS=['L3','L5','L6','L7','L8']; // pictures of the finish buildings
 // off: kept for later, not on the menu
@@ -51,7 +53,7 @@ export const TRIPS=[
   {id:'kivu',file:'kivu-loop',a:'Lake Kivu',b:'Lake road loop',km:9.2,loop:1,look:'cornice',group:'Hard'},
   {id:'final',file:'final-loop',a:'Airport road',b:'Zaria Court and back',at:['Zaria Court','Airport and back'],km:7.3,loop:1,once:1,look:'remera',group:'Hard'},
   // the two finals: racing cars, only nitro. They open one after the other (see src/final.js)
-  {id:'kigali',file:'kigali-final',a:'Kigali',b:'Night race',say:'Two laps. One silver cup.',long:'Two laps through the night, round the Convention Centre and over the hill of Kimihurura. The first three open Bugesera.',km:5,loop:1,once:1,laps:2,final:1,sky:'night',look:'convention',pole:130,group:'Finals',view:{sky:[[-520,-420,210],[-190,-120,62]],aim:[60,60,10]}},
+  {id:'kigali',file:'kigali-final',a:'Kigali',b:'Night race',say:'One big lap. One silver cup.',long:'One big lap through the night: the Convention Centre, Kimihurura, Kisimenti, Zaria Court, Amahoro and BK Arena. The first three open Bugesera.',km:8.8,loop:1,once:1,laps:1,final:1,sky:'night',look:'convention',pole:207,group:'Finals',view:{sky:[[850,-310,102],[735,-10,74]],aim:[600,-150,14]}},
   {id:'bugesera',circuit:BUGESERA,a:'Bugesera',b:'Racing circuit',say:'Three laps. One gold cup.',long:'Three laps of our own circuit at sunset. No attacks, only nitro. Come first and the gold cup is yours.',km:5.3,pole:123.5,loop:1,once:1,laps:3,final:2,sky:'golden',look:'circuit',group:'Finals'},
   {id:'zaria',file:'zaria-airport',a:'Zaria Court',b:'Kigali Airport',km:2.9,look:'avenue',off:1},
   {id:'ulk',file:'nyarutarama-ulk',a:'Nyarutarama',b:'ULK, Gisozi',km:9,look:'garden',off:1},
@@ -185,13 +187,15 @@ function showtime(dt){const px=innerHeight*R.getPixelRatio()/2/Math.tan(cam.fov*
       if(replay&&replay.ok){hud.msg('');replay.start();show=replay;const e=replay.eye;while(world.update(e.x,e.z,replay.best.i,20)>0);T0.querySelector('small').textContent='Replay';T0.querySelector('b').textContent=T0.querySelector('span').textContent='';T0.classList.add('on','re');return}
       // the others are on their way: their time is worked out from where they are
       if(!room)for(const c of race.all)if(c.end==null)c.end=clock+(race.goal()-c.s)*route.step/Math.max(c.v,50);
-      hud.msg('');const o=race.order(),k=o.indexOf(race.me)+1,i=route.startI,f=world.podiumAt?world.podiumAt():{p:V(route.x[i],route.y[i],route.z[i]),face:V(-route.tx[i],0,-route.tz[i])};stand=show=new Podium({scene,...f,best:o.slice(0,3),gold:trip().final===2,place:trip().a,side:k>3});stand.k=k;stand.beat=0;for(const c of race.all)if(!c.me)c.m.group.visible=false;race.quiet=1}}
-  if(stand){stand.tick(dt,px);snd.crowd=Math.max(.35,.95-stand.t*.03);if(stand.t<14&&(stand.beat-=dt)<0){stand.beat=.18*(1+(Math.random()<.35?1:0));snd.drum(.35+Math.random()*.25)}
+      hud.msg('');const o=race.order(),k=o.indexOf(race.me)+1,i=route.startI,f=world.podiumAt?world.podiumAt():{p:V(route.x[i],route.y[i],route.z[i]),face:V(-route.tx[i],0,-route.tz[i])};stand=show=new Podium({scene,...f,best:o.slice(0,3),gold:trip().final===2,place:trip().a,side:k>3});stand.k=k;for(const c of race.all)if(!c.me)c.m.group.visible=false;race.quiet=1}}
+  if(stand){stand.tick(dt,px);snd.crowd=Math.max(.35,.95-stand.t*.03);
     if(!stand.told&&stand.t>(stand.k>3?3.2:6.5)){stand.told=1;document.body.dataset.state='done';hud.result(race,names(),room?guest?'guest':'host':null,room?null:level(stand.k));stand.shift=innerWidth>900?1.7:0}}}
 let rec=null,ghost=null,arch=null;
 function dropArch(){if(!arch)return;world.root.remove(arch);arch.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(o.material.map&&o.material.emissiveMap){o.material.map.dispose();o.material.dispose()}}});arch=null}
 function endRace(){rec=null;endShow();hud.behind(null);if(ghost){ghost.dispose();ghost=null}if(coach){coach.close();coach=null}document.body.classList.remove('lesson');if(race){race.dispose();race=null}if(duo){duo[1].model.group.visible=false;duo=null;document.body.classList.remove('duo');if(world)world.eyes.length=1;model.group.visible=true;size()}}
 function park(){car.reset(route.startI-(route.loop?3:2),route.hw*.45);for(let i=0;i<240;i++)car.step(1/300,{gas:0,brake:0,steer:0,hand:0,hold:1});car.v.set(0,0,0)}
+// drums and our own tune in the grand finals: calm in the opening, only drums at the red lights, everything on the podium
+function band(){const on=trip().final&&race instanceof FinalRace&&document.body.classList.contains('final')&&!lesson,m=!on?null:show instanceof Intro?'intro':cool!=null||stand?'podium':state==='count'?'wait':state==='drive'?race.me.s-route.startI>(race.goal()-route.startI)*.86?'last':'race':null;snd.music(m,m==='race'?.5:m==='last'?.6:m==='wait'?.6:.75)}
 function toMenu(){for(const k in seen)delete seen[k];lesson=false;if(phone)easier();if(route)route.laps=laps();if(room&&state!=='load'&&state!=='menu'){if(guest){hud.toast('Leaving the room');leaveRoom()}else net.send({t:'lobby'})}endRace();model.group.visible=true;hud.race(null);showTop();state='menu';document.body.dataset.state='menu';park();orbit=0;hud.menu(mem.get(bestKey(),null));snap();fresh()}
 function steering(ask=1){const how=ok=>{inp.useTilt=ok;inp.arrows=opt.steer==='arrows';document.body.dataset.steer=ok?'tilt':opt.steer==='arrows'?'arrows':'wheel'};how(opt.steer==='tilt'&&inp.tilt!=null);
   if(ask&&inp.touch.on&&opt.steer==='tilt'&&inp.tilt==null)inp.askTilt().then(ok=>{if(opt.steer!=='tilt')return;how(ok);if(!ok)hud.toast('Tilt is not available here, so use the wheel')})}
@@ -350,7 +354,7 @@ function draw(dt){
   if(Q[opt.quality].post){shine(dt);fx.uniforms.k.value=state==='menu'||calm.matches?0:back?0:clamp((car.v.length()-14)/60,0,1)*(view?.10:.16);composer.render(dt)}else R.render(scene,cam)}
 let last=0,fps=60,slow=0;
 function frame(n){requestAnimationFrame(frame);R.info.reset();const dt=Math.min(.05,(n-last)/1000||.016),raw=(n-last)/1000;last=n;if(!car||!world||state==='load'||window.__hold)return;
-  if(duo){if(state!=='pause'){logicDuo(dt);duo.forEach((p,i)=>world.update(p.car.p.x,p.car.p.z,p.car.i,1,i));drawDuo(dt)}}else if(state!=='pause'||room){if(show||cool!=null)showtime(dt);logic(dt);const e=replay&&replay.on&&replay.me;e?world.update(e.x,e.z,replay.best.i,1):world.update(car.p.x,car.p.z,car.i,1);draw(dt)}snd.update(car,view===2&&!show,wetNow(),!mute&&(state==='drive'||state==='count'||state==='done'||state==='show'));
+  if(duo){if(state!=='pause'){logicDuo(dt);duo.forEach((p,i)=>world.update(p.car.p.x,p.car.p.z,p.car.i,1,i));drawDuo(dt)}}else if(state!=='pause'||room){if(show||cool!=null)showtime(dt);logic(dt);const e=replay&&replay.on&&replay.me;e?world.update(e.x,e.z,replay.best.i,1):world.update(car.p.x,car.p.z,car.i,1);draw(dt)}band();snd.update(car,view===2&&!show,wetNow(),!mute&&(state==='drive'||state==='count'||state==='done'||state==='show'));
   if(phone){if(raw<.5&&state==='drive'&&time>2)pace(raw);return}
   // if the device can't keep up, step the graphics down once
   if(raw<.5&&state==='drive'){fps+=(1/Math.max(raw,.004)-fps)*.03;if(fps<46&&time>4&&(opt.quality==='high'||opt.quality==='ultra')){fx.uniforms.ao.value=0;if(wetNow())mirror.off=true}if(fps<(opt.quality==='ultra'?40:29)&&time>4){slow+=dt;if(slow>3){slow=0;fps=45;const k={ultra:'high',high:'medium',medium:'low'}[opt.quality];if(k){opt.quality=k;world.q=grade();world.again();setQuality();hud.toast(`Graphics set to ${k} for a smoother drive`)}}}else slow=0}}

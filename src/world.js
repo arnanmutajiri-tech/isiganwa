@@ -209,7 +209,7 @@ float mow=smoothstep(.55,.8,min(k.r,k.g)),sa=smoothstep(.55,.8,min(k.g,k.b));c0=
     const r=this.r,CH=r.CH,i0=c*CH,i1=Math.min(i0+CH,r.loop?r.n:r.n-1),hw=r.hw,town=r.town[c],city=town>.45,grp=new T.Group(),ox=r.x[i0],oz=r.z[i0],oy=r.y[i0],o={},hs=k=>hash(c*977+k,this.r.n&255);
     const put=(m,low)=>{if(m){if(!low&&busy&&m.isMesh)sweep(r,m.geometry,ox,oy,oz,1.9);m.position.set(ox,oy,oz);m.updateMatrix();grp.add(m)}};
     // no trees in front of the gate, so that its posters can be read
-    this.bare=null;for(const i of r.loop?[r.startI]:[r.startI,r.endI])if(Math.abs((i0+i1)/2-i)<CH||r.loop&&Math.abs(Math.abs((i0+i1)/2-i)-r.n)<CH){const gx=r.x[i]-ox,gz=r.z[i]-oz,tx=r.tx[i],tz=r.tz[i];this.bare=(x,z)=>{const u=(x-gx)*tx+(z-gz)*tz,v=Math.abs(-(x-gx)*tz+(z-gz)*tx);return u>-44&&u<5&&v<hw+5.5}}
+    this.bare=this.keep?(x,z)=>this.keep(x+ox,z+oz):null;if(!this.keep)for(const i of r.loop?[r.startI]:[r.startI,r.endI])if(Math.abs((i0+i1)/2-i)<CH||r.loop&&Math.abs(Math.abs((i0+i1)/2-i)-r.n)<CH){const gx=r.x[i]-ox,gz=r.z[i]-oz,tx=r.tx[i],tz=r.tz[i];this.bare=(x,z)=>{const u=(x-gx)*tx+(z-gz)*tz,v=Math.abs(-(x-gx)*tz+(z-gz)*tx);return u>-44&&u<5&&v<hw+5.5}}
     // road surface, 2 m steps
     const road=new Geo(1,0),side=new Geo(1,0),prop=new Geo(0,1),lamp=new Geo(0,0),pool=new Geo(1,0),lat=[-hw-.1,-hw*.5,0,hw*.5,hw+.1],n=(i1-i0)*2,rows=[],slab=new Geo(0,1),kerb=new Geo(0,1);
     for(let j=0;j<=n;j++){const i=i0+j/2,a=r.w(Math.floor(i)),b=r.w(a+1),t=i-Math.floor(i),x=lerp(r.x[a],r.x[b],t),z=lerp(r.z[a],r.z[b],t);r.on(x,z,a,o);rows.push([x,o.y,z,o.tx,o.tz,o.g,i*r.step])}

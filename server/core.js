@@ -1,7 +1,7 @@
 // Rules of a race room and of the leaderboard. Plain JavaScript, so it runs on Cloudflare and in the local tests.
 // real loops, one lap in metres. Players choose 1, 2 or 3 laps, and each has its own times: .l1, .l2 and .0 for three
-export const LOOPS={zone:2873,kimironko:4457,gisenyi:2878,musanze:2812,remera:3862,convention:2076,nyarutarama:4252,city:3432,rugunga:3601,kimihurura:5655,rwandex:3921,kacyiru:2690,kivu:9200,pele:2257,biryogo:1844,kigali:4953,bugesera:5302};
-export const ROADS={zone:8619,kimironko:13371,gisenyi:8634,musanze:8436,pele:6771,biryogo:5532,city:10296,rugunga:10803,kimihurura:16966,rwandex:11763,kacyiru:8070,kivu:27600,nyarutarama:12756,convention:6228,remera:11586,final:7327,kigali:9906,bugesera:15907,zaria:2855,ulk:8949,nyamirambo:4768,'musanze-gisenyi':59800,'kigali-musanze':91300,'kigali-gisenyi':151100};
+export const LOOPS={zone:2873,kimironko:4457,gisenyi:2878,musanze:2812,remera:3862,convention:2076,nyarutarama:4252,city:3432,rugunga:3601,kimihurura:5655,rwandex:3921,kacyiru:2690,kivu:9200,pele:2257,biryogo:1844,kigali:8827,bugesera:5302};
+export const ROADS={zone:8619,kimironko:13371,gisenyi:8634,musanze:8436,pele:6771,biryogo:5532,city:10296,rugunga:10803,kimihurura:16966,rwandex:11763,kacyiru:8070,kivu:27600,nyarutarama:12756,convention:6228,remera:11586,final:7327,kigali:8827,bugesera:15907,zaria:2855,ulk:8949,nyamirambo:4768,'musanze-gisenyi':59800,'kigali-musanze':91300,'kigali-gisenyi':151100};
 // how long a race is, from its leaderboard name
 export const metres=k=>{const[id,v]=String(k).split('.'),l=LOOPS[id];return!ROADS[id]?0:v==='l1'?l||0:v==='l2'?2*l||0:ROADS[id]};
 const TIMES=['sunrise','day','sunset','night'],BAD=/f+u+c+k|sh[i1]t|b[i1]tch|n[i1]gg|c+u+n+t|d[i1]ck|p[o0]rn|r[a4]pe|h[i1]tler|inyenzi|interahamwe/i;
@@ -35,7 +35,9 @@ export class Room{
 }
 // Leaderboard. q(sql,...values) runs a query and returns the rows
 export class Board{
-  constructor(q){this.q=q;q('CREATE TABLE IF NOT EXISTS best(road TEXT,dev TEXT,name TEXT,time REAL,at INTEGER,phone INTEGER,PRIMARY KEY(road,dev))');q('CREATE TABLE IF NOT EXISTS week(road TEXT,dev TEXT,wk INTEGER,name TEXT,time REAL,phone INTEGER,PRIMARY KEY(road,dev,wk))')}
+  constructor(q){this.q=q;q('CREATE TABLE IF NOT EXISTS best(road TEXT,dev TEXT,name TEXT,time REAL,at INTEGER,phone INTEGER,PRIMARY KEY(road,dev))');q('CREATE TABLE IF NOT EXISTS week(road TEXT,dev TEXT,wk INTEGER,name TEXT,time REAL,phone INTEGER,PRIMARY KEY(road,dev,wk))');
+    // the Kigali final was a shorter lap for its first hours: nobody drives today's 8.8 km in two and a half minutes
+    for(const t of['best','week'])q(`DELETE FROM ${t} WHERE road LIKE 'kigali.%' AND time<150`)}
   static week(now){return Math.floor((now/864e5-4)/7)} // weeks start on Monday
   top(road,now=Date.now()){if(!road||!metres(road))return null;return{all:this.q('SELECT name,time,phone FROM best WHERE road=? ORDER BY time LIMIT 10',road),week:this.q('SELECT name,time,phone FROM week WHERE road=? AND wk=? ORDER BY time LIMIT 10',road,Board.week(now))}}
   // ten times along the road must rise steadily and stay below what the car can do

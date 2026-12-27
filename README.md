@@ -57,10 +57,12 @@ In the "Open streets" mode the walls round the race road are gone: every real st
 - **Checks**: `node tools/open-test.mjs zaria-loop 24` drives the streets without graphics, `python3 tools/open-race-test.py remera` (or musanze, gisenyi, pele, biryogo, kimihurura) races to every finish, `python3 tools/open-shot.py out.jpg 51,-1` takes pictures.
 
 ## The two finals
-Kigali (night, two laps) opens after a place in the first three on any three roads, Bugesera (sunset, three laps) after a place in the first three in Kigali. All cars are equal and there are no attacks, only nitro.
+Kigali (night, one big lap) opens after a place in the first three on any three roads, Bugesera (sunset, three laps) after a place in the first three in Kigali. All cars are equal and there are no attacks, only nitro.
 - **Locks, teams, cups** are in `src/final.js`, the race itself (following in the wind of another car, nitro, the grid from your best lap in Clock) in `src/final-race.js`, the racing car in `src/formula.js`. The settings of each one are the `final` part of its line in `TRIPS` (`src/main.js`).
 - **Bugesera** (`src/circuit.js`, `src/track.js`): a circuit of our own, 5.3 km. It is NOT the official drawing of any real circuit. Its shape is a list of points in `src/circuit.js`.
-- **Kigali** (`src/kigali-final.js`): 5 km of real streets round the Convention Centre and over the hill of Kimihurura, made like every road with `tools/routes.py` (`kigali-final`) and `tools/real.py`. The walls, stand, flags and the planted roundabout are our own drawing.
+- **Kigali** (`src/kigali-final.js`): one lap of 8.8 km on real streets: the Convention Centre and its hotel, Kimihurura, KN 5 Road, the Kisimenti roundabout, Zaria Court, Amahoro Stadium, BK Arena and back over KG 8 Avenue. Made like every road with `tools/routes.py` (`kigali-final`) and `tools/real.py`. The walls, stand, flags, beams of light and everything that stands on the three roundabouts (flowers, palms, the golden dancers) are our own drawing.
+- **How the racing cars steer**: `quick` in `src/physics.js`, only for cars with `quick` in their settings (`src/formula.js`). They answer the keys at once and drift when a side is held. Normal cars don't use it.
+- **The music** (`src/music.js`): drums and a tune of our own, made in code while you drive; no song or recording of anybody. The notes are in `TUNE`, `REPLY` and `BEAT`; `band()` in `src/main.js` says when each part plays.
 - **The show** (`src/show.js`): the start seen from the sky with aeroplanes, five red lights, the podium, and the replay of your best pass. `src/screen.js` is the big screen beside the start.
 - Check: `python3 tools/final-test.py locks`, `friends` or `sizes` (they can run at the same time).
 

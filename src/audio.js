@@ -1,5 +1,6 @@
 // All sounds are made in code: engine, tyres, wind, rain, bumps.
 import {clamp} from './route.js';
+import {Music} from './music.js';
 export class Sound{
   constructor(){this.on=false;this.vol=.8}
   start(){if(this.c){this.c.resume();return}const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=this.c=new C(),sr=c.sampleRate;this.out=c.createGain();this.out.gain.value=this.vol;const lim=c.createDynamicsCompressor();lim.threshold.value=-10;lim.ratio.value=6;this.out.connect(lim).connect(c.destination);
@@ -17,6 +18,8 @@ export class Sound{
   thump(v){if(!this.c)return;const c=this.c,s=c.createBufferSource(),b=c.createBiquadFilter(),g=c.createGain(),t=c.currentTime;s.buffer=this.nb;b.type='lowpass';b.frequency.setValueAtTime(900*v+200,t);b.frequency.exponentialRampToValueAtTime(80,t+.25);g.gain.setValueAtTime(v*1.4,t);g.gain.exponentialRampToValueAtTime(.001,t+.32);s.connect(b).connect(g).connect(this.out);s.start(t,Math.random()*2,.4)}
   sweep(type,f0,f1,t,v,q){if(!this.c)return;const c=this.c,n=c.currentTime,g=c.createGain();let s,f;if(type==='noise'){s=c.createBufferSource();s.buffer=this.nb;s.loop=true;const b=c.createBiquadFilter();b.type='bandpass';b.Q.value=q||1.2;f=b.frequency;s.connect(b).connect(g)}else{s=c.createOscillator();s.type=type;f=s.frequency;s.connect(g)}f.setValueAtTime(f0,n);f.exponentialRampToValueAtTime(f1,n+t);g.gain.setValueAtTime(.0001,n);g.gain.exponentialRampToValueAtTime(Math.max(.001,v),n+t*.12);g.gain.exponentialRampToValueAtTime(.0006,n+t);g.connect(this.out);s.start(n);s.stop(n+t+.05)}
   power(k,v=1){if(k==='vuba')this.sweep('noise',300,3800,1.1,.7*v);if(k==='umuriro')this.sweep('noise',1600,240,.7,.9*v);if(k==='inkuba'){this.sweep('sawtooth',90,900,.9,.12*v);setTimeout(()=>{this.sweep('noise',5200,120,.8,1.1*v,.5)},950)}if(k==='umuyaga')this.sweep('noise',200,1500,.55,1*v,.7);if(k==='ingabo')this.sweep('sine',220,660,.5,.25*v);if(k==='garage'){this.beep(660,.1,.2*v);setTimeout(()=>this.beep(990,.18,.2*v),110)}}
+  // the music of the finals; the tune is made the first time that it is needed
+  music(mode,level){if(!this.c||!mode&&!this.tune)return;(this.tune=this.tune||new Music(this.c,this.out)).play(mode,level)}
   drum(v=1){this.sweep('sine',150,52,.32,.8*v);this.sweep('noise',420,90,.12,.4*v)}
   jets(){this.sweep('noise',240,1300,2.6,1.1,.6);setTimeout(()=>this.sweep('noise',1100,120,3.6,1.1,.5),2300)}
   boom(v=1){v=Math.max(.1,v);this.sweep('noise',900,50,1.1,1.6*v,.4);this.sweep('sine',95,28,.8,.9*v)}

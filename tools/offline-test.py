@@ -16,6 +16,8 @@ KEYS="caches.open('isiganwa').then(c=>c.keys()).then(k=>k.length)"
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path=exe,args=['--use-angle=swiftshader','--enable-unsafe-swiftshader']);x=b.new_context(viewport=dict(width=900,height=500));bad=[]
     x.add_init_script("if(!localStorage.getItem('isiganwa.options'))localStorage.setItem('isiganwa.options',JSON.stringify({quality:'low'}))")
+    # the finals open too, as for somebody who has won them
+    x.add_init_script("if(!localStorage.getItem('isiganwa.medals'))localStorage.setItem('isiganwa.medals',JSON.stringify({remera:{1:1},city:{1:1},pele:{1:1},kigali:{0:1},bugesera:{0:1}}))")
     g=x.new_page();g.on('pageerror',lambda e:bad.append(str(e)[:300]));t=time.time();g.goto(SITE+'/');g.wait_for_function('window.ok',timeout=90000);print('first visit ready in',round(time.time()-t,1),'s')
     want=len(re.findall(r'"[\w./-]+":"[0-9a-f]{10}"',open(HERE+'/sw.js').read() if LIVE else open(D+'/sw.js').read()))
     for _ in range(90):
