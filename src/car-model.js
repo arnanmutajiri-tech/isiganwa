@@ -5,6 +5,7 @@ import {clamp,lerp,smooth} from './route.js';
 import {SPEC} from './physics.js';
 import {shiny,underCar} from './look.js';
 import {shell,shape,kindOf,WHEELS} from './garage.js';
+import {RACER,FAST,buildFormula} from './formula.js';
 import SHADE from '../assets/car-shade.js';
 const L=2.02,W=.905,FW=-SPEC.front,RW=SPEC.wheelbase-SPEC.front,Ra=.385,MID=.07; // half length, half width, axles (z), arch radius, body centre
 const sg=v=>Math.sign(v),pw=(v,n)=>sg(v)*Math.abs(v)**n;
@@ -34,7 +35,7 @@ const cabin=(t,v,off=0)=>{const hw=lerp(baseT.hw,roofT.hw,v),z0=lerp(baseT.z0,ro
 const cz=(t)=>outline(t,1,1,6)[1];
 function patch(t0,t1,y0,y1,off,nu=26,nv=6,f=skin){return grid(nu,nv,(u,v)=>{const y=typeof y0==='function'?lerp(y0(u),y1(u),v):lerp(y0,y1,v);return f(lerp(t0,t1,u),y,off)},false)}
 const mirror=t=>1-t;
-export function buildCar(q={}){const kind=kindOf(q.kind),own=shape(kind),WH=WHEELS[kind],big=WH.R/SPEC.R; // own: the shape in garage.js, nothing for the hatchback
+export function buildCar(q={}){if(q.kind===RACER)return buildFormula(q);const kind=kindOf(q.kind),own=shape(kind),WH=WHEELS[kind],big=WH.R/SPEC.R; // own: the shape in garage.js, nothing for the hatchback
   const g=new T.Group(),bodyG=new T.Group();g.add(bodyG);const add=(geo,m,p=bodyG)=>{if(m===paint&&!geo.attributes.color)geo.setAttribute('color',new T.BufferAttribute(new Float32Array(geo.attributes.position.count*3).fill(1),3));const o=new T.Mesh(geo,m);o.castShadow=o.receiveShadow=true;p.add(o);return o};
   const paint=new T.MeshPhysicalMaterial({color:q.color||0xf2b705,metalness:.38,roughness:.33,clearcoat:1,clearcoatRoughness:.03,envMapIntensity:1.15,side:T.DoubleSide,vertexColors:true});
   const black=new T.MeshPhysicalMaterial({color:0x08090a,metalness:.2,roughness:.25,clearcoat:1,clearcoatRoughness:.06,side:T.DoubleSide});
@@ -125,7 +126,14 @@ function merge(root,skip,base){const by=new Map();root.updateMatrixWorld(true);c
 export function ready(kind){let proto=protos[kind];
   if(!proto){const b=buildCar({plate:'ISIGANWA',kind});b.glass.opacity=1;b.glass.transparent=false;b.glass.depthWrite=true;b.head.emissiveIntensity=2.5;proto=protos[kind]={b,body:merge(b.body,b.skip,b.group),wheel:[0,1].map(i=>merge(b.wheels[i].spin,b.skip,b.wheels[i].spin))}}
   return proto}
-export function rivalCar(color,k){const kind=kindOf(k),proto=ready(kind);
+export function rivalCar(color,k){if(k===RACER)return rivalRacer(color);const kind=kindOf(k),proto=ready(kind);
   const b=proto.b,lift=WHEELS[kind].R-SPEC.R,g=new T.Group(),paint=shiny(b.paint.clone()),tail=b.tail.clone();paint.color.set(color);const add=(list,p)=>{for(const{mat,g:geo}of list){const o=new T.Mesh(geo,mat===b.paint?paint:mat===b.tail?tail:mat);o.castShadow=mat===b.paint||mat===b.glass;o.receiveShadow=false;p.add(o)}};
   add(proto.body,g);underCar(g);const wheels=[0,1,2,3].map(i=>{const h=new T.Group(),s=new T.Group();h.add(s);add(proto.wheel[i%2],s);h.position.set((i%2?1:-1)*SPEC.track/2,SPEC.R-SPEC.cg+lift,i<2?FW:RW);h.spin=s;g.add(h);return h});
   return{kind,group:g,wheels,paint,tail,dispose(){paint.dispose();tail.dispose()}}}
+
+// the other racing cars of a final: their own colours, and the name of their team on the back wing
+let racer=null;
+export function readyRacer(){if(!racer){const b=buildFormula({color:'#1f8fd0'});b.head.emissiveIntensity=.9;racer={b,body:merge(b.body,new Set([...b.skip]),b.group),wheel:b.wheels.map(w=>merge(w.spin,b.skip,w.spin))}}return racer}
+function rivalRacer(color){const{b,body,wheel}=readyRacer(),S=FAST,g=new T.Group(),paint=shiny(b.paint.clone()),tail=b.tail.clone();paint.color.set(color);const add=(list,p)=>{for(const{mat,g:geo}of list){const o=new T.Mesh(geo,mat===b.paint?paint:mat===b.tail?tail:mat);o.castShadow=mat===b.paint;o.receiveShadow=false;p.add(o)}};
+  add(body,g);underCar(g);const wheels=[0,1,2,3].map(i=>{const h=new T.Group(),s=new T.Group();h.add(s);add(wheel[i],s);h.position.set((i%2?1:-1)*S.track/2,S.R-S.cg+b.lift,i<2?-S.front:S.wheelbase-S.front);h.spin=s;g.add(h);return h});
+  return{kind:RACER,group:g,wheels,paint,tail,dispose(){paint.dispose();tail.dispose()}}}

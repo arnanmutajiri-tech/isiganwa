@@ -1,6 +1,8 @@
 // Tour of Rwanda: five races in a row. Points for every place, and the first three go on to the next stage.
 // Medals: the first three get one, on each road and for each level.
 export const STAGES=['remera','city','musanze','gisenyi','final'],POINTS=[10,8,6,4,2,1],MEDALS=['','Gold','Silver','Bronze'];
+// the last stage: the Bugesera final when it is open to this player, the Airport road until then
+export const endWith=id=>{STAGES[4]=id};
 export class Tour{
   constructor(mem){this.mem=mem;this.all=mem.get('tour',{})} // level > {leg, pts: name > points, best: medal}
   of(skill){return this.all[skill]||(this.all[skill]={leg:0,pts:{},best:0})}

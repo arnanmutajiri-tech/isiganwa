@@ -6,10 +6,12 @@ export const SPEC={mass:1180,inertia:V(1500,1750,480),wheelbase:2.58,track:1.54,
   rest:.30,k:[36000,32000],c:[3300,3000],arb:[13000,10000],
   gears:[-3.4,0,3.45,2.12,1.5,1.16,.93,.76],final:3.9,idle:900,red:7200,
   // engine pull in Nm every 1000 rpm
-  torque:[60,130,215,290,310,305,285,245,120],brake:3300,bias:.62,hand:2600,split:.42,drag:.40,down:.55};
+  torque:[60,130,215,290,310,305,285,245,120],brake:3300,bias:.62,hand:2600,split:.42,drag:.40,down:.55,
+  // grip on tarmac and beside it, how far the springs give at rest, and the corners of the body: half width, front, back
+  mu:1.12,off:.62,sag:.11,box:[.86,2,1.95]};
 export class Car{
-  constructor(route){this.r=route;this.p=V();this.q=new T.Quaternion();this.v=V();this.w=V();this.steer=0;this.gear=2;this.rpm=900;this.auto=true;this.shiftT=0;this.wet=0;this.help=1;this.thr=0;this.brk=0;this.hit=0;
-    const S=SPEC,b=S.wheelbase-S.front;this.wh=[[-1,-S.front],[1,-S.front],[-1,b],[1,b]].map(([s,z],i)=>({m:V(s*S.track/2,S.R+S.rest-.11-S.cg,z),front:i<2,om:0,comp:0,pc:0,rot:0,load:0,slip:0,sa:0,gnd:false,ci:0,o:{},surf:0,P:V()}));
+  constructor(route,S=SPEC){this.S=S;this.r=route;this.p=V();this.q=new T.Quaternion();this.v=V();this.w=V();this.steer=0;this.gear=2;this.rpm=900;this.auto=true;this.shiftT=0;this.wet=0;this.help=1;this.thr=0;this.brk=0;this.hit=0;
+    const b=S.wheelbase-S.front;this.wh=[[-1,-S.front],[1,-S.front],[-1,b],[1,b]].map(([s,z],i)=>({m:V(s*S.track/2,S.R+S.rest-S.sag-S.cg,z),front:i<2,om:0,comp:0,pc:0,rot:0,load:0,slip:0,sa:0,gnd:false,ci:0,o:{},surf:0,P:V()}));
     this.F=V();this.M=V();this.o={};this.reset(route.startI)}
   // f: the number of the second road or open street to stand on, 0 for the main road; back = 1 faces the other way
   reset(i,lat=0,f=0,back=0){const r=this.r;if(!(r.net&&f)){i=r.w(Math.round(i));this.i=i}const s=r.spot(i,lat,f);if(back){s.tx*=-1;s.tz*=-1;s.g*=-1}const tx=s.tx,tz=s.tz;this.p.set(s.x,s.y+SPEC.cg+.02,s.z);
@@ -19,14 +21,14 @@ export class Car{
   home(){const o=this.o,f=o.f||0,N=this.r.net;if(!N){this.reset(this.i,clamp(o.lat||0,-3,3),f);return}const back=this.f&&this.f.x*o.tx+this.f.z*o.tz<0?1:0;this.pn=null;this.reset(f?clamp(o.s,1,this.r.lane(f).n-2):o.i,(back?-1:1)*o.hw*.3,f,back)}
   shift(d){const n=clamp(this.gear+d,0,7);if(n===this.gear||this.shiftT>0)return;if(n===0&&this.speed>2)return;this.gear=n;this.shiftT=.16;this.shifted=d}
   get speed(){return this.fwdV||0}
-  tq(r){const a=SPEC.torque,x=clamp(r/1000,0,7.99),i=x|0;return lerp(a[i],a[i+1],x-i)}
+  tq(r){const a=this.S.torque,x=clamp(r/1000,0,7.99),i=x|0;return lerp(a[i],a[i+1],x-i)}
   update(dt,inp){ // small fixed steps keep the springs steady
     this.acc=(this.acc||0)+Math.min(dt,.1);const h=1/300;while(this.acc>=h){this.step(h,inp);this.acc-=h}}
   // something solid at place a (seen from the middle of the car) pushes it back along nx, nz
-  push(a,nx,nz,pen,tx,tz){const S=SPEC,vc=this.vc.crossVectors(this.w,a).add(this.v),vn=vc.x*nx+vc.z*nz;
+  push(a,nx,nz,pen,tx,tz){const S=this.S,vc=this.vc.crossVectors(this.w,a).add(this.v),vn=vc.x*nx+vc.z*nz;
     this.p.x+=nx*pen*.25;this.p.z+=nz*pen*.25;if(vn<0){const im=-vn*1.25*S.mass*.42;const rn=a.x*nz-a.z*nx;this.v.x+=nx*im/S.mass;this.v.z+=nz*im/S.mass;this.w.y+=clamp(-rn*im/S.inertia.y*.8,-1.2,1.2);const vt=this.v.x*tx+this.v.z*tz,fr=clamp(-vt,-1,1)*Math.min(Math.abs(vn)*.18,1.5);this.v.x+=tx*fr;this.v.z+=tz*fr;if(-vn>.8)this.hit=Math.max(this.hit,clamp(-vn/9,.1,1))}}
   step(dt,inp){
-    const S=SPEC,q=this.q,fwd=this.f=(this.f||V()).set(0,0,-1).applyQuaternion(q),right=this.rt=(this.rt||V()).set(1,0,0).applyQuaternion(q),up=this.u=(this.u||V()).set(0,1,0).applyQuaternion(q);
+    const S=this.S,q=this.q,fwd=this.f=(this.f||V()).set(0,0,-1).applyQuaternion(q),right=this.rt=(this.rt||V()).set(1,0,0).applyQuaternion(q),up=this.u=(this.u||V()).set(0,1,0).applyQuaternion(q);
     const vf=this.fwdV=this.v.dot(fwd),sp=Math.abs(vf);
     // pedals: in automatic, holding the brake at a stop selects reverse
     let th=inp.gas,br=inp.brake;
@@ -60,7 +62,7 @@ export class Car{
       const c=this.C=(this.C||V()).copy(h.mw);c.y-=(S.rest+S.R-h.comp);const vc=this.vc=(this.vc||V()).crossVectors(this.w,c).add(this.v);
       const vx=vc.dot(wf),vy=vc.dot(wr),I=1.25+(h.front?1.1:1.1)*Math.abs(ratio)*.03;let Fx=0,Fy=0,ds=0;
       const den=Math.max(Math.abs(vx),2.2);
-      if(h.load>0){const wetk=1-this.wet*(h.surf?.25:.3),mu=(h.surf?(this.r.city?.86:.62):1.12)*wetk*(1.06-h.load/90000),B=h.surf&&!this.r.city?6:lerp(11,8,this.wet);
+      if(h.load>0){const wetk=1-this.wet*(h.surf?.25:.3),mu=(h.surf?(this.r.city?.86*S.mu/1.12:S.off):S.mu)*wetk*(1.06-h.load/90000),B=h.surf&&!this.r.city?6:lerp(11,8,this.wet);
         let sx=(h.om*S.R-vx)/den,sy=-vy/den;
         // driver helps: stop the wheels locking or spinning
         if(this.help&&this.brk>.1&&sx<-.13&&sp>3&&!inp.hand)bt*=.12;
@@ -71,8 +73,8 @@ export class Car{
       const cut=this.help&&!clutchSlow(sp)&&h.slip>.22&&this.thr>.1?.45:1,stiff=dt*S.R*S.R*ds/den;let om=h.om+(dt*(drvT*cut-Fx*S.R))/(I+stiff);const db=dt*bt/(I+stiff*.6);om=Math.abs(om)<=db?(bt>0?0:om):om-Math.sign(om)*db;h.om=om;h.rot+=om*dt}
     this.maxSlip=ms;
     // stay inside the road edge: barriers, walls and banks
-    const o=this.r.on(this.p.x,this.p.z,this.i,this.o);this.i=o.i;const rim=this.r.city?1.35:2.1;this.hit*=1-dt*5;const open=this.r.gap;let out=0;
-    for(const[cx,cz]of[[-.86,-2],[.86,-2],[-.86,1.95],[.86,1.95]]){const a=this.A.set(cx,0,cz).applyQuaternion(q),lx=-o.tz*a.x+o.tx*a.z,N=this.r.net&&this.r.net.pen(this.p.x+a.x,this.p.z+a.z,this.pn||(this.pn={}));let lat=o.lat+lx,pen=N?N.e:Math.abs(lat)-o.hw-rim,tx=o.tx,tz=o.tz;if(N&&pen>0){lat=1;tx=N.nz;tz=-N.nx}
+    const o=this.r.on(this.p.x,this.p.z,this.i,this.o);this.i=o.i;const rim=o.wall!=null?o.wall-.35:this.r.city?1.35:2.1;this.hit*=1-dt*5;const open=this.r.gap;let out=0;
+    for(let c=0;c<4;c++){const a=this.A.set(c%2?S.box[0]:-S.box[0],0,c<2?-S.box[1]:S.box[2]).applyQuaternion(q),lx=-o.tz*a.x+o.tx*a.z,N=this.r.net&&this.r.net.pen(this.p.x+a.x,this.p.z+a.z,this.pn||(this.pn={}));let lat=o.lat+lx,pen=N?N.e:Math.abs(lat)-o.hw-rim,tx=o.tx,tz=o.tz;if(N&&pen>0){lat=1;tx=N.nz;tz=-N.nx}
       // at a junction the other road is open too
       if(pen>0&&o.near){const t=this.r.other(this.p.x+a.x,this.p.z+a.z,o),e=t?Math.abs(t.lat)-t.hw-rim:1e9;if(e<pen){pen=e;lat=t.lat;tx=t.tx;tz=t.tz}}
       // where a street or a square begins the edge is open, and a car that went out there is free until it is back

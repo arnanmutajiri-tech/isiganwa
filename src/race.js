@@ -3,6 +3,7 @@ import * as T from '../vendor/three.js';
 import {clamp,lerp,hash} from './route.js';
 import {SPEC} from './physics.js';
 import {rivalCar} from './car-model.js';
+import {RACER} from './formula.js';
 import {CARS,KINDS,kindOf,paints,shape} from './garage.js';
 import {flames} from './look.js';
 import {Powers,POWERS,LIGHTS,ATTACKS,HELPS,others} from './powers.js';
@@ -10,9 +11,9 @@ const NAMES=['Keza','Manzi','Ineza','Shema','Teta'],V=(...a)=>new T.Vector3(...a
 const label=(txt,col)=>{const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.font='700 40px Saira,Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineWidth=8;x.strokeStyle='rgba(0,0,0,.7)';x.strokeText(txt,128,32,240);x.fillStyle=col==='#f2b705'?col:'#fff';x.fillText(txt,128,32,240);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;const s=new T.Sprite(new T.SpriteMaterial({map:t,transparent:true,depthWrite:false,fog:false,toneMapped:false}));s.scale.set(2.4,.6,1);s.position.y=1.75;s.renderOrder=7;return s};
 const bubbleM=()=>new T.ShaderMaterial({uniforms:{o:{value:1}},transparent:true,blending:T.AdditiveBlending,depthWrite:false,vertexShader:'varying float e;void main(){vec4 p=modelViewMatrix*vec4(position,1.);vec3 n=normalize(normalMatrix*normal);e=1.-abs(dot(n,normalize(p.xyz)));gl_Position=projectionMatrix*p;}',fragmentShader:'varying float e;uniform float o;void main(){float a=(.03+pow(e,3.2)*1.1)*o;gl_FragColor=vec4(vec3(.22,.55,1.)*a*1.5,a);}'});
 
-class Racer{
-  constructor(race,o){Object.assign(this,{race,id:o.id,name:o.name,color:o.color,kind:kindOf(o.kind),me:!!o.me,car:o.car||null,net:!!o.net,kit:o.kit||[ATTACKS[Math.random()*3|0],HELPS[Math.random()*3|0]],skill:o.skill||1});this.p=V();this.f=V(0,0,-1);this.vel=V();
-    this.shieldM=new T.Mesh(race.bub,bubbleM());this.out=shape(this.kind)||{};this.tall=this.out.tall||0;this.shieldM.scale.set(1.45,1.05+this.tall*1.35,2.5);this.shieldM.visible=false;this.shieldM.renderOrder=5;race.P.root.add(this.shieldM);this.fl=flames();race.P.root.add(this.fl);
+export class Racer{
+  constructor(race,o){Object.assign(this,{race,id:o.id,name:o.name,color:o.color,kind:o.kind===RACER?RACER:kindOf(o.kind),me:!!o.me,car:o.car||null,net:!!o.net,kit:o.kit||[ATTACKS[Math.random()*3|0],HELPS[Math.random()*3|0]],skill:o.skill||1});this.p=V();this.f=V(0,0,-1);this.vel=V();
+    this.shieldM=new T.Mesh(race.bub,bubbleM());this.out=this.kind===RACER?{tall:-.1,flame:[.245,.28],thin:.1}:shape(this.kind)||{};this.tall=this.out.tall||0;this.shieldM.scale.set(1.45,1.05+this.tall*1.35,2.5);this.shieldM.visible=false;this.shieldM.renderOrder=5;race.P.root.add(this.shieldM);this.fl=flames();race.P.root.add(this.fl);
     if(!this.me){this.m=rivalCar(o.color,this.kind);race.root.add(this.m.group);const l=label(o.name,'#fff');l.position.y+=this.tall;this.m.group.add(l);this.buf=[]}this.reset(0,0)}
   reset(s,lat){Object.assign(this,{s,lat,fk:0,pick:0,v:0,vl:0,yaw:0,spin:0,hp:100,ammo:[1,1],cool:0,shield:0,boost:0,wreck:0,safe:0,end:null,lane:lat,think:1+Math.random()*2,rot:0,ps:s,slow:0,brk:0})}
   get alive(){return this.wreck<=0}
@@ -53,15 +54,18 @@ class Racer{
     this.s=s;this.lat=lat;this.v=v;this.yaw=y}
   place(dt){const q=this.race.P.where(this.s,this.lat,this.fk,this);if(!this.me)this.leap(q,dt);if(!this.me){this.p.set(q.x,q.y+SPEC.cg,q.z);const a=Math.atan2(q.tx,-q.tz)+this.yaw+this.spin;this.spin*=Math.exp(-dt*2.2);const g=q.g*Math.cos(this.yaw);this.f.set(Math.sin(a),g,-Math.cos(a)).normalize();const R=V().crossVectors(this.f,V(0,1,0)).normalize(),U=V().crossVectors(R,this.f);const m=this.m,G=m.group;G.position.copy(this.p);G.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(R,U,this.f.clone().negate()));G.rotateZ(clamp(-this.vl*.02,-.05,.05));this.rot+=this.v*dt/SPEC.R;for(let i=0;i<4;i++){m.wheels[i].spin.rotation.x=-this.rot;if(i<2)m.wheels[i].rotation.y=-clamp(this.vl*.05,-.4,.4)}m.tail.emissiveIntensity=this.brk?6:1;G.visible=this.alive&&!(this.safe>0&&(this.race.t*9|0)%2);this.vel.set(q.tx*this.v,0,q.tz*this.v)}
     // a short flame on every fast gear change
-    if(this.me&&this.car.shifted){if(this.car.shifted===1&&this.car.thr>.6&&this.v>14)this.pop=.17;this.car.shifted=0}this.pop=Math.max(0,(this.pop||0)-dt);const F=this.fl;F.visible=(this.boost>0||this.pop>0)&&this.alive;if(F.visible){F.position.copy(this.p);F.quaternion.copy(this.me?this.car.q:this.m.group.quaternion);F.scale.z=this.boost>0?1:.42+this.pop;if(this.out.flame){F.translateY(this.out.flame[0]);F.translateZ(this.out.flame[1])}}
+    if(this.me&&this.car.shifted){if(this.car.shifted===1&&this.car.thr>.6&&this.v>14)this.pop=.17;this.car.shifted=0}this.pop=Math.max(0,(this.pop||0)-dt);const F=this.fl;F.visible=(this.boost>0||this.pop>0)&&this.alive;if(F.visible){F.position.copy(this.p);F.quaternion.copy(this.me?this.car.q:this.m.group.quaternion);F.scale.z=this.boost>0?1:.42+this.pop;if(this.out.thin)F.scale.x=this.out.thin;if(this.out.flame){F.translateY(this.out.flame[0]);F.translateZ(this.out.flame[1])}}
     const S=this.shieldM;S.visible=this.shield>0&&this.alive;if(S.visible){S.position.copy(this.p);S.quaternion.copy(this.me?this.car.q:this.m.group.quaternion);S.material.uniforms.o.value=(.85+.2*Math.sin(this.race.t*9))*Math.min(1,this.shield*2)}}
 }
 export class Race{
   constructor(o){Object.assign(this,o);this.r=o.route;this.power=o.power!==false;this.ai=o.ai||{k:1,lo:.9,hi:1.07,wait:1.4,more:4.5};this.root=new T.Group();o.scene.add(this.root);this.bub=new T.SphereGeometry(1,28,18);this.P=this.powers(o);if(!this.power)this.P.rows=0;this.t=0;this.balls=[];this.over=[];
+    this.cast(o);this.grid()}
+  // who is in the race: you, a second player, and the others
+  cast(o){
     this.me=new Racer(this,{id:o.myId||'me',name:o.myName||'You',color:CARS[kindOf(o.kind)].color,kind:o.kind,me:true,car:o.car,kit:o.kit});this.all=[this.me];if(o.duo)this.all.push(new Racer(this,{id:'two',me:true,...o.duo}));this.own=this.all.slice();
     // the computer takes the other cars, and one more of the kind that is most like yours
     const kinds=o.friends?o.friends.map(f=>f.car):[...KINDS.filter(k=>k!==this.me.kind),this.me.kind==='intashya'?'umusambi':'intashya'],cols=paints([{kind:this.me.kind},...kinds.map(kind=>({kind}))]).slice(1);
-    if(o.duo){}else if(o.friends)o.friends.forEach((f,i)=>this.all.push(new Racer(this,{...f,car:null,kind:kinds[i],color:cols[i],net:true})));else for(let i=0;i<(o.rivals??5);i++)this.all.push(new Racer(this,{id:'r'+i,name:NAMES[i],kind:kinds[i],color:cols[i],skill:[.97,.93,.89,.85,.81][i]*this.ai.k}));this.grid()}
+    if(o.duo){}else if(o.friends)o.friends.forEach((f,i)=>this.all.push(new Racer(this,{...f,car:null,kind:kinds[i],color:cols[i],net:true})));else for(let i=0;i<(o.rivals??5);i++)this.all.push(new Racer(this,{id:'r'+i,name:NAMES[i],kind:kinds[i],color:cols[i],skill:[.97,.93,.89,.85,.81][i]*this.ai.k}))}
   powers(o){return new Powers(o.scene,o.route,o.seed||1)}
   // starting grid: two by two, you at the back against the computer, in room order against friends
   grid(){const n=this.all.length,order=this.friends?[...this.all].sort((a,b)=>a.id<b.id?-1:1):[...this.all.slice(1),this.me];order.forEach((c,i)=>{c.reset(this.r.startI-1-1.5*(i>>1),(i%2?1:-1)*this.r.hw*.45);c.gridS=c.s;if(c.car)this.seat(c);if(c.buf)c.buf.length=0});this.P.clear();this.balls.forEach(b=>this.P.root.remove(b.m));this.balls=[];this.over=[];this.t=0;for(const c of this.all)c.place(0)}
@@ -78,7 +82,7 @@ export class Race{
       if(go&&c.alive&&!c.net){const g=this.power&&c.end==null&&this.P.touch(c.ps,c.s,c.lat,c.fk,c);const sl=g&&LIGHTS[g.kind].slot;if(g&&(c.me||c.ammo[sl]<FULL)){this.P.take(g.row,g.k);c.ammo[sl]=Math.min(FULL,c.ammo[sl]+1);if(c.me){this.on('got',g.kind,null,c);this.send&&this.send({t:'pick',r:g.row,k:g.k})}}if((!c.me||this.duo)&&c.end==null&&c.s>=this.goal()){c.end=time;if(c.me)this.on('home',null,null,c)}}c.ps=c.s;
       if(c.boost>0&&c.alive){const b=c.f;for(const s of[-.5,.5])this.P.trail({x:c.p.x-b.x*2.1-b.z*s,y:c.p.y-.2,z:c.p.z-b.z*2.1+b.x*s},c.vel,1)}}
     for(const c of this.own)this.contact(c);this.apart();for(const c of this.all)c.place(dt);this.flyBalls(dt);
-    for(const me of this.own){const car=me.car;if(me.boost>0&&me.alive&&car.v.length()<84)car.v.addScaledVector(car.f,10.5*dt);
+    for(const me of this.own){const car=me.car;if(me.boost>0&&me.alive&&car.v.length()<(this.top||84))car.v.addScaledVector(car.f,(this.push||10.5)*dt);
     if(this.power&&go&&car.hit>.35&&!me.bump&&me.alive){me.bump=1;this.harm(me,car.hit*11,null,1)}if(car.hit<.15)me.bump=0}}
   contact(me){const L=this.all;const pts=c=>[1.05,-1.05].map(k=>[c.p.x+c.f.x*k,c.p.z+c.f.z*k]);
     if(me.alive&&me.safe<=0)for(const o of L){if(o===me||o.car&&me!==this.me||!o.alive||o.safe>0||Math.abs(o.p.x-me.p.x)>6||Math.abs(o.p.z-me.p.z)>6)continue;const A=pts(me),B=pts(o);let best=0,nx=0,nz=0,ax=0,az=0;for(const a of A)for(const b of B){const dx=a[0]-b[0],dz=a[1]-b[1],d=Math.hypot(dx,dz)||.01,p=1.86-d;if(p>best){best=p;nx=dx/d;nz=dz/d;ax=a[0]-me.p.x;az=a[1]-me.p.z}}

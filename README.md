@@ -26,7 +26,7 @@ A 3D racing game on real Rwandan roads. No build step: open `index.html` through
 - `src/coach.js` the lesson that teaches the buttons, and the reminders in Beginner races.
 - `src/tour.js` medals (first three, for each road and level) and the Tour of Rwanda (five races, points, the first three go on). `src/ghost.js` the see-through car: your own best drive, kept on the device.
 - Depth in flat pictures: `relief()` in `src/look.js` makes bumps, dark gaps and smooth glass from a material's own picture (High, Medium only the gaps); `Shade` in the same file is the ambient occlusion (High only).
-- Levels: the order of `TRIPS` in `src/main.js`, from the easiest road to the hardest. Every road is open from the start; wins are saved on the device. `SKILLS` in the same file sets how fast the computer drivers are and how often they attack. Friends, 2 players and Clock can use every road.
+- Levels: the order of `TRIPS` in `src/main.js`, from the easiest road to the hardest. Every road is open from the start except the two finals; wins are saved on the device. `SKILLS` in the same file sets how fast the computer drivers are and how often they attack. Friends, 2 players and Clock can use every road.
 - Offline: after one visit the game runs without internet. `node tools/offline.mjs` writes `sw.js`, the list of saved files with a fingerprint of each; Vercel runs it on every push. A new version downloads only what changed and takes over at the menu. Friends races and the leaderboard need internet.
 - Tests: `node tools/drive-test.mjs`, `python3 tools/play-test.py`, `python3 tools/friends-test.py`, `python3 tools/duo-test.py`, `python3 tools/lesson-test.py`, `python3 tools/offline-test.py`.
 
@@ -55,6 +55,14 @@ In the "Open streets" mode the walls round the race road are gone: every real st
 - **How they look** (`src/open-draw.js`): tarmac, paving or red earth, kerbs, walls with gates, hedges, poles, lamps, name plates, people and motos.
 - **What is our guess**: street widths, walls, gates and hedges, and the surface where the map doesn't say. Some small houses that the open data puts on top of a street are left out.
 - **Checks**: `node tools/open-test.mjs zaria-loop 24` drives the streets without graphics, `python3 tools/open-race-test.py remera` (or musanze, gisenyi, pele, biryogo, kimihurura) races to every finish, `python3 tools/open-shot.py out.jpg 51,-1` takes pictures.
+
+## The two finals
+Kigali (night, two laps) opens after a place in the first three on any three roads, Bugesera (sunset, three laps) after a place in the first three in Kigali. All cars are equal and there are no attacks, only nitro.
+- **Locks, teams, cups** are in `src/final.js`, the race itself (following in the wind of another car, nitro, the grid from your best lap in Clock) in `src/final-race.js`, the racing car in `src/formula.js`. The settings of each one are the `final` part of its line in `TRIPS` (`src/main.js`).
+- **Bugesera** (`src/circuit.js`, `src/track.js`): a circuit of our own, 5.3 km. It is NOT the official drawing of any real circuit. Its shape is a list of points in `src/circuit.js`.
+- **Kigali** (`src/kigali-final.js`): 5 km of real streets round the Convention Centre and over the hill of Kimihurura, made like every road with `tools/routes.py` (`kigali-final`) and `tools/real.py`. The walls, stand, flags and the planted roundabout are our own drawing.
+- **The show** (`src/show.js`): the start seen from the sky with aeroplanes, five red lights, the podium, and the replay of your best pass. `src/screen.js` is the big screen beside the start.
+- Check: `python3 tools/final-test.py locks`, `friends` or `sizes` (they can run at the same time).
 
 ## Phones
 
