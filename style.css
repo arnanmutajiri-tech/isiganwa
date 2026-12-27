@@ -111,7 +111,7 @@ footer{right:calc(34px + var(--sr));bottom:14px;font-size:13px;max-width:calc(10
 /* small screens: the list of roads scrolls by itself, half a row shows that there is more */
 @media(max-height:620px) and (min-width:641px){#trips{max-height:calc(100vh - 124px);max-height:calc(100dvh - 124px)}}
 @media(max-width:640px){#trips{max-height:292px}}
-@media(max-height:620px),(max-width:640px){#trips{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-x pan-y}#trips::-webkit-scrollbar{display:none}}
+@media(max-height:620px),(max-width:640px){#trips{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-x pan-y}}
 /* levels */
 #trips .n{font:800 23px/1 "Saira Extra Condensed","Arial Narrow",Arial,sans-serif;width:24px;flex:none;text-align:center;color:var(--y)}#trips button .w{margin-right:auto}#trips [aria-pressed=true] .n{color:inherit}
 #skill{margin-top:8px}#skillt{margin-top:10px;font-size:15px}#skillt[hidden]{display:none}#skillt+#skill{margin-top:4px}@media(max-height:620px),(max-width:640px){#skillt{display:none}}
@@ -233,3 +233,7 @@ footer{right:calc(34px + var(--sr));bottom:14px;font-size:13px;max-width:calc(10
 #title.re{bottom:auto;top:8vh}#title.re small::before{content:"";display:inline-block;width:.55em;height:.55em;border-radius:50%;background:#d3222b;margin-right:.4em}
 /* a phone held upright: the time goes under the buttons, the speed under the time */
 @media(max-width:640px) and (orientation:portrait){.touch #top{left:calc(28px + var(--map) + var(--sl));right:calc(12px + var(--sr));top:calc(74px + var(--st))}.touch #speed{left:auto;right:calc(12px + var(--sr));top:calc(134px + var(--st));justify-items:end}.touch #names{display:none}}
+/* the list of roads: a scroll bar you can see, and arrows above and below when there are more */
+#trips{scrollbar-width:auto!important;scrollbar-color:var(--y) rgba(244,242,236,.16)!important;padding-right:8px}
+.more{display:flex;flex:none;align-items:center;justify-content:center;gap:10px;width:100%;height:28px;min-height:28px;color:var(--y);font-size:15px;font-weight:600;background:rgba(12,13,15,.72)}.more:hover{background:rgba(12,13,15,.95)}.more svg{width:18px;height:9px;fill:none;stroke:currentColor;stroke-width:2.6}.more.no{visibility:hidden}.touch .more,.more.off{display:none}
+@media(max-height:620px) and (min-width:641px){body:not(.touch) #trips{max-height:calc(100vh - 172px);max-height:calc(100dvh - 172px)}#menu{gap:6px}}

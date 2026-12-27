@@ -18,5 +18,5 @@ export class Input{
     let g=null;try{for(const p of navigator.getGamepads?navigator.getGamepads():[])if(p&&p.connected&&p.axes.length>=2){g=p;break}}catch{}
     if(g){const b=i=>g.buttons[i]?g.buttons[i].value:0,x=g.axes[0]||0;gas=Math.max(gas,b(7));br=Math.max(br,b(6));hand=Math.max(hand,b(0)>.5?1:0);if(b(11)>.5||b(13)>.5)back=1;if(b(2)>.5||b(1)>.5)nit=1;if(Math.abs(x)>.07){st=Math.sign(x)*((Math.abs(x)-.07)/.93)**1.5;an=1}[[3,'view'],[9,'pause'],[8,'reset'],[5,'up'],[4,'down'],[1,'attack'],[2,'help'],[12,'lights'],[14,'nexthit'],[15,'nextaid']].forEach(([i,n])=>{const p=b(i)>.5;if(p&&!this.pb[i])this.on(n);this.pb[i]=p})}
     // keys are on or off, so ease the steering in and out
-    if(!an){const r=st&&Math.sign(st)!==Math.sign(this.s)&&this.s?7:st?3.2:5;this.s+=clamp(st-this.s,-dt*r,dt*r)}else this.s=st;this.gas=gas;this.brake=br;this.hand=hand;this.nitro=nit;this.back=back;this.steer=this.s;this.analog=an;return this}
+    if(!an){const r=st&&Math.sign(st)!==Math.sign(this.s)&&this.s?this.quick?16:7:st?this.quick?9:3.2:this.quick?12:5;this.s+=clamp(st-this.s,-dt*r,dt*r)}else this.s=st;this.gas=gas;this.brake=br;this.hand=hand;this.nitro=nit;this.back=back;this.steer=this.s;this.analog=an;return this}
 }

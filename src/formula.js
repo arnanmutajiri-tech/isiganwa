@@ -7,7 +7,7 @@ import {shiny,underCar} from './look.js';
 export const RACER='umurabyo';
 // what differs from the cars of the other roads: more pull, stiffer springs, wide tyres, and wings that press it onto the road
 export const FAST={...SPEC,inertia:SPEC.inertia.clone(),wheelbase:3.1,front:1.62,track:1.62,sag:.055,k:[72000,66000],c:[5200,4900],arb:[22000,17000],final:3.45,
-  torque:SPEC.torque.map(v=>v*1.9),brake:10500,drag:.43,down:3,mu:1.42,off:.62,box:[.92,2.45,2.2]};
+  torque:SPEC.torque.map(v=>v*1.9),brake:10500,drag:.43,down:3,mu:1.42,off:.62,quick:.15,box:[.92,2.45,2.2]};
 const TINT=['#0c0d10','#f2b705','#1f8fd0','#1c8a4c','#c8141c','#e9e7df'];
 export const PAINTS=TINT;
 const base=new URL('../assets/',import.meta.url).href,pic={};

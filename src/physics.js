@@ -16,7 +16,7 @@ export class Car{
   // f: the number of the second road or open street to stand on, 0 for the main road; back = 1 faces the other way
   reset(i,lat=0,f=0,back=0){const r=this.r;if(!(r.net&&f)){i=r.w(Math.round(i));this.i=i}const s=r.spot(i,lat,f);if(back){s.tx*=-1;s.tz*=-1;s.g*=-1}const tx=s.tx,tz=s.tz;this.p.set(s.x,s.y+SPEC.cg+.02,s.z);
     const f1=V(tx,s.g,tz).normalize(),R=V().crossVectors(f1,V(0,1,0)).normalize(),U=V().crossVectors(R,f1);
-    this.q.setFromRotationMatrix(new T.Matrix4().makeBasis(R,U,f1.negate()));this.v.set(0,0,0);this.w.set(0,0,0);this.gear=2;this.steer=0;this.loose=false;this.long=0;for(const h of this.wh){h.om=0;h.ci=this.i;h.pc=0;h.o.f=f;h.o.j=s.j}this.o.f=f;this.o.j=s.j;this.r.on(this.p.x,this.p.z,this.i,this.o)}
+    this.q.setFromRotationMatrix(new T.Matrix4().makeBasis(R,U,f1.negate()));this.v.set(0,0,0);this.w.set(0,0,0);this.gear=2;this.steer=0;this.drift=this.held=0;this.loose=false;this.long=0;for(const h of this.wh){h.om=0;h.ci=this.i;h.pc=0;h.o.f=f;h.o.j=s.j}this.o.f=f;this.o.j=s.j;this.r.on(this.p.x,this.p.z,this.i,this.o)}
   // back on the street it was on, the same way round
   home(){const o=this.o,f=o.f||0,N=this.r.net;if(!N){this.reset(this.i,clamp(o.lat||0,-3,3),f);return}const back=this.f&&this.f.x*o.tx+this.f.z*o.tz<0?1:0;this.pn=null;this.reset(f?clamp(o.s,1,this.r.lane(f).n-2):o.i,(back?-1:1)*o.hw*.3,f,back)}
   shift(d){const n=clamp(this.gear+d,0,7);if(n===this.gear||this.shiftT>0)return;if(n===0&&this.speed>2)return;this.gear=n;this.shiftT=.16;this.shifted=d}
@@ -27,6 +27,15 @@ export class Car{
   // something solid at place a (seen from the middle of the car) pushes it back along nx, nz
   push(a,nx,nz,pen,tx,tz){const S=this.S,vc=this.vc.crossVectors(this.w,a).add(this.v),vn=vc.x*nx+vc.z*nz;
     this.p.x+=nx*pen*.25;this.p.z+=nz*pen*.25;if(vn<0){const im=-vn*1.25*S.mass*.42;const rn=a.x*nz-a.z*nx;this.v.x+=nx*im/S.mass;this.v.z+=nz*im/S.mass;this.w.y+=clamp(-rn*im/S.inertia.y*.8,-1.2,1.2);const vt=this.v.x*tx+this.v.z*tz,fr=clamp(-vt,-1,1)*Math.min(Math.abs(vn)*.18,1.5);this.v.x+=tx*fr;this.v.z+=tz*fr;if(-vn>.8)this.hit=Math.max(this.hit,clamp(-vn/9,.1,1))}}
+  // the racing cars of the finals: the front wheels always look a little further than the way the car moves, so they grip at once and
+  // never too much, and the body follows without swinging. Hold a side in a bend and the tail comes round into a drift by itself:
+  // the wheels keep looking along the road, so the way the car takes stays the same.
+  quick(dt,inp,vf,slide,slow){const S=this.S,s=inp.steer,b=clamp((vf-3)/9,0,1),grip=S.mu*G+S.down*S.mu*vf*vf/S.mass,edge=S.quick*lerp(1,.66,clamp(vf/80,0,1)),r=-this.w.dot(this.u);let gnd=0;for(const h of this.wh)gnd+=h.gnd?.25:0;
+    const load=Math.abs(r)*vf/grip;this.held=Math.abs(s)>.85&&vf>13&&gnd===1?Math.min(1.5,(this.held||0)*(this.heldS===Math.sign(s)?1:0)+dt):0;this.heldS=Math.sign(s);
+    const to=s*(inp.hand?.42:.34*clamp((this.held-.38)/.55,0,1)*clamp(load*1.6-.35,0,1))*clamp((vf-10)/8,0,1)*lerp(1,.55,clamp((vf-35)/50,0,1)),d=this.drift||0,v=clamp((to-d)*(Math.abs(to)<Math.abs(d)?6:4),-1.6,1.6);this.drift=Math.abs(d+v*dt)<1e-4&&!to?0:d+v*dt;
+    // how fast the body should turn: as much as the grip can carry, and back in line with the way it moves
+    const inl=slide+d,want=s*grip*.86/Math.max(vf,9)-inl*3.2*b*0+v,spin=clamp((want-r)*14-(inl+s*edge*.35)*-9,-9,9)*b*gnd;
+    return[lerp(slow,clamp(Math.atan2(this.v.dot(this.rt)+r*S.front,vf)+s*edge,-.6,.6),b),lerp(3,9,b),spin]}
   step(dt,inp){
     const S=this.S,q=this.q,fwd=this.f=(this.f||V()).set(0,0,-1).applyQuaternion(q),right=this.rt=(this.rt||V()).set(1,0,0).applyQuaternion(q),up=this.u=(this.u||V()).set(0,1,0).applyQuaternion(q);
     const vf=this.fwdV=this.v.dot(fwd),sp=Math.abs(vf);
@@ -37,7 +46,9 @@ export class Car{
     // steering: less lock at speed, so keys and thumbs stay easy to use
     const lock=lerp(.56,.075,clamp(sp/52,0,1)**.6),want=inp.steer*lock*(inp.analog?1.25:1);
     const slide=this.v.length()>4?Math.atan2(this.v.dot(right),Math.max(sp,1)):0;
-    const tgt=clamp(want+(vf>4?slide*.55*this.help:0),-.6,.6),rate=(inp.analog?6:2.6)*(1-.45*clamp(sp/50,0,1));this.steer+=clamp(tgt-this.steer,-dt*rate,dt*rate);
+    let tgt=clamp(want+(vf>4?slide*.55*this.help:0),-.6,.6),rate=(inp.analog?6:2.6)*(1-.45*clamp(sp/50,0,1)),spin=0;
+    if(S.quick&&vf>3)[tgt,rate,spin]=this.quick(dt,inp,vf,slide,tgt);else if(S.quick)this.drift=this.held=0;
+    this.steer+=clamp(tgt-this.steer,-dt*rate,dt*rate);
     // engine and gearbox
     const ratio=S.gears[this.gear]*S.final,W=this.wh,drv=(W[0].om+W[1].om)/2*S.split+(W[2].om+W[3].om)/2*(1-S.split);
     let er=Math.abs(drv*ratio)*9.549;const clutch=this.gear!==1&&er<2600&&this.thr>.05;const free=this.gear===1||this.shiftT>0;
@@ -47,7 +58,7 @@ export class Car{
     if(this.auto&&this.shiftT<=0&&this.gear>=2){const g=this.gear,upR=lerp(3300,6800,this.thr**1.3),dn=lerp(1500,3900,this.thr);const air=W.every(w=>!w.gnd);
       this.hold=Math.max(0,(this.hold||0)-dt);if(!air&&this.hold<=0){if(er>upR&&g<7&&this.maxSlip<.35){this.gear++;this.shiftT=.15;this.shifted=1;this.hold=.6}else if(g>2&&er<dn&&er*S.gears[g-1]/S.gears[g]<6300){this.gear--;this.shiftT=.12;this.shifted=-1;this.hold=.35}}}
     const axT=eng*ratio*.9;
-    this.F.set(0,-S.mass*G,0);this.M.set(0,0,0);let ms=0;const drag=S.drag*this.v.length();this.F.addScaledVector(this.v,-drag);this.F.y-=S.down*vf*vf;
+    this.F.set(0,-S.mass*G,0);this.M.set(0,0,0);if(spin)this.M.addScaledVector(up,-spin*S.inertia.y);const turned=this.drift||0;let ms=0;const drag=S.drag*this.v.length();this.F.addScaledVector(this.v,-drag);this.F.y-=S.down*vf*vf;
     const vlen=this.v.length();
     // off the road, the nearest part of it is the one that counts
     if(this.loose&&(this.o.out>6)&&(this.look=(this.look||0)+1)%10===0){const m=this.r.nearest(this.p.x,this.p.z,4);if(m){let d=Math.abs(m.i-this.i);if(this.r.loop)d=Math.min(d,this.r.n-d);/* a cut may save some way, but not half a lap */this.long=d>this.r.most?1:0;if(!this.long)this.i=m.i}}
@@ -57,7 +68,7 @@ export class Car{
       const len=S.rest+S.R,d=(py-y)*Math.max(up.y,.3);h.pc=h.comp;h.comp=clamp(len-d,0,S.rest+.03);h.gnd=d<len}
     for(let a=0;a<4;a+=2){const A=W[a],B=W[a+1],e=a/2,ar=(A.comp-B.comp)*S.arb[e];for(const[h,s]of[[A,1],[B,-1]]){let f=0;if(h.gnd){f=h.comp*S.k[e]+(h.comp-h.pc)/dt*S.c[e]*((h.comp>h.pc)?.75:1.1)+s*ar;if(h.comp>S.rest-.03)f+=(h.comp-S.rest+.03)*250000}h.load=clamp(f,0,16000)}}
     for(let k=0;k<4;k++){const h=W[k];const drvT=axT*(h.front?S.split:1-S.split)/2;let bt=this.brk*S.brake*(h.front?S.bias:1-S.bias)/2*2*.5+(h.front?0:inp.hand*S.hand/2);
-      const o=h.o,n=this.N=(this.N||V()).set(-(o.far?o.gx:o.tx*o.g),1,-(o.far?o.gz:o.tz*o.g)).normalize(),st=h.front?this.steer*(1+(k===0?-1:1)*-this.steer*.12):0;
+      const o=h.o,n=this.N=(this.N||V()).set(-(o.far?o.gx:o.tx*o.g),1,-(o.far?o.gz:o.tz*o.g)).normalize(),st=h.front?this.steer*(1+(k===0?-1:1)*-this.steer*.12):turned?-turned:0;
       const wf=this.wf=(this.wf||V()).copy(fwd).multiplyScalar(Math.cos(st)).addScaledVector(right,Math.sin(st));wf.addScaledVector(n,-wf.dot(n)).normalize();const wr=this.wr=(this.wr||V()).crossVectors(wf,n);
       const c=this.C=(this.C||V()).copy(h.mw);c.y-=(S.rest+S.R-h.comp);const vc=this.vc=(this.vc||V()).crossVectors(this.w,c).add(this.v);
       const vx=vc.dot(wf),vy=vc.dot(wr),I=1.25+(h.front?1.1:1.1)*Math.abs(ratio)*.03;let Fx=0,Fy=0,ds=0;
@@ -66,7 +77,7 @@ export class Car{
         let sx=(h.om*S.R-vx)/den,sy=-vy/den;
         // driver helps: stop the wheels locking or spinning
         if(this.help&&this.brk>.1&&sx<-.13&&sp>3&&!inp.hand)bt*=.12;
-        const s=Math.hypot(sx,sy)+1e-6,D=mu*h.load,m=Math.sin(1.42*Math.atan(B*s)),k0=D*m/s;Fx=k0*sx;Fy=k0*sy;ds=D*B*1.42/(1+(B*s)**2);h.slip=s*clamp(vlen/4+Math.abs(h.om*S.R)/6,0,1);h.sa=sy;ms=Math.max(ms,Math.abs(sx));
+        const s=Math.hypot(sx,sy)+1e-6,D=mu*h.load,m=Math.sin(1.42*Math.atan(B*s)),k0=D*m/s;Fx=k0*sx;Fy=k0*sy;ds=D*B*1.42/(1+(B*s)**2);h.slip=s*clamp(vlen/4+Math.abs(h.om*S.R)/6,0,1);h.sa=h.front||!turned?sy:sy+turned*1.4;ms=Math.max(ms,Math.abs(sx));
         this.F.addScaledVector(n,h.load);this.T1=(this.T1||V()).copy(wf).multiplyScalar(Fx-(h.surf&&!this.r.city?h.load*.05:h.load*(o.sand?.16+Math.min(.6,Math.abs(vx)*.03):.012))*Math.sign(vx)*Math.min(1,Math.abs(vx))).addScaledVector(wr,Fy);this.F.add(this.T1);
         this.T2=(this.T2||V()).copy(this.T1).addScaledVector(n,h.load);const arm=this.A=(this.A||V()).copy(c);arm.y+=.1;this.M.add(this.T3=(this.T3||V()).crossVectors(arm,this.T2))}else h.slip=0;
       // wheel spin, solved so that it stays steady at any speed
