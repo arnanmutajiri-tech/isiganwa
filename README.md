@@ -46,7 +46,7 @@ In the "Open streets" mode the walls round the race road are gone: every real st
 - **The race** (`src/open-race.js`): each computer driver picks its own streets. Places go by the metres left to the finish.
 - **How they look** (`src/open-draw.js`): tarmac, paving or red earth, kerbs, walls with gates, hedges, poles, lamps, name plates, people and motos.
 - **What is our guess**: street widths, walls, gates and hedges, and the surface where the map doesn't say. Some small houses that the open data puts on top of a street are left out.
-- **Checks**: `node tools/open-test.mjs zaria-loop 24` drives the streets without graphics, `python3 tools/open-race-test.py remera` races to every finish, `python3 tools/open-shot.py out.jpg 51,-1` takes pictures.
+- **Checks**: `node tools/open-test.mjs zaria-loop 24` drives the streets without graphics, `python3 tools/open-race-test.py remera` (or musanze, gisenyi, pele, biryogo, kimihurura) races to every finish, `python3 tools/open-shot.py out.jpg 51,-1` takes pictures.
 
 ## Phones
 

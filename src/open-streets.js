@@ -23,7 +23,7 @@ export class Net{
         put(this.draw,Math.floor((F.x[i]+F.x[i+1])/2/CELL)*65536+Math.floor((F.z[i]+F.z[i+1])/2/CELL),s)}
     this.graph();
     // where a race can end: the nearest place on a street
-    this.aims=(d.aims||[]).map(([name,x,z])=>{let b=null,D=1e9;for(const F of this.P)if(F.hw>=3)for(let i=3;i<F.n-3;i++){const e=(F.x[i]-x)**2+(F.z[i]-z)**2;if(e<D){D=e;b={name,f:F.id,s:i,hw:F.hw}}}return b});this.names=this.loopNames()}
+    this.aims=(d.aims||[]).map(([name,x,z])=>{let b=null,D=1e9;for(const F of this.P)if(F.hw>=2.8)for(let i=3;i<F.n-3;i++){const e=(F.x[i]-x)**2+(F.z[i]-z)**2;if(e<D){D=e;b={name,f:F.id,s:i,hw:F.hw}}}return b});this.names=this.loopNames()}
   // the loop's own names come from its name plates
   loopNames(){const r=this.r,S=(r.real&&r.real.signs||[]).filter(s=>/Ave|Road/.test(s[2]));return i=>{let b='',D=1e9;for(const[j,,n]of S){let d=Math.abs(j-i);d=Math.min(d,r.n-d);if(d<D){D=d;b=n}}return b}}
   street(o){if(o.f)return this.P[o.f-1].name||(this.P[o.f-1].surf===2?'Small street':'Side street');return this.names(o.i||0)}

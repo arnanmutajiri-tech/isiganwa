@@ -2,18 +2,24 @@
 #  streets.py street-file.json... [road ids]     (street files come from tools/overture.py transportation segment)
 # Writes data/<road>-streets.json: pieces of street between junctions, with their width, surface and name.
 import sys,json,math,base64,struct,collections,numpy as np,shapely
-from shapely.geometry import LineString,Point,Polygon
+from shapely.geometry import LineString,Point,Polygon,box
 sys.path.insert(0,__file__.rsplit('/',1)[0]);from forks import line,key,smooth
 HERE=__file__.rsplit('/',2)[0]
 # half width and surface where the map does not say: 0 tarmac, 1 stone paving, 2 red earth
 KIND={'trunk':(5.2,0),'primary':(4.6,0),'secondary':(4.2,0),'tertiary':(3.7,0),'unclassified':(3.1,2),'residential':(2.9,2),'living_street':(2.8,1),'service':(2.7,2),'track':(2.3,2)}
 SURF={'paved':0,'asphalt':0,'paving_stones':1,'unpaved':2,'gravel':2,'dirt':2}
-# road: how far from the loop streets are open (metres), places to stay away from [x, z, metres], and where a race can end [name, x, z], near first
-AREAS={'zaria-loop':dict(far=300,off=[(568,-515,62)],aims=[('KG 129 St',942,-254),('KN 5 Road',251,189),('KG 8 Ave',1162,-1147)])}
+# road: how far from the loop streets are open (metres), places to stay away from [x, z, metres], and where a race can end [name, x, z], near first.
+# shut: boxes [x0, z0, x1, z1] whose inner roads belong to a compound, tidy: leave out short dead ends on car parks, tar: streets with a name are tarmac
+AREAS={'zaria-loop':dict(far=300,off=[(568,-515,62)],aims=[('KG 129 St',942,-254),('KN 5 Road',251,189),('KG 8 Ave',1162,-1147)]),
+ 'musanze-loop':dict(tidy=1,tar=1,far=300,off=[(-719,-527,260)],aims=[('Ave Nutrition',-312,-548),('North side',362,-817),('East side',882,-445)]),
+ 'gisenyi-loop':dict(tidy=1,tar=1,far=600,off=[(-1250,100,620),(1230,-1000,300),(1720,-100,570),(1277,-652,260),(1221,-298,190)],aims=[('Marché',832,-238),('Umuganda',752,-313),('Industrie',322,-105)]),
+ 'pele-loop':dict(tidy=1,far=300,off=[],aims=[('KN 20 Ave',383,-561),('KN 2 Ave',-573,167),('KN 185 St',104,-674)]),'nyamirambo-main':dict(tidy=1,far=300,off=[(-82,120,14)],aims=[('KN 107 St',-192,-324),('KN 123 St',319,153),('KN 202 St',-352,407)]),
+ 'kimihurura-loop':dict(tidy=1,shut=[(139,-1044,804,-238)],far=250,off=[],aims=[('KG 644 St',959,-541),('KG 2 Ave',-22,-1148),('KN 5 Road',605,-1135)])}
 def surface(e,k):
     for s in e.get('road_surface') or []:
         if s.get('value') in SURF:return SURF[s['value']]
     return k
+key2=lambda q:(round(q.x),round(q.y))
 def go(id,files):
     A=AREAS[id];j=json.load(open(f'{HERE}/data/{id}.json'));n=j['n'];I=lambda k:np.frombuffer(base64.b64decode(j[k]),'<i4')[:n]/100;X,Z=I('x'),I('z');ox,oz=X[0],Z[0];X=X-ox;Z=Z-oz
     L=LineString(np.c_[np.r_[X,X[0]],np.r_[Z,Z[0]]]);hw=j['hw'];area=L.buffer(A['far']).union(Polygon(np.c_[X,Z]))
@@ -27,7 +33,8 @@ def go(id,files):
     for e in seen.values():
         p=[(a-ox,b-oz) for a,b in (key(q) for q in line(e['geometry']))]
         if len(p)<2 or not LineString(p).intersects(area):continue
-        w,s=KIND[e['class']];s=surface(e,s);nm=(e.get('names')or{}).get('primary')or'';S.append((p,w if s<2 else min(w,3.4),s,nm,e['class']))
+        if e['class']=='service' and any(box(*b).intersects(LineString(p)) for b in A.get('shut',[])):continue
+        w,s=KIND[e['class']];nm=(e.get('names')or{}).get('primary')or'';nm='' if 'hospital' in nm.lower() else nm;s=0 if nm and A.get('tar') else surface(e,s);S.append((p,w if s<2 else min(w,3.4),s,nm,e['class']))
     # junctions: points that more than one street shares, and the ends
     cnt=collections.Counter(q for p,*_ in S for q in set(p));ends=collections.Counter(q for p,*_ in S for q in(p[0],p[-1]));P=[]
     for p,w,s,nm,c in S:
@@ -42,6 +49,11 @@ def go(id,files):
             elif run:run.append(q) if L.distance(q)<=1.2 else 0;out.append((run,w,s,nm,c));run=[]
             if not o:run=[q] if L.distance(q)<=1.2 else []
         if len(run)>1:out.append((run,w,s,nm,c))
+    if A.get('tidy'):
+        while 1: # short dead ends of service roads, again and again until none is left
+            ends=collections.Counter(key2(q) for r,*_ in out for q in(r[0],r[-1]));keep=[e for e in out if not(e[4]=='service' and LineString(e[0]).length<70 and any(ends[key2(q)]<2 and L.distance(q)>1.2 for q in(e[0][0],e[0][-1])))]
+            if len(keep)==len(out):break
+            out=keep
     R=[]
     for q,w,s,nm,c in out:
         q=[(p.x,p.y) for p in q]
@@ -50,7 +62,7 @@ def go(id,files):
         if l.length<9 or far<.35 and l.length>25 or far==0:continue # runs beside the loop, in the same tarmac
         R.append((q,w,s,nm,c))
     return R,L,hw,j
-def joined(R,L,n):
+def joined(R,L,n,tidy=0):
     """gives the ends numbers: the loop is number 0, and what cannot be reached from it is left out"""
     N=[];at={}
     def node(p):
@@ -61,7 +73,14 @@ def joined(R,L,n):
                 m=at.get((k[0]+a,k[1]+b))
                 if m is not None and math.dist(N[m],p)<1.5:return m
         N.append(p);at[k]=len(N)-1;return len(N)-1
-    E=[[node(q[0]),node(q[-1]),q,w,s,nm] for q,w,s,nm,c in R];ok=set();go=1
+    E=[[node(q[0]),node(q[-1]),q,w,s,nm] for q,w,s,nm,c in R]
+    if tidy: # ends a few steps apart that the map does not join: for a car it is one crossing
+        near=lambda a,b:any({e[0],e[1]}=={a,b} or {a,b}&set(e[:2]) and LineString(e[2]).length<25 for e in E)
+        for a in range(len(N)):
+            for b in range(a):
+                if math.dist(N[a],N[b])<9 and any(a in e[:2] for e in E) and any(b in e[:2] for e in E) and not near(a,b):
+                    for e in E:e[0]=b if e[0]==a else e[0];e[1]=b if e[1]==a else e[1]
+    ok=set();go=1
     while go:
         go=0
         for a,b,*_ in E:
@@ -93,7 +112,7 @@ def houses(j):
     return o,len(B)
 b64=lambda a,t:base64.b64encode(np.asarray(a).astype(t).tobytes()).decode()
 def write(id,files):
-    R,L,hw,j=go(id,files);E,N=joined(R,L,j['n']);H,nb=houses(j);tree=shapely.STRtree(H);gone=set();xs=[];zs=[];lim=[];kind=[];P=[];big=0
+    R,L,hw,j=go(id,files);E,N=joined(R,L,j['n'],AREAS[id].get('tidy'));H,nb=houses(j);tree=shapely.STRtree(H);gone=set();xs=[];zs=[];lim=[];kind=[];P=[];big=0
     for a,b,q,w,s,nm in E:
         if a>=0:q[0]=N[a]
         if b>=0:q[-1]=N[b]

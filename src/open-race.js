@@ -29,11 +29,13 @@ export class OpenRace extends Race{ // o.aim: {f,s,hw,name}, the place on a stre
   powers(o){const P=new NetPowers(o.scene,o.route,o.seed||1);P.race=this;return P}
   // the others: each takes one of the good ways to the finish, not always the shortest
   ways(){const r=this.r,N=r.net,g=this.aim,used=new Map(),W=[];this.fd=N.field(g);this.G=N.spot(g.s,0,g.f,{});
-    for(let i=0;i<5;i++){const f=i?N.field(g,e=>1+(used.get(e)||0)*.16+hash(N.E.indexOf(e),i+(this.seed|0))*.35):this.fd,A=N.way(f,0,r.startI-BACK,1),F=N.P[g.f-1],a=A[A.length-3],b=A[A.length-1],dir=(b[0]-a[0])*F.tx[g.s]+(b[1]-a[1])*F.tz[g.s]<0?-1:1;for(let k=1;k*F.step<RUN;k++){const j=g.s+k*dir;if(j<1||j>F.n-2)break;A.push([F.x[j],F.z[j],F.hw])}
+    // the race starts in the direction of the shorter way, so nobody has to turn round
+    const far=d=>{const A=N.way(this.fd,0,r.startI,d);let l=0;for(let i=1;i<A.length;i++)l+=Math.hypot(A[i][0]-A[i-1][0],A[i][1]-A[i-1][1]);return l};this.dir=far(-1)<far(1)?-1:1;
+    for(let i=0;i<5;i++){const f=i?N.field(g,e=>1+(used.get(e)||0)*.16+hash(N.E.indexOf(e),i+(this.seed|0))*.35):this.fd,A=N.way(f,0,r.startI-BACK*this.dir,this.dir),F=N.P[g.f-1],a=A[A.length-3],b=A[A.length-1],dir=(b[0]-a[0])*F.tx[g.s]+(b[1]-a[1])*F.tz[g.s]<0?-1:1;for(let k=1;k*F.step<RUN;k++){const j=g.s+k*dir;if(j<1||j>F.n-2)break;A.push([F.x[j],F.z[j],F.hw])}
       const P=new Path(N,A);let d=1e9;for(let k=0;k<P.n;k++){const e=Math.hypot(P.x[k]-this.G.x,P.z[k]-this.G.z);if(e<=d&&k>P.n/2){d=e;P.g=k}}for(const e of N.E)if(this.uses(P,e))used.set(e,(used.get(e)||0)+1);W.push(P)}
     return W.map(P=>P.g*P.step>W[0].g*W[0].step*1.3?W[0]:P)}
   grid(){const r=this.r;if(!this.W)this.W=this.ways();this.all.slice(1).forEach((c,i)=>{c.path=this.W[i%this.W.length]});
-    [...this.all.slice(1),this.me].forEach((c,i)=>{const back=1+1.5*(i>>1),lat=(i%2?1:-1)*r.hw*.45;c.lp=null;if(c.me){c.reset(0,lat);c.car.reset(r.startI,lat);c.car.p.x-=r.tx[r.startI]*back*r.step;c.car.p.z-=r.tz[r.startI]*back*r.step;this.track(c)}else{const P=c.path;c.reset(BIG+((BACK-back)*r.step-P.g*P.step)/r.step,lat)}c.gridS=c.s});
+    [...this.all.slice(1),this.me].forEach((c,i)=>{const back=1+1.5*(i>>1),lat=(i%2?1:-1)*r.hw*.45;c.lp=null;if(c.me){c.reset(0,lat);const D=this.dir,k=r.startI-Math.round(back)*D,b=(back-Math.round(back))*D;c.car.reset(k,lat*D,0,D<0?1:0);c.car.p.x-=r.tx[r.w(k)]*b*r.step;c.car.p.z-=r.tz[r.w(k)]*b*r.step;this.track(c)}else{const P=c.path;c.reset(BIG+((BACK-back)*r.step-P.g*P.step)/r.step,lat)}c.gridS=c.s});
     this.P.clear();this.balls.forEach(b=>this.P.root.remove(b.m));this.balls=[];this.over=[];this.t=0;for(const c of this.all)c.place(0)}
   uses(P,e){const N=this.r.net,S=e.f?N.P[e.f-1]:this.r,k=S.w(Math.round((e.j0+e.j1)/2)),x=S.x[k],z=S.z[k];for(let i=0;i<P.n;i+=2)if((P.x[i]-x)**2+(P.z[i]-z)**2<64)return true;return false}
   goal(){return BIG-.3}
@@ -47,7 +49,7 @@ export class OpenRace extends Race{ // o.aim: {f,s,hw,name}, the place on a stre
   dispose(){super.dispose();this.r.net.guide=null}
   again(c){this.home(c.car)}
   // the best way from where a car is now, as a list of points
-  from(o){return this.r.net.way(this.fd,o.f||0,o.s??o.i)}
+  from(o){const s=o.s??o.i;return this.r.net.way(this.fd,o.f||0,s,!o.f&&Math.abs(s-this.r.startI)<=BACK+1?this.dir:0)}
   // back on the street, with the nose towards the finish
   home(car){car.home();const o=car.o,A=this.from(o),b=A.find(p=>(p[0]-A[0][0])**2+(p[1]-A[0][1])**2>25);if(!b)return;const back=(b[0]-A[0][0])*o.tx+(b[1]-A[0][1])*o.tz<0?1:0;car.reset(o.f?o.s:o.i,(back?-1:1)*o.hw*.3,o.f||0,back)}
   // balls fly straight at the car they are after, over the walls if they have to
