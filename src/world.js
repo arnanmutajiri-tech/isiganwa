@@ -36,7 +36,7 @@ export const LOOKS={
 const PLACES={'Zaria Court':['L1',44,15,18],'Kigali Airport':['L2',84,13,24],'Nyarutarama':['L3',29,14.2,16],'ULK, Gisozi':['L4',56,19,16],'Nyamirambo':['L5',22,10.7,13],'Kigali':['L6',35,58,26],'Musanze':['L7',30,14.4,15],'Gisenyi':['L8',40,14.5,16]};
 const CELL=192,col=new T.Color();
 const lin=h=>{col.set(h);return[col.r,col.g,col.b]};
-class Geo{ // collects triangles for one mesh
+export class Geo{ // collects triangles for one mesh
   constructor(uv=1,c=1){this.p=[];this.n=[];this.u=[];this.c=[];this.i=[];this.k=0;this.hu=uv;this.hc=c}
   v(x,y,z,nx,ny,nz,u=0,v=0,c){this.p.push(x,y,z);this.n.push(nx,ny,nz);if(this.hu)this.u.push(u,v);if(this.hc){c=c||W1;this.c.push(c[0],c[1],c[2])}return this.k++}
   quad(a,b,c,d,uv,col,n){ // corners a b c d, anticlockwise seen from outside
@@ -57,7 +57,7 @@ const known=(L,ox,oz,home)=>L.filter(e=>{e.x+=ox;e.z+=oz;e.home=home;e.cuts=e.cu
 export class World{
   constructor(scene,route,tex,q,info={}){this.eyes=[];this.tex=tex;this.names=info.names||['',''];this.L=LOOKS[info.look]||LOOKS.country;this.kerb=this.L.kerb.map(lin);this.paint=this.L.paint?this.L.paint.map(lin):PAINT;this.scene=scene;this.r=route;this.q=q;this.root=new T.Group();scene.add(this.root);this.chunks=new Map();this.cells=new Map();this.jobs=[];this.mats(tex);this.makeFar();this.makePeaks();this.night=0;this.trk=(i,s)=>false;if(route.real){const TK=route.real.track||[];if(TK.length){this.trk=(i,s)=>{i=route.w(i);return TK.some(t=>i>=t[0]&&i<t[1]&&s===t[2])};for(const[a,b,s]of TK)for(let i=a;i<b;i++)route.open[i*2+(s>0?1:0)]=1}for(let i=0;i<route.n;i++)if(atArena(route,i,-1))route.open[i*2]=1;this.city=new City(this,Geo);const had=new Set(this.root.children);this.glow=landmarks(this,Geo);
       // what the hand-made places put on a second road is taken away again
-      if(route.forks.length){for(const m of this.root.children)if(!had.has(m))m.traverse(o=>{if(!o.isMesh||!o.geometry||o.scale.x!==1||o.rotation.y)return;const b=o.geometry.boundingBox||(o.geometry.computeBoundingBox(),o.geometry.boundingBox);if(route.forks.some(F=>F.x.some((x,i)=>x>b.min.x+o.position.x-5&&x<b.max.x+o.position.x+5&&F.z[i]>b.min.z+o.position.z-5&&F.z[i]<b.max.z+o.position.z+5)))sweep(route,o.geometry,o.position.x,o.position.y,o.position.z)});this.glow.push(...forkRoads(this,Geo))}}
+      const lanes=route.net?route.net.P:route.forks;if(lanes.length){for(const m of this.root.children)if(!had.has(m))m.traverse(o=>{if(!o.isMesh||!o.geometry||o.scale.x!==1||o.rotation.y)return;const b=o.geometry.boundingBox||(o.geometry.computeBoundingBox(),o.geometry.boundingBox);if(lanes.some(F=>F.x.some((x,i)=>x>b.min.x+o.position.x-5&&x<b.max.x+o.position.x+5&&F.z[i]>b.min.z+o.position.z-5&&F.z[i]<b.max.z+o.position.z+5)))sweep(route,o.geometry,o.position.x,o.position.y,o.position.z)});this.glow.push(...forkRoads(this,Geo))}}
     const X=(lo)=>(lo-29.7)*111320*Math.cos(1.75*Math.PI/180)-route.ox,Z=la=>-(la+1.72)*110574-route.oz;
     if(route.length>20000||route.far.x<-52000){const w=this.water=new T.Mesh(new T.PlaneGeometry(X(29.33)-X(28.9),Z(-2.1)-Z(-1.67)),new T.MeshStandardMaterial({color:0x1d3f4d,roughness:.08,metalness:.1,envMapIntensity:1.2}));w.rotation.x=-Math.PI/2;w.position.set((X(29.33)+X(28.9))/2,1462.9,(Z(-2.1)+Z(-1.67))/2);this.root.add(w)}
     finish(this.mProp,1);finish(this.mKerb,3);finish(this.mPaint,1);{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([0,-900,0,0,-900,.01],3));this.root.add(new T.LineSegments(g,this.mWire))}/* prepares the wires with the rest */this.life=this.city?new Life(this,Geo):null;this.gate(route.startI,1);if(!route.loop){this.gate(route.endI,0);this.landmark(route.endI,this.names[1],1)}this.landmark(route.startI,this.names[0],0);if(route.real)for(const p of route.real.places)if(p[0]!==this.names[0])this.landmark(null,p[0],0)}
@@ -170,20 +170,25 @@ float mow=smoothstep(.55,.8,min(k.r,k.g)),sa=smoothstep(.55,.8,min(k.g,k.b));c0=
   // is this open ground, so that something can grow there?
   soil(x,z){const m=this.mask(x,z);return!m||m[0]<.3&&m[2]<.5}
   // ---- what to show round the car
+  // how far a part of the loop is, in metres
+  off(c,x,z){const r=this.r,h=r.CH>>1,a=r.w(c*r.CH+h);return Math.max(0,Math.hypot(r.x[a]-x,r.z[a]-z)-h*r.step)}
   // e is the driver to look after: 0, or 1 for the second player on a split screen
   update(x,z,i,max=1,e=0){
     const R=this.q.view,cx=Math.floor(x/CELL),cz=Math.floor(z/CELL),rc=Math.ceil(R/CELL),key=cx*65536+cz,ci=i/this.r.CH|0,E=this.eyes[e]=this.eyes[e]||{jobs:[]};E.x=x;E.z=z;
     if(key!==E.lk||ci!==E.lc){E.lk=key;E.lc=ci;E.jobs=[];
       for(let a=-rc;a<=rc;a++)for(let b=-rc;b<=rc;b++){const d=Math.hypot((cx+a+.5)*CELL-x,(cz+b+.5)*CELL-z);if(d>R+CELL*.7)continue;const k=(cx+a)*65536+cz+b;if(!this.cells.has(k))E.jobs.push([d,0,cx+a,cz+b,k])}
-      const n=this.r.nch,far=Math.ceil(R/(this.r.CH*this.r.step));for(let a=-Math.ceil(far*.5);a<=far;a++){let c=ci+a;if(this.r.loop)c=((c%n)+n)%n;if(c<0||c>=n||this.chunks.has(c))continue;E.jobs.push([Math.abs(a)*this.r.CH*this.r.step*(a<0?1.5:.9),1,c])}
+      const n=this.r.nch,far=Math.ceil(R/(this.r.CH*this.r.step));
+      // in the open streets a car can come near any part of the loop
+      if(this.r.net)for(let c=0;c<n;c++){const d=this.off(c,x,z);if(d<R*.8&&!this.chunks.has(c))E.jobs.push([d,1,c])}
+      else for(let a=-Math.ceil(far*.5);a<=far;a++){let c=ci+a;if(this.r.loop)c=((c%n)+n)%n;if(c<0||c>=n||this.chunks.has(c))continue;E.jobs.push([Math.abs(a)*this.r.CH*this.r.step*(a<0?1.5:.9),1,c])}
       E.jobs.sort((a,b)=>a[0]-b[0]);
       for(const[k,m]of this.cells)if(this.eyes.every(o=>Math.hypot(m.cx-o.x,m.cz-o.z)>R*1.35+CELL)){this.root.remove(m);m.traverse(o=>o.geometry&&o.geometry.dispose());this.cells.delete(k)}
-      for(const[c,g]of this.chunks)if(this.eyes.every(o=>{let d=c-o.lc;if(this.r.loop){if(d>n/2)d-=n;if(d<-n/2)d+=n}return d>far*1.3+1||d<-far*.75-1})){this.root.remove(g);g.traverse(o=>o.geometry&&o.geometry.dispose());this.chunks.delete(c)}}
+      for(const[c,g]of this.chunks)if(this.r.net?this.eyes.every(o=>this.off(c,o.x,o.z)>R+90):this.eyes.every(o=>{let d=c-o.lc;if(this.r.loop){if(d>n/2)d-=n;if(d<-n/2)d+=n}return d>far*1.3+1||d<-far*.75-1})){this.root.remove(g);g.traverse(o=>o.geometry&&o.geometry.dispose());this.chunks.delete(c)}}
     let n=0;while(n<max&&E.jobs.length){const j=E.jobs.shift();if(j[1]?this.chunks.has(j[2]):this.cells.has(j[4]))continue;if(j[1])this.chunk(j[2]);else this.cell(j[2],j[3],j[4]);n++}return E.jobs.length}
   // look at everything again, for example after the graphics setting changed
   again(){for(const e of this.eyes)e.lk=null}
   cell(cx,cz,key){
-    const r=this.r,x0=cx*CELL,z0=cz*CELL,mid=r.nearest(x0+CELL/2,z0+CELL/2,6),fk=r.forks.some(F=>F.x.some((x,i)=>x>x0-30&&x<x0+CELL+30&&F.z[i]>z0-30&&F.z[i]<z0+CELL+30)),near=mid&&mid.d<190||fk,n=near?this.q.grid:6,s=CELL/n,w=n+3,P=[],N=[],U=[],C=[],H=new Float32Array(w*w),Q=[];
+    const r=this.r,x0=cx*CELL,z0=cz*CELL,mid=r.nearest(x0+CELL/2,z0+CELL/2,6),fk=(r.net?r.net.P:r.forks).some(F=>F.x.some((x,i)=>x>x0-30&&x<x0+CELL+30&&F.z[i]>z0-30&&F.z[i]<z0+CELL+30)),near=mid&&mid.d<190||fk,n=near?Math.max(this.q.grid,r.net?24:0):6,s=CELL/n,w=n+3,P=[],N=[],U=[],C=[],H=new Float32Array(w*w),Q=[];
     for(let j=0;j<w;j++)for(let i=0;i<w;i++){const x=x0+(i-1)*s,z=z0+(j-1)*s,q=near?r.nearest(x,z,2):null;Q.push(q);H[j*w+i]=q||fk?r.ground(x,z,q):r.dem(x,z)}
     const m=n+1,town=mid?r.town[mid.i/r.CH|0]:.3;
     for(let j=0;j<m;j++)for(let i=0;i<m;i++){const k=(j+1)*w+i+1,h=H[k],x=i*s,z=j*s,q=Q[k];P.push(x,h,z);const nx=H[k-1]-H[k+1],nz=H[k-w]-H[k+w],l=Math.hypot(nx,2*s,nz);N.push(nx/l,2*s/l,nz/l);U.push(x/CELL,-z/CELL);
@@ -191,7 +196,7 @@ float mow=smoothstep(.55,.8,min(k.r,k.g)),sa=smoothstep(.55,.8,min(k.g,k.b));c0=
     const ix=[];for(let j=0;j<n;j++)for(let i=0;i<n;i++){const a=j*m+i;ix.push(a,a+m,a+1,a+1,a+m,a+m+1)}
     const sk=(a,b)=>{const k=P.length/3;for(const v of[a,b]){P.push(P[3*v],P[3*v+1]-14,P[3*v+2]);N.push(N[3*v],N[3*v+1],N[3*v+2]);U.push(U[2*v],U[2*v+1]);C.push(C[3*v],C[3*v+1],C[3*v+2])}ix.push(a,k,b,b,k,k+1)};
     for(let i=0;i<n;i++){sk(i+1,i);sk(n*m+i,n*m+i+1);sk(i*m,(i+1)*m);sk((i+1)*m+n,i*m+n)}
-    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setAttribute('color',new T.Float32BufferAttribute(C,3));g.setIndex(ix);const o=new T.Mesh(g,this.mTer);o.position.set(x0,0,z0);o.updateMatrix();o.matrixAutoUpdate=false;o.receiveShadow=true;o.cx=x0+CELL/2;o.cz=z0+CELL/2;if(this.city){this.city.fill(o,cx,cz,near);if(fk)for(const m of o.children)sweep(r,m.geometry,x0,0,z0)}this.root.add(o);this.cells.set(key,o)}
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setAttribute('color',new T.Float32BufferAttribute(C,3));g.setIndex(ix);const o=new T.Mesh(g,this.mTer);o.position.set(x0,0,z0);o.updateMatrix();o.matrixAutoUpdate=false;o.receiveShadow=true;o.cx=x0+CELL/2;o.cz=z0+CELL/2;if(this.city){const folk=this.city.fill(o,cx,cz,near);if(folk)o.userData.folk=known(folk,x0,z0,()=>this.cells.get(key)===o);if(fk&&!r.net)for(const m of o.children)sweep(r,m.geometry,x0,0,z0)}this.root.add(o);this.cells.set(key,o)}
   // the green running track beside the road: grass strip, white and green edge, four metres of green rubber with white lines
   track(i0,s,strip,side,prop){const hw=this.r.hw,on=j=>this.trk(i0+(j>>1),s),L=(a,b,ya,yb,c,d)=>strip({quad:(...q)=>q[5]&&prop.quad(...q)},s*(hw+a),s*(hw+b),ya,yb,1,j=>on(j)?(d&&j%6===0?d:c):null);
     L(.24,2,.13,.13,TGREEN);L(2,2.2,.24,.24,TRACK,WHITE);L(2,2.01,.13,.24,TRACK);L(2.2,6.2,.17,.17,TRACK);L(6.2,6.4,.26,.26,TRACK,WHITE);L(6.4,6.7,.26,-1.4,TGREEN);for(const l of[2.34,3.5,4.7,5.9])L(l,l+.09,.185,.185,WHITE);
@@ -207,7 +212,7 @@ float mow=smoothstep(.55,.8,min(k.r,k.g)),sa=smoothstep(.55,.8,min(k.g,k.b));c0=
     const V=(q,l,dy)=>[q[0]-q[4]*l-ox,q[1]+dy-oy,q[2]+q[3]*l-oz];
     rows.forEach((q,j)=>{const nl=Math.hypot(1,q[5]),nx=-q[3]*q[5]/nl,ny=1/nl,nz=-q[4]*q[5]/nl;for(const l of lat){const p=V(q,l,0);road.v(p[0],p[1],p[2],nx,ny,nz,l/6,q[6]/6)}
       if(j<n){const k=j*5;for(let m=0;m<4;m++){const a=k+m;road.i.push(a,a+1,a+5,a+1,a+6,a+5)}}});
-    const shut=r.forks.length?(l,j)=>!r.mouths[l>0?1:0][(i0*2+j)%(r.n*2)]:()=>true,busy=r.forks.length&&r.nearF.slice(Math.max(0,i0-6),i1+6).some(v=>v);
+    const shut=r.mouths?(l,j)=>!r.mouths[l>0?1:0][(i0*2+j)%(r.n*2)]:()=>true,busy=(r.forks.length||r.net)&&r.nearF.slice(Math.max(0,i0-6),i1+6).some(v=>v);
     const strip=(G,A,B,ya,yb,uv,colr)=>{for(let j=0;j<n;j++){if(!shut(A,j))continue;const q=rows[j],p=rows[j+1],s=A<B?1:-1;const u=[0,q[6]/uv,Math.abs(B-A)/uv,p[6]/uv];const a=V(q,A,ya),b=V(q,B,yb),c1=V(p,B,yb),d=V(p,A,ya);const cc=colr?colr(j):undefined;s>0?G.quad(a,b,c1,d,u,cc):G.quad(b,a,d,c1,[u[2],u[1],u[0],u[3]],cc)}};
     // tarmac over the edge where a second road begins
     if(busy)for(const s of[-1,1])for(let j=0;j<n;j++)if(!shut(s,j)){const q=rows[j],p=rows[j+1],l0=s*(hw-.05),l1=s*(hw+3.5),u0=(hw-3.3)/6,u1=(hw+.2)/6,A=[V(q,l0,.012),V(q,l1,.012),V(p,l1,.012),V(p,l0,.012)],uv=[u0,q[6]/6,u1,p[6]/6];s>0?road.quad(A[0],A[1],A[2],A[3],uv):road.quad(A[1],A[0],A[3],A[2],[u1,uv[1],u0,uv[3]])}

@@ -32,7 +32,7 @@ export function makeForks(r,d){
     r.bld[c]=r.bld[c].filter(b=>!inWay(r,{...b,a:b.a/2,b:b.b/2}))}
   r.mouths=[new Uint8Array(r.n*2),new Uint8Array(r.n*2)]; // every 2 m, left and right
   for(let j=0;j<r.n*2;j++){const i=j>>1,k=r.w(i+1),t=j%2/2,x=lerp(r.x[i],r.x[k],t),z=lerp(r.z[i],r.z[k],t);for(const s of[-1,1]){if(!r.nearF[i]&&!r.nearF[k])continue;const l=s*(r.hw+1.2),q=near(x-r.tz[i]*l,z+r.tx[i]*l);if(q&&q.d<q.f.hw+2.1){r.mouths[s>0?1:0][j]=1;r.open[i*2+(s>0?1:0)]=1}}}}
-export function nearFork(r,x,z,q=1){let b=1e9,f=null,bi=0;const cx=Math.floor(x/32),cz=Math.floor(z/32);for(const F of r.forks)for(let i=-q;i<=q;i++)for(let j=-q;j<=q;j++){const c=F.cells.get((cx+i)*65536+cz+j);if(c)for(const k of c){const d=(F.x[k]-x)**2+(F.z[k]-z)**2;if(d<b){b=d;f=F;bi=k}}}
+export function nearFork(r,x,z,q=1){if(r.net)return r.net.lane(x,z);let b=1e9,f=null,bi=0;const cx=Math.floor(x/32),cz=Math.floor(z/32);for(const F of r.forks)for(let i=-q;i<=q;i++)for(let j=-q;j<=q;j++){const c=F.cells.get((cx+i)*65536+cz+j);if(c)for(const k of c){const d=(F.x[k]-x)**2+(F.z[k]-z)**2;if(d<b){b=d;f=F;bi=k}}}
   if(!f)return null;const X=x-f.x[bi],Z=z-f.z[bi],u=X*f.tx[bi]+Z*f.tz[bi],v=-X*f.tz[bi]+Z*f.tx[bi];return{f,i:bi,u,lat:v,d:Math.hypot(Math.max(0,Math.abs(u)-f.step*.6),v)}}
 // does a house (middle x z, half sizes a b, turned by r) stand on a second road?
 export function inWay(r,b,m=.4){for(const F of r.forks){const c=Math.cos(b.r),s=Math.sin(b.r);for(let i=0;i<F.n;i++){const X=F.x[i]-b.x,Z=F.z[i]-b.z;if(X*X+Z*Z>2500)continue;const u=Math.max(0,Math.abs(X*c+Z*s)-b.a),v=Math.max(0,Math.abs(-X*s+Z*c)-b.b);if(u*u+v*v<(room(F,i)+m)**2)return true}}return false}
@@ -41,6 +41,6 @@ export function ramp(F,o){const J=F.jump,u=o.s*F.step-J.lip;o.sand=u>1.5&&u<J.sa
 // half the width that has to be free: a building site needs more room, except by the junctions
 const room=(F,i)=>F.hw+(F.site&&F.md[i]>24?F.site:0);
 // is a tree, a lamp or a person at this place standing on a second road?
-export const onFork=(r,x,z,m=1)=>{if(!r.forks.length)return false;const q=nearFork(r,x,z);if(q&&q.d<room(q.f,q.i)+m)return true;return r.forks.some(F=>F.jump&&F.see.some(p=>(p[0]-x)**2+(p[1]-z)**2<(m+2.6)**2))};
+export const onFork=(r,x,z,m=1)=>{if(!r.forks.length&&!r.net)return false;const q=nearFork(r,x,z);if(q&&q.d<room(q.f,q.i)+m)return true;return r.forks.some(F=>F.jump&&F.see.some(p=>(p[0]-x)**2+(p[1]-z)**2<(m+2.6)**2))};
 // the ground next to a second road: h is the height without it, main how far the main road is
 export function forkGround(r,x,z,h,main){const q=nearFork(r,x,z);if(!q)return h;const F=q.f,e=F.hw+4,t=smooth(e,e+18,q.d);if(t>=1)return h;const g=(F.y[F.w(q.i+1)]-F.y[F.w(q.i-1)])/(2*F.step),y=F.y[q.i]+q.u*g-.12-.18*(1-smooth(F.hw+1.5,e,q.d)),m=1-smooth(r.hw+1,r.hw+8,main);return lerp(y,h,Math.max(t,m))}

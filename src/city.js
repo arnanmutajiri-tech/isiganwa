@@ -1,6 +1,7 @@
 // The real neighbourhood round a road: every building where it stands, with its own shape, height and roof colour, real trees,
 // parked cars, shop boards and street names. The numbers come from tools/real.py
 import {inWay,onFork} from './forks.js';
+import {streetSquare} from './open-draw.js';
 import {rugunga} from './rugunga.js';
 import {kimihurura} from './kimihurura.js';
 import {rwandex} from './rwandex.js';
@@ -45,11 +46,12 @@ const fr=v=>v-Math.floor(v),sideOf=(r,i,p)=>r.tx[i]*(p[1]-r.z[i])-r.tz[i]*(p[0]-
 export class City{
   constructor(world,Geo){this.w=world;this.Geo=Geo;const r=this.r=world.r,d=r.real,t=world.tex;this.night={value:0};this.soft=[];
     const B=dec(d.b),C=this.CELL=192,put=(m,x,z,v)=>{const k=Math.floor(x/C)*65536+Math.floor(z/C);let a=m.get(k);a?a.push(v):m.set(k,[v])};this.bl=new Map();this.tr=new Map();this.ca=new Map();const dx=r.dx||0,dz=r.dz||0;
-    for(let i=0;i<d.nb;i++){const o=i*10,c=B[o+6],x=B[o]/10+dx,z=B[o+1]/10+dz;put(this.bl,x,z,{x,z,a:B[o+2]/10,b:B[o+3]/10,r:B[o+4]/1000,h:B[o+5]/10,c:[(c>>10&31)/31,(c>>5&31)/31,(c&31)/31].map(v=>v**2.2),id:B[o+7]*7+i%7,ar:B[o+8],d:B[o+9]/10})}
+    for(let i=0;i<d.nb;i++){if(r.net&&r.net.gone.has(i))continue;const o=i*10,c=B[o+6],x=B[o]/10+dx,z=B[o+1]/10+dz;put(this.bl,x,z,{x,z,a:B[o+2]/10,b:B[o+3]/10,r:B[o+4]/1000,h:B[o+5]/10,c:[(c>>10&31)/31,(c>>5&31)/31,(c&31)/31].map(v=>v**2.2),id:B[o+7]*7+i%7,ar:B[o+8],d:B[o+9]/10})}
     const Q=dec(d.t);for(let i=0;i<d.nt;i++)put(this.tr,Q[3*i]/10+dx,Q[3*i+1]/10+dz,[Q[3*i]/10+dx,Q[3*i+1]/10+dz,Q[3*i+2]/10,i]);
     const P=dec(d.cars);for(let i=0;i<d.nc;i++)put(this.ca,P[3*i]/10+dx,P[3*i+1]/10+dz,[P[3*i]/10+dx,P[3*i+1]/10+dz,P[3*i+2]/1000,i]);
     // houses, trees and parked cars on a second road
     if(r.forks.length){for(const[k,L]of this.bl)this.bl.set(k,L.filter(b=>!inWay(r,{x:b.x,z:b.z,a:b.a/2,b:b.b/2,r:b.r})));for(const m of[this.tr,this.ca])for(const[k,L]of m)m.set(k,L.filter(t=>!onFork(r,t[0],t[1],m===this.tr?1.4:2)))}
+    if(r.net){const g={};for(const[m,e]of[[this.tr,.9],[this.ca,1.2]])for(const[k,L]of m)m.set(k,L.filter(t=>r.net.pen(t[0],t[1],g).e>e))}
     this.mats(t,d);
     for(const pm of[world.mProp,world.mKerb]){const was=pm.onBeforeCompile;pm.onBeforeCompile=(s,g)=>{was&&was.call(pm,s,g);s.uniforms.cN=this.night;s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float cN;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.76,.5)*.17*max(0.,1.-cN*1.4);')}}
     finish(this.mWall,2);finish(this.mPic,2);finish(this.mTile,2)}
@@ -76,7 +78,7 @@ rD=(vec2(dot(textureGrad(cT,q+a*vec2(1.,-1.)*k,a*k,b*k).rgb,vec3(.3,.55,.15)),do
     if(this.w.L.flowers){const N=512,e=document.createElement('canvas');e.width=N;e.height=N/2;const g=e.getContext('2d');for(let k=0;k<2600;k++){const t=k/2600,X=hash(k,51)*N,q=hash(k,52),top=.5+.32*Math.sin(X/N*12.566)+.12*Math.sin(X/N*37.7+1),Y=(.5+(q-.5)*top*(.75+.5*hash(k,53)))*N/2,pink=t>.35&&hash(X/26|0,Y/22|0)<.72,z=4+hash(k,54)*5,v=hash(k,55);g.fillStyle=pink?`hsl(${322+v*14} ${68+v*14}% ${34+v*26}%)`:`hsl(${92+v*18} 38% ${14+v*16}%)`;for(const o of[0,N,-N]){g.beginPath();g.ellipse(X+o,Y,z,z*.6,v*6.3,0,7);g.fill()}}
       const f=new T.CanvasTexture(e);f.colorSpace=T.SRGBColorSpace;f.wrapS=T.RepeatWrapping;f.anisotropy=4;this.mFlower=new T.MeshStandardMaterial({map:f,vertexColors:true,alphaTest:.4,side:T.DoubleSide,roughness:.9});this.bounce(this.mFlower)}
     // one picture with all the words: shop boards, bus stops, street names
-    const names=[...d.bus.map(b=>['b',b[2]||'Bus stop']),...d.signs.map(s=>['s',s[2]])],all=this.txt=new Map(),c=document.createElement('canvas');c.width=c.height=2048;const x=c.getContext('2d');let n=0;x.textAlign='center';x.textBaseline='middle';
+    const names=[...d.bus.map(b=>['b',b[2]||'Bus stop']),...d.signs.map(s=>['s',s[2]]),...(this.r.net?this.r.net.P.filter(F=>F.name).map(F=>['s',F.name]):[])],all=this.txt=new Map(),c=document.createElement('canvas');c.width=c.height=2048;const x=c.getContext('2d');let n=0;x.textAlign='center';x.textBaseline='middle';
     const cell=(key,txt,bg,fg,border)=>{if(all.has(key)||n>=88)return;const X=n%4*512,Y=(n/4|0)*93;n++;x.fillStyle=bg;x.fillRect(X,Y,512,93);if(border){x.strokeStyle=border;x.lineWidth=6;x.strokeRect(X+7,Y+7,498,79)}x.fillStyle=fg;x.font='700 58px Saira,Arial,sans-serif';x.fillText(txt,X+256,Y+50,470);all.set(key,[X/2048+.001,1-(Y+92)/2048,(X+511)/2048,1-(Y+1)/2048])};
     // Kigali's name plates: white, a thin black line, the street type small and high
     const plate=(key,s)=>{if(all.has(key)||n>=88)return;cell(key,'','#f3f3ef','#16181a');const X=(n-1)%4*512,Y=((n-1)/4|0)*93,k=s.lastIndexOf(' '),a=s.slice(0,k),b=s.slice(k+1).toUpperCase();x.strokeStyle='#16181a';x.lineWidth=5;x.beginPath();x.roundRect(X+9,Y+9,494,75,16);x.stroke();x.fillStyle='#16181a';x.textAlign='left';x.font='600 66px Saira,Arial,sans-serif';const w=x.measureText(a).width;x.font='600 34px Saira,Arial,sans-serif';const w2=x.measureText(b).width,l=X+256-(w+14+w2)/2;x.fillText(b,l+w+14,Y+37);x.font='600 66px Saira,Arial,sans-serif';x.fillText(a,l,Y+50);x.textAlign='center'};
@@ -92,9 +94,10 @@ rD=(vec2(dot(textureGrad(cT,q+a*vec2(1.,-1.)*k,a*k,b*k).rgb,vec3(.3,.55,.15)),do
     for(const b of this.bl.get(k)||[])this.house(b,W,R,P,S,x0,z0,Pc,Rt);
     const f=this.w.q.trees;for(const t of this.tr.get(k)||[]){const h=t[2],v=this.r.n===858&&this.r.nearest(t[0],t[1],3);if(v&&v.d<22&&openView(this.r,v.i,sideOf(this.r,v.i,t)))continue;if(f<.9&&hash(t[3],5)>f+(h>7?.3:0))continue;const y=this.r.ground(t[0],t[1]),q=hash(t[3],3),kind=h>13?(q<.6?'gum':'cypress'):h>8?(q<.25?'gum':q<.35?'palm':'avocado'):h>4.5?(q<.8?'avocado':'banana'):q<.35?'banana':'avocado',H={gum:14,banana:4.2,avocado:8.5,palm:11,cypress:10}[kind];this.w.plant(Tr,kind,t[0]-x0,y,t[1]-z0,clamp(h*1.12/H,.35,1.6),q*6.28)}
     // gardens: most homes have a tree or a banana plant beside the house
-    for(const b of this.bl.get(k)||[]){if(b.ar>320||b.d<22||hash(b.id,41)>(this.r.n===1063?.55:.2)+.75*(f-.45))continue;const a=hash(b.id,42)*6.28,d=Math.max(b.a,b.b)*.56+1.8+hash(b.id,43)*2,x=b.x+Math.cos(a)*d,z=b.z+Math.sin(a)*d;if(!this.w.soil(x,z))continue;const q=hash(b.id,44),n=this.r.nearest(x,z,2);if(n&&n.d<this.r.hw+7)continue;this.w.plant(Tr,q<.45?'avocado':q<.78?'banana':q<.9?'cypress':'palm',x-x0,this.r.ground(x,z),z-z0,.42+.4*hash(b.id,45),q*6.28)}
+    for(const b of this.bl.get(k)||[]){if(b.ar>320||b.d<22||hash(b.id,41)>(this.r.n===1063?.55:.2)+.75*(f-.45))continue;const a=hash(b.id,42)*6.28,d=Math.max(b.a,b.b)*.56+1.8+hash(b.id,43)*2,x=b.x+Math.cos(a)*d,z=b.z+Math.sin(a)*d;if(!this.w.soil(x,z)||this.r.net&&this.r.net.pen(x,z).e<1)continue;const q=hash(b.id,44),n=this.r.nearest(x,z,2);if(n&&n.d<this.r.hw+7)continue;this.w.plant(Tr,q<.45?'avocado':q<.78?'banana':q<.9?'cypress':'palm',x-x0,this.r.ground(x,z),z-z0,.42+.4*hash(b.id,45),q*6.28)}
     for(const c of this.ca.get(k)||[])this.car(P,c[0]-x0,this.r.ground(c[0],c[1])+.02,c[1]-z0,c[2],CARS[hash(c[3],2)*CARS.length|0],hash(c[3],4));
-    for(const m of[W.mesh(this.mWall),R.mesh(this.w.mRoof,3),P.mesh(this.w.mProp,3),S.mesh(this.mSign,0),Pc.mesh(this.mPic,near?3:2),Rt.mesh(this.mTile,near?3:2),Tr.mesh(this.w.mTree,1)])if(m){m.updateMatrix();o.add(m)}}
+    const st=this.r.net?streetSquare(this.w,this.Geo,k,x0,z0,{P,Pc,Tr,S},near):null;if(st)for(const m of st.out){m.updateMatrix();o.add(m)}
+    for(const m of[W.mesh(this.mWall),R.mesh(this.w.mRoof,3),P.mesh(this.w.mProp,3),S.mesh(this.mSign,0),Pc.mesh(this.mPic,near?3:2),Rt.mesh(this.mTile,near?3:2),Tr.mesh(this.w.mTree,1)])if(m){m.updateMatrix();o.add(m)}return st&&st.folk}
   car(P,x,y,z,a,c,q){const co=Math.cos(a),si=Math.sin(a),B=(u,h,w,H,l,k)=>P.box(x+u*co,y+h,z+u*si,w,H,l,a,k),van=q<.22,L=van?4.7:4.2;B(0,.28,L,van?.75:.55,1.75,c);B(van?-.25:-.2,van?1.03:.83,van?3.9:2.3,.56,1.56,GLASS);B(van?-.3:-.25,van?1.59:1.39,van?3.7:1.7,.06,1.5,c);for(const u of[-1,1])B(u*L*.31,0,.62,.6,1.8,DARK)}
   house(b,W,R,P,S,ox,oz,Pc,Rt){const r=this.r,h1=hash(b.id,1),h2=hash(b.id,2),h3=hash(b.id,3),h4=hash(b.id,4),co=Math.cos(b.r),si=Math.sin(b.r),a=b.a/2,e=b.b/2,close=b.d<200;
     let fl=clamp(Math.round((b.h-1.1)/3.05),1,14);if(b.ar<45)fl=1;const shop=b.d<34&&(fl>1||h1<.55)&&b.ar>45||b.ar>420&&fl>1,whole=fl>=4&&fl<=7&&b.d<45&&hash(b.id,12)<(shop?.4:.8),office=!whole&&fl>=4&&b.ar>330&&h2<.6,flat=fl>=3||shop&&fl===2&&h3<.65||b.ar>900,F=3.1,H=fl*F+(fl===1?-.15:0);

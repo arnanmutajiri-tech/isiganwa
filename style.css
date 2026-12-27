@@ -204,3 +204,7 @@ footer{right:calc(34px + var(--sr));bottom:14px;font-size:13px;max-width:calc(10
 [data-state=pause] :is(#hud,#duo){opacity:.3}[data-state=pause] :is(#coach,#warn,#msg,#wrong){visibility:hidden}
 /* the button chosen with the keyboard, also when it is yellow */
 :is(#go,#resume,#next,#again,#make,#retry,#brace,button[aria-pressed=true]):focus-visible{outline-color:#fff;box-shadow:0 0 0 2px #0c0d0f}[data-opt] button:focus-visible,#trips button:focus-visible{outline-offset:-3px}#mode button[aria-pressed=true]:focus-visible,#trips button[aria-pressed=true]:focus-visible,[data-opt] button[aria-pressed=true]:focus-visible{outline-color:#0c0d0f;box-shadow:0 0 0 3px #fff;position:relative;z-index:1}
+#goal{margin-top:10px}#goal p{margin:0 0 4px;font-size:15px}#goal[hidden]{display:none}
+#mode button{white-space:nowrap}@media(min-width:641px) and (max-width:1500px){#mode button{padding:0 5px;font-size:14px}}
+[data-mode=open] #trips{align-content:start}[data-mode=open] #trips button{flex:none}
+@media(max-height:1010px) and (min-width:641px){[data-mode=open] #fromto{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}[data-mode=open] #fromto b{font-size:28px}[data-mode=open] :is(#mode,#card .stripe){margin-bottom:10px}[data-mode=open] #meta{margin:8px 0}}

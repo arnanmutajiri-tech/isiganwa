@@ -39,6 +39,15 @@ In Cloudflare: Workers & Pages, Create application, GitHub, pick this repository
 - **Fuller streets** (`src/world.js`): compound walls where homes stand near the road, big shade trees, and concrete poles with wires on most roads. A friend's driving game showed us how much these do for the feel of a Kigali street; all of it is our own work.
 - **People and motos** (`src/life.js`): people walk, motos ride along the edge. People jump clear before a car can reach them. A moto that is touched wobbles, is pushed aside and rides on, and the car slows down. Nobody is ever hurt.
 
+## Open streets
+In the "Open streets" mode the walls round the race road are gone: every real street of the area can be driven, and you choose your own way to one of three finishes, or drive freely.
+- **The streets** come from OpenStreetMap (through Overture Maps). `tools/streets.py` collects the streets round a loop, joins them at their real crossings, leaves out what can't be reached and what lies near places that don't belong in a game, and writes `data/<road>-streets.json`. Say there which finishes the area has, then add `open:['Name',km]` to the road in `src/main.js`.
+- **Driving on them** (`src/open-streets.js`): each piece between two crossings is a "lane" with its own width, surface and edges. A car may be anywhere in the space of all lanes together, so crossings need no special care. The same file finds the way to a finish for the map and for the computer drivers.
+- **The race** (`src/open-race.js`): each computer driver picks its own streets. Places go by the metres left to the finish.
+- **How they look** (`src/open-draw.js`): tarmac, paving or red earth, kerbs, walls with gates, hedges, poles, lamps, name plates, people and motos.
+- **What is our guess**: street widths, walls, gates and hedges, and the surface where the map doesn't say. Some small houses that the open data puts on top of a street are left out.
+- **Checks**: `node tools/open-test.mjs zaria-loop 24` drives the streets without graphics, `python3 tools/open-race-test.py remera` races to every finish, `python3 tools/open-shot.py out.jpg 51,-1` takes pictures.
+
 ## Phones
 
 The game is always shown sideways. On a phone `src/start.js` puts the game in a frame and turns the frame when the phone is held upright, so rotation lock doesn't matter. Open `index.html?game` to get the game without the frame. Check with `python3 tools/phone-test.py` (`LIVE=1` for the real site).

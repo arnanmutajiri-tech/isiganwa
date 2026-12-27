@@ -54,6 +54,7 @@ export class Route{
   // exact place on the road near point number i: how far along, how far to the side (+ is right), height.
   // o remembers which road it was on: o.f is 0 on the main road, or the number of a second road (see forks.js), with o.j its point there
   on(x,z,i,o={}){
+    if(this.net)return this.net.on(x,z,i,o);
     if(!this.forks.length){this.fit(this,x,z,i,o);o.f=0;o.hw=this.hw;o.out=Math.abs(o.lat)-this.hw;return o}
     const t=this.tmp||(this.tmp={});let F=this.forks[(o.f||0)-1];
     if(F){this.fit(F,x,z,o.j??0,o);const j=o.s,q=o.i,first=j<14,last=j>F.n-15;o.near=first||last?F.id:0;o.out=Math.abs(o.lat)-F.hw;
@@ -65,7 +66,9 @@ export class Route{
   // how far a point is over the edge of the other road at a junction, and which way back; null if there is no other road
   other(x,z,o){const F=this.forks[o.near-1];if(!F)return null;const t=this.tmp2||(this.tmp2={});if(o.f)this.fit(this,x,z,o.j<F.n/2?F.a+6:F.b-6,t,9);else{this.fit(F,x,z,o.i<(F.a+F.b)/2?6:F.n-7,t,9);if(t.s<.05||t.s>F.n-1.05)return null}t.hw=o.f?this.hw:F.hw;return t}
   // a place told by s, side and road number: the other way round from on()
-  spot(s,lat,f,o={}){const F=this.forks[f-1],P=F||this,v=F?clamp(F.j(this.loop?F.a+(((s-F.a)%this.n)+this.n)%this.n:s),0,F.n-1.001):s,a=Math.floor(v),t=v-a,i=P.w(a),j=P.w(a+1),tx=lerp(P.tx[i],P.tx[j],t),tz=lerp(P.tz[i],P.tz[j],t),x=lerp(P.x[i],P.x[j],t)-tz*lat,z=lerp(P.z[i],P.z[j],t)+tx*lat;this.fit(P,x,z,i,o);return{x,z,y:o.y,tx:o.tx,tz:o.tz,g:o.g,i:F?this.w(Math.round(s)):o.i,j:o.i}}
+  spot(s,lat,f,o={}){if(this.net&&f)return this.net.spot(s,lat,f,o);const F=this.forks[f-1],P=F||this,v=F?clamp(F.j(this.loop?F.a+(((s-F.a)%this.n)+this.n)%this.n:s),0,F.n-1.001):s,a=Math.floor(v),t=v-a,i=P.w(a),j=P.w(a+1),tx=lerp(P.tx[i],P.tx[j],t),tz=lerp(P.tz[i],P.tz[j],t),x=lerp(P.x[i],P.x[j],t)-tz*lat,z=lerp(P.z[i],P.z[j],t)+tx*lat;this.fit(P,x,z,i,o);return{x,z,y:o.y,tx:o.tx,tz:o.tz,g:o.g,i:F?this.w(Math.round(s)):o.i,j:o.i}}
+  // the second road or the open street with this number
+  lane(f){return(this.net?this.net.P:this.forks)[f-1]||null}
   // which second road passes a place s, or 0
   forkAt(s){if(!this.forks.length)return 0;s=this.w(Math.floor(s));for(const F of this.forks)if(s>=F.a&&s<F.b)return F.id;return 0}
   fit(P,x,z,i,o,R=5){
@@ -86,7 +89,7 @@ export class Route{
   dp(i,j){const o=this.bm.get((i>>4)*65536+(j>>4));return o===undefined?NaN:this.bh[o+(j&15)*16+(i&15)]/5}
   farAt(x,z){const f=this.far;x=clamp((x-f.x)/f.st,0,f.nx-1.01);z=clamp((z-f.z)/f.st,0,f.nz-1.01);const i=x|0,j=z|0,u=x-i,v=z-j,h=this.farH,o=j*f.nx+i;return((h[o]*(1-u)+h[o+1]*u)*(1-v)+(h[o+f.nx]*(1-u)+h[o+f.nx+1]*u)*v)/5}
   // ground height beside the road: flat next to it, then cut or bank into the real hill
-  ground(x,z,q){q=q||this.nearest(x,z,2);const h=this.side(x,z,q);return this.forks.length?forkGround(this,x,z,h,q?q.d:999):h}
+  ground(x,z,q){q=q||this.nearest(x,z,2);const h=this.side(x,z,q);if(this.net)return this.net.ground(x,z,h,q);return this.forks.length?forkGround(this,x,z,h,q?q.d:999):h}
   side(x,z,q){const h=this.dem(x,z);if(!q)return h;const e=this.hw+(this.city?9:7),t=smooth(e,e+34,q.d);if(t>=1)return h;
     const y=this.y[q.i]+((x-this.x[q.i])*this.tx[q.i]+(z-this.z[q.i])*this.tz[q.i])*(this.y[this.w(q.i+1)]-this.y[this.w(q.i-1)])/(2*this.step);return lerp(y-.12-.25*(1-smooth(this.hw+3,e,q.d)),h,t)}
 }

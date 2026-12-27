@@ -11,10 +11,12 @@ export class Car{
   constructor(route){this.r=route;this.p=V();this.q=new T.Quaternion();this.v=V();this.w=V();this.steer=0;this.gear=2;this.rpm=900;this.auto=true;this.shiftT=0;this.wet=0;this.help=1;this.thr=0;this.brk=0;this.hit=0;
     const S=SPEC,b=S.wheelbase-S.front;this.wh=[[-1,-S.front],[1,-S.front],[-1,b],[1,b]].map(([s,z],i)=>({m:V(s*S.track/2,S.R+S.rest-.11-S.cg,z),front:i<2,om:0,comp:0,pc:0,rot:0,load:0,slip:0,sa:0,gnd:false,ci:0,o:{},surf:0,P:V()}));
     this.F=V();this.M=V();this.o={};this.reset(route.startI)}
-  // f: the number of the second road to stand on, 0 for the main road
-  reset(i,lat=0,f=0){const r=this.r;i=r.w(Math.round(i));this.i=i;const s=r.spot(i,lat,f),tx=s.tx,tz=s.tz;this.p.set(s.x,s.y+SPEC.cg+.02,s.z);
+  // f: the number of the second road or open street to stand on, 0 for the main road; back = 1 faces the other way
+  reset(i,lat=0,f=0,back=0){const r=this.r;if(!(r.net&&f)){i=r.w(Math.round(i));this.i=i}const s=r.spot(i,lat,f);if(back){s.tx*=-1;s.tz*=-1;s.g*=-1}const tx=s.tx,tz=s.tz;this.p.set(s.x,s.y+SPEC.cg+.02,s.z);
     const f1=V(tx,s.g,tz).normalize(),R=V().crossVectors(f1,V(0,1,0)).normalize(),U=V().crossVectors(R,f1);
-    this.q.setFromRotationMatrix(new T.Matrix4().makeBasis(R,U,f1.negate()));this.v.set(0,0,0);this.w.set(0,0,0);this.gear=2;this.steer=0;for(const h of this.wh){h.om=0;h.ci=i;h.pc=0;h.o.f=f;h.o.j=s.j}this.o.f=f;this.o.j=s.j;this.r.on(this.p.x,this.p.z,i,this.o)}
+    this.q.setFromRotationMatrix(new T.Matrix4().makeBasis(R,U,f1.negate()));this.v.set(0,0,0);this.w.set(0,0,0);this.gear=2;this.steer=0;for(const h of this.wh){h.om=0;h.ci=this.i;h.pc=0;h.o.f=f;h.o.j=s.j}this.o.f=f;this.o.j=s.j;this.r.on(this.p.x,this.p.z,this.i,this.o)}
+  // back on the street it was on, the same way round
+  home(){const o=this.o,f=o.f||0,N=this.r.net;if(!N){this.reset(this.i,clamp(o.lat||0,-3,3),f);return}const back=this.f&&this.f.x*o.tx+this.f.z*o.tz<0?1:0;this.pn=null;this.reset(f?clamp(o.s,1,this.r.lane(f).n-2):o.i,(back?-1:1)*o.hw*.3,f,back)}
   shift(d){const n=clamp(this.gear+d,0,7);if(n===this.gear||this.shiftT>0)return;if(n===0&&this.speed>2)return;this.gear=n;this.shiftT=.16;this.shifted=d}
   get speed(){return this.fwdV||0}
   tq(r){const a=SPEC.torque,x=clamp(r/1000,0,7.99),i=x|0;return lerp(a[i],a[i+1],x-i)}
@@ -65,7 +67,7 @@ export class Car{
     this.maxSlip=ms;
     // stay inside the road edge: barriers, walls and banks
     const o=this.r.on(this.p.x,this.p.z,this.i,this.o);this.i=o.i;const rim=this.r.city?1.35:2.1;this.hit*=1-dt*5;
-    for(const[cx,cz]of[[-.86,-2],[.86,-2],[-.86,1.95],[.86,1.95]]){const a=this.A.set(cx,0,cz).applyQuaternion(q),lx=-o.tz*a.x+o.tx*a.z;let lat=o.lat+lx,pen=Math.abs(lat)-o.hw-rim,tx=o.tx,tz=o.tz;
+    for(const[cx,cz]of[[-.86,-2],[.86,-2],[-.86,1.95],[.86,1.95]]){const a=this.A.set(cx,0,cz).applyQuaternion(q),lx=-o.tz*a.x+o.tx*a.z,N=this.r.net&&this.r.net.pen(this.p.x+a.x,this.p.z+a.z,this.pn||(this.pn={}));let lat=o.lat+lx,pen=N?N.e:Math.abs(lat)-o.hw-rim,tx=o.tx,tz=o.tz;if(N&&pen>0){lat=1;tx=N.nz;tz=-N.nx}
       // at a junction the other road is open too
       if(pen>0&&o.near){const t=this.r.other(this.p.x+a.x,this.p.z+a.z,o),e=t?Math.abs(t.lat)-t.hw-rim:99;if(e<pen){pen=e;lat=t.lat;tx=t.tx;tz=t.tz}}
       if(pen>0){const s=Math.sign(lat),nx=tz*s,nz=-tx*s,vc=this.vc.crossVectors(this.w,a).add(this.v),vn=vc.x*nx+vc.z*nz;
@@ -74,6 +76,6 @@ export class Car{
     this.v.addScaledVector(this.F,dt/S.mass);const lm=this.M.applyQuaternion(this.qi=(this.qi||new T.Quaternion()).copy(q).invert());this.w.add(this.A.set(lm.x*dt/S.inertia.x,lm.y*dt/S.inertia.y,lm.z*dt/S.inertia.z).applyQuaternion(q));this.w.multiplyScalar(1-dt*.35);
     if(sp<.5&&vlen<.6&&this.thr<.05&&(this.brk>.05||inp.hold)){this.v.multiplyScalar(1-dt*20);this.w.multiplyScalar(1-dt*8)}
     this.p.addScaledVector(this.v,dt);const wq=this.wq=(this.wq||new T.Quaternion()).set(this.w.x*dt/2,this.w.y*dt/2,this.w.z*dt/2,0).multiply(q);q.x+=wq.x;q.y+=wq.y;q.z+=wq.z;q.w+=wq.w;q.normalize();
-    if(up.y<.35||this.p.y<o.y-1||!isFinite(this.p.x))this.reset(this.i,clamp(o.lat||0,-3,3),o.f||0)}
+    if(up.y<.35||this.p.y<o.y-1||!isFinite(this.p.x)||this.pn&&this.pn.e>6)this.home()}
 }
 const clutchSlow=v=>v<3;
