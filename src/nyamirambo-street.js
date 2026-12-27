@@ -1,6 +1,8 @@
 // The main street of Nyamirambo (KN 2 Avenue and KN 119 Street in Biryogo), from clips that a friend of Arnan's gave to this game
 // (December 2026): the building with the wavy balconies by KN 115 Street, the green mosque after the KN 7 crossing with its rings of
 // light, the white mosque behind the shops, and the long low rows of clothes shops with their goods outside. No brand names.
+// The painted car-free street (KN 126 Street and the piece of KN 113 Street that leads to it) stands where the map has it. Its green, blue and
+// white waves are known from articles; the pattern, the tables and the parasols are our own design.
 // Streets, outlines and the places of the two mosques follow the map; which row of shops stands exactly where is our reading of the clips.
 import * as T from '../vendor/three.js';
 import {lerp,hash} from './route.js';
@@ -53,7 +55,7 @@ const KINDS={
   whitemosque:[16,7,()=>front(1024,448,(x,n)=>{x.fillStyle='#eef0ee';x.fillRect(0,0,1024,448);for(let i=0;i<6;i++)for(const[Y,h]of[[60,130],[250,150]]){const X=i*170.7+46;x.fillStyle='#cdd3d2';x.fillRect(X-8,Y-8,94,h+16);pane(x,n,X,Y,78,h,15200+i*2+(Y>99),'rgba(30,60,70,.4)')}x.fillStyle='#2f4a4f';x.fillRect(0,0,1024,12);x.fillRect(0,214,1024,10)})]};
 export const mainStreet=D=>(D.bus||[]).some(b=>b[2]==='Kwanyiranuma');
 export function nyamiramboStreet(world,Geo,{words}){const r=world.r,D=r.real;const main=D&&mainStreet(D),stadium=D&&(D.bus||[]).some(b=>b[2]==='Kuryanyuma');if(!D||!world.city||!main&&!stadium)return[];Object.assign(FRONTS,KINDS);
-  const K=kit(world,Geo,words),{F,out,dx,dz,plain,walls,roof,crown,rect,quad,wallQuad,gable,add}=K,{take,block,facing,side}=builder(world,K),few=world.q.trees<.9,Tr=new Geo(1,1),Pv=new Geo(1,0);
+  const K=kit(world,Geo,words),{F,out,dx,dz,plain,walls,roof,crown,rect,quad,wallQuad,gable,add}=K,{take,block,facing,side}=builder(world,K),few=world.q.trees<.9,Tr=new Geo(1,1),Pv=new Geo(1,0),Paint=new Geo(1,1);
   // small lights: warm bulbs, a cold white strip, green rings
   const light=(c,g)=>{const m=new T.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:0,roughness:.5});m.userData.glow=g;out.push(m);return{m,g:new Geo(0,0)}},warm=light(0xffd493,2.6),cold=light(0xbfd8ff,2.4),green=light(0x3dffa0,2.2);
   const ang=i=>{i=r.w(Math.round(i));return Math.atan2(r.tz[i],r.tx[i])},pt=(i,l)=>{const a=Math.floor(i),t=i-a,p=side(a,l),q=side(a+1,l);return[lerp(p[0],q[0],t),lerp(p[1],q[1],t)]},shut=(i,s)=>!r.open[r.w(i)*2+(s>0?1:0)];
@@ -91,7 +93,25 @@ export function nyamiramboStreet(world,Geo,{words}){const r=world.r,D=r.real;con
     for(let i=53;i<67;i++)fenceWall(i,-(r.hw+4),2.5,WALL,MINT);{const S=spot(55.5,-(r.hw+3.85));S.box(0,-.05,0,2.6,2.3,.12,DGREEN);for(const u of[-1.5,1.5])S.box(u,0,0,.4,2.9,.4,WHITE)}}
   // the mosque whose slim white minaret rises behind the shops
   function whiteMosque(){strip(195,204,1,42);const{p,y}=lot(199.5,31,29,18,7,'whitemosque',{m:14,top:WHITE}),C=pt(199.5,31);tube(C[0],C[1],y+7,y+8,3.2,3.2,WHITE,14);dome(C[0],C[1],y+8,3.1,PALE,1);const m=pt(201.5,19.4),g=r.ground(m[0],m[1]),SL=lin('#51656a');F.box(m[0],g-1,m[1],3,6.6,3,ang(200),WHITE);tube(m[0],m[1],g+5.6,g+24,1.15,.85,WHITE,10);for(const[h,R]of[[10,1.95],[15,1.8],[19.4,1.6]]){tube(m[0],m[1],g+h-.9,g+h,1,R,SL,10);tube(m[0],m[1],g+h,g+h+.95,R,R,WHITE,10,1);tube(m[0],m[1],g+h+.95,g+h+1.1,R+.08,R+.08,SL,10,1);for(let i=0;i<5;i++){const t=i/5*6.283;F.box(m[0]+Math.cos(t)*1.05,g+h+1.4,m[1]+Math.sin(t)*1.05,.12,1.5,.4,t,SL)}}tube(m[0],m[1],g+24,g+24.4,1.3,1.3,SL,10,1);tube(m[0],m[1],g+24.4,g+27.4,.85,.04,WHITE,10);F.box(m[0],g+27.2,m[1],.08,1,.08,0,GOLD)}
+  // ---- the car-free street: waves of paint on the ground, tables under parasols, plants in tubs, posts that keep the cars out.
+  // line = its middle on the map, b = half its width, seats from metre s0 to s1 but not where a street crosses, posts at one end or both
+  function carFree(line,b,k0,s0,s1,cross=[],ends=2){const L=[0];for(let i=1;i<line.length;i++)L.push(L[i-1]+Math.hypot(line[i][0]-line[i-1][0],line[i][1]-line[i-1][1]));const all=L.at(-1);
+    const on=(d,l)=>{let i=1;while(i<line.length-1&&L[i]<d)i++;const p=line[i-1],q=line[i],m=L[i]-L[i-1],t=(d-L[i-1])/m,ux=(q[0]-p[0])/m,uz=(q[1]-p[1])/m;return{x:lerp(p[0],q[0],t)-r.ox-uz*l,z:lerp(p[1],q[1],t)-r.oz+ux*l,a:Math.atan2(uz,ux)}};
+    for(let d=1;d<all;d+=2)for(const l of[-b,0,b]){const p=on(d,l);take(p.x-dx,p.z-dz,2);clear(p.x,p.z,2.5)}
+    // the paint, from one edge to the other: green, white line, light blue, blue, white line, green
+    const wave=(d,k)=>Math.sin(d*.42+k)*.5+Math.sin(d*.19+k*2.1)*.55,edges=d=>{const m=wave(d,k0),n=wave(d,k0+.9);return[-b,-1.5+m,-1.32+m,-.1+m*.6+n*.4,1.25+n,1.43+n,b]},cols=['#3f9a55','#e8e8e0','#6fb6d2','#2f62b8','#e8e8e0','#3f9a55'].map(lin),step=few?2:1,N=Math.floor(all/step);
+    const at=(d,l)=>{const p=on(d,l);return[p.x,r.ground(p.x,p.z)+.2,p.z]};
+    for(let j=0;j<N;j++){const d=j*all/N,e=(j+1)*all/N,A=edges(d),B=edges(e);for(let q=0;q<6;q++){const w=.86+.14*hash(j*7+q,k0);Paint.quad(at(d,A[q+1]),at(e,B[q+1]),at(e,B[q]),at(d,A[q]),null,cols[q].map(v=>v*w),UP)}}
+    // people sit at the tables; in front of them a tub with a small plant
+    const sitter=(S,u,o,s,k)=>{const c=CLOTH[hash(k,1)*12|0],t=CLOTH[hash(k,2)*12|0];S.box(u,o,.44,.34,.16,.3,t);S.box(u-s*.2,o,.44,.4,.15,.28,t);S.box(u-s*.38,o,0,.13,.5,.26,t);S.box(u,o,.58,.24,.52,.4,c);S.box(u-s*.14,o,.8,.34,.1,.46,c);S.box(u,o,1.12,.17,.24,.17,SKIN)};
+    for(let d=s0,j=0;d<s1;d+=few?9:5.5,j++)for(const s of[-1,1]){const k=k0*50+j*2+(s>0?1:0),p=on(d+(s>0?2:0),s*(b+1.25)),S={...p,y:r.ground(p.x,p.z)+.06};if(hash(k,41)<.14||cross.some(v=>Math.abs(v-d-1)<5.5))continue;const c=Math.cos(p.a),n=Math.sin(p.a);S.at=(u,o,h=0)=>[p.x+c*u-n*o,S.y+h,p.z+n*u+c*o];S.box=(u,o,h,w,H,D,col,g=F)=>{const q=S.at(u,o);g.box(q[0],S.y+h,q[2],w,H,D,p.a,col)};
+      take(p.x-dx,p.z-dz,1.6);clear(p.x,p.z,3);parasol(S,0,0,[YELLOW,ORANGE,lin('#b3202a'),lin('#2f7d56')][hash(k,42)*4|0]);S.box(.12,0,1.86,.14,.12,.14,WHITE,warm.g);
+      for(const e of[-1,1]){S.box(e*.85,0,.4,.44,.06,.44,WHITE);S.box(e*1.05,0,.42,.05,.46,.44,WHITE);for(const f of[-.17,.17])S.box(e*.85,f,0,.38,.4,.05,WHITE);if(hash(k+e,43)<.6)sitter(S,e*.85,0,e,k*3+e)}
+      {const u=2.5,q=S.at(u,-s*.7);S.box(u,-s*.7,0,.6,.55,.6,j%2?DARK:ORANGE);j%2?world.plant(Tr,'fan',q[0],S.y+.5,q[2],.34+.08*hash(k,44),k,1):world.plant(Tr,'grass',q[0],S.y+.5,q[2],.8,k,.9)}}
+    for(const d of ends>1?[.4,all-.4]:[.4])for(let l=-b+.4;l<=b;l+=1.45){const p=on(d,l),y=r.ground(p.x,p.z);F.box(p.x,y,p.z,.16,.95,.16,p.a,WHITE);F.box(p.x,y+.6,p.z,.17,.16,.17,p.a,lin('#2f62b8'))}}
   function mainRoad(){
+  carFree([[40017.9,27249.7],[40041,27183.6],[40052.3,27146.6],[40062.9,27115.5],[40069.4,27093.6],[40083.4,27049]],3.6,1,6,205,[70,141.6]);
+  carFree([[40028.6,27104.7],[40035.5,27106.9],[40059.2,27114.3]],3.2,2,3,24,[],1);
   // ---- KN 119 Street going north. First the lime shops and the grey building that is not finished
   row(440,452,1,'rowlime',100,{top:lin('#ecd884'),l:9.6});lot(446,26,27,14,17,'greyfloors',{m:11,floors:5,edge:GREY,top:GREY});row(441,453,-1,'rowpale',150,{l:9,d:7});
   // the yellow house with the red-brown roof, and the steel hoops for bicycles
@@ -132,4 +152,4 @@ export function nyamiramboStreet(world,Geo,{words}){const r=world.r,D=r.real;con
   // ---- the road round the Pelé stadium: the same low shops where the map has houses close to the street, and Kuryanyuma with its stop
   function stadiumRoad(){row(27,38,1,'rowcream',100,{l:13,top:CREAM});row(33,39,-1,'rowpale',130,{l:13,d:7});row(52,66,1,'rowgrey',160,{l:12.5,top:GREY});row(62,70,-1,'rowcream',200,{l:12.5,d:7,top:CREAM});row(74,86,1,'rowgreen',230,{l:12.5,top:DGREEN});row(76,82,-1,'rowtile',260,{l:12.5,top:BROWN});
     row(373,382,1,'rowpale',300,{l:12});row(385,392,1,'rowlime',330,{l:11,top:lin('#ecd884')});row(395,400,1,'rowtile',360,{l:10.5,top:BROWN});row(406,413,1,'rowcream',390,{l:12,top:CREAM});row(416,424,1,'rowgreen',420,{l:9.6,d:7,top:DGREEN});row(434,442,-1,'rowgrey',450,{l:12,top:GREY});row(461,468,-1,'rowpale',480,{l:11})}
-  for(const L of[warm,cold,green])add(L.g.mesh(L.m,0));add(Pv.mesh(world.mSide,2));add(Tr.mesh(world.mTree,1));return K.done()}
+  for(const L of[warm,cold,green])add(L.g.mesh(L.m,0));add(Pv.mesh(world.mSide,2));add(Paint.mesh(world.mPaint,2));add(Tr.mesh(world.mTree,1));return K.done()}
