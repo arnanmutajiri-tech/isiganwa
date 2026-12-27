@@ -1,10 +1,11 @@
 // Draws the open streets (see open-streets.js), one square of the world at a time: tarmac or red earth, kerbs and pavement,
 // compound walls with gates, hedges, trees, poles with wires, lamps, name plates, people and waiting motos.
 import * as T from '../vendor/three.js';
+import {gate} from './gate.js';
 import {lerp,hash} from './route.js';
 import {ST} from './city.js';
 const lin=h=>{const c=new T.Color(h);return[c.r,c.g,c.b]},W1=[1,1,1],UP=[0,1,0];
-const CREAM=lin('#cfbfa4'),CONC=lin('#8d8a82'),POLE=lin('#bfc3c2'),STEELD=lin('#24282b'),STEEL=lin('#8b9195'),WHITE=lin('#e6e4de'),RED=lin('#b3202a'),DRAIN=lin('#8a8172'),WOOD=lin('#5a4632');
+const CREAM=lin('#cfbfa4'),CONC=lin('#8d8a82'),POLE=lin('#bfc3c2'),STEELD=lin('#24282b'),STEEL=lin('#8b9195'),WHITE=lin('#e6e4de'),DRAIN=lin('#8a8172'),WOOD=lin('#5a4632');
 const TINT=['#ffffff','#fff3dc','#e8c4a4','#d5e2ea','#f0d9a8','#e3e6e8'].map(lin),PLAIN=['#d9c3a0','#c9a184','#e6dcc6','#b98a66','#cfd3cf','#a4694a'].map(lin),SHEET=['#6f8f9c','#8a9298','#4f7a63','#93573c'].map(lin),HEDGE=['#24401c','#2b4a20','#203a1a'].map(lin);
 // the same surface without the trick that lifts thin side streets off the grass: here tarmac has to lie on top of red earth
 const flat=new WeakMap(),level=m=>{let c=flat.get(m);if(!c){c=m.clone();c.onBeforeCompile=m.onBeforeCompile;c.polygonOffset=false;flat.set(m,c)}return c};
@@ -40,10 +41,9 @@ export function streetSquare(world,Geo,k,ox,oz,{P,Pc,Tr,S},near){const r=world.r
         if(i%3===0&&h1(9)<.6*Math.min(1,world.q.trees*1.05)){const l=L0+2+h1(10)*3,p=at(F,i,s*l),x=p[0]+ox,z=p[2]+oz,q=h1(11);if(city.free(x,z,1.7)&&N.pen(x,z,g).e>1.4)world.plant(Tr,q<.5?'avocado':q<.68?'banana':q<.8?'gum':world.L.cool||q<.92?'cypress':'palm',p[0],r.ground(x,z)-.05,p[2],(q<.5?.9:.75)+.45*h1(12),i,.9)}
         if(near&&!big&&h1(13)<.75*world.q.trees)for(let q=0;q<(few?1:2);q++){const p=at(F,i+h1(14,q),s*(L0-.25-h1(15,q)*.35));if(other(F,p)>.6)world.plant(Tr,'grass',p[0],p[1]-.02,p[2],.35+.35*h1(16,q),i+q)}}
       if(end&&s>0){} }
-    // a street that stops: a big gate, or a red and white barrier on a wide one
+    // a street that stops: a big gate between walls
     for(const q of[0,1])if(F.dead[q]&&i===(q?F.n-2:0)){const j=q?F.n-1:0,a=F.lim[0][j],b=F.lim[1][j],m=at(F,j,(b-a)/2),W=a+b,an=m[3]+Math.PI/2,u=[Math.cos(m[3]),Math.sin(m[3])],d=q?.1:-.1,x=m[0]+u[0]*d,z=m[2]+u[1]*d;
-        if(big){for(let c=0;c<Math.round(W);c++)P.box(x+Math.cos(an)*(c+.5-W/2),m[1]+.5,z+Math.sin(an)*(c+.5-W/2),1,.5,.1,an,c%2?RED:WHITE);for(const e of[-.42,0,.42])P.box(x+Math.cos(an)*W*e,m[1]-.2,z+Math.sin(an)*W*e,.14,1.2,.3,an,STEEL);P.box(x+u[0]*d*12,m[1]-.4,z+u[1]*d*12,W+1,2.2,.8,an,HEDGE[1])}
-        else{const e=[Math.cos(an),Math.sin(an)],w2=Math.min(2.1,W/2-.2),A=[x-e[0]*w2,m[1]-.05,z-e[1]*w2],B=[x+e[0]*w2,m[1]-.05,z+e[1]*w2],up=p=>[p[0],p[1]+H,p[2]];q?Pc.quad(A,B,up(B),up(A),ST.gate,W1):Pc.quad(B,A,up(A),up(B),ST.gate,W1);const c=PLAIN[hash(F.id,3)*6|0];for(const t of[-1,1]){const l=(W/2-w2);if(l>.1)P.box(x+e[0]*t*(w2+l/2),m[1]-.4,z+e[1]*t*(w2+l/2),l+.05,H+.45,.22,an,c);P.box(x+e[0]*t*w2,m[1]-.3,z+e[1]*t*w2,.36,H+.8,.36,an,c)}P.box(x+u[0]*d,m[1]-.3,z+u[1]*d,w2*2,H+.2,.06,an,STEELD)}}
+        {const e=[Math.cos(an),Math.sin(an)],w2=Math.min(2.1,W/2-.2),A=[x-e[0]*w2,m[1]-.05,z-e[1]*w2],B=[x+e[0]*w2,m[1]-.05,z+e[1]*w2],up=p=>[p[0],p[1]+H,p[2]];q?Pc.quad(A,B,up(B),up(A),ST.gate,W1):Pc.quad(B,A,up(A),up(B),ST.gate,W1);const c=PLAIN[hash(F.id,3)*6|0];for(const t of[-1,1]){const l=(W/2-w2);if(l>.1)P.box(x+e[0]*t*(w2+l/2),m[1]-.4,z+e[1]*t*(w2+l/2),l+.05,H+.45,.22,an,c);P.box(x+e[0]*t*w2,m[1]-.3,z+e[1]*t*w2,.36,H+.8,.36,an,c)}P.box(x+u[0]*d,m[1]-.3,z+u[1]*d,w2*2,H+.2,.06,an,STEELD)}}
     // poles with wires on one side of tarmac streets, lamps on the other side of wide ones
     const ps=hash(F.id,7)<.5?1:-1,PI=ps>0?1:0;if(tar&&i%9===4){const p=at(F,i,ps*(F.lim[PI][i]-.3));if(other(F,p)>1){P.box(p[0],p[1]-.6,p[2],.24,8.9,.24,p[3],CONC);P.box(p[0],p[1]+7.6,p[2],.1,.1,1.7,p[3],STEELD);const j=i+9;if(j<F.n-1){const q=at(F,j,ps*(F.lim[PI][j]-.3));if(other(F,q)>1)for(const[c,h]of few?[[-.7,7.8],[.7,7.8]]:[[-.7,7.8],[0,7.8],[.7,7.8],[.15,5.9]]){const a=[p[0]-Math.sin(p[3])*c,p[1]+h,p[2]+Math.cos(p[3])*c],b=[q[0]-Math.sin(q[3])*c,q[1]+h,q[2]+Math.cos(q[3])*c];let z=a;for(let t=1;t<=4;t++){const u=t/4,n=[lerp(a[0],b[0],u),lerp(a[1],b[1],u)-2.4*u*(1-u),lerp(a[2],b[2],u)];wires.push(...z,...n);z=n}}}}}
     if(big&&i%9===0){const s=-ps,K=s>0?1:0,p=at(F,i,s*(w+.6));if(F.lim[K][i]>w+.9&&other(F,p)>.8){const q=at(F,i,s*(w-1.1)),m=at(F,i,s*(w-.2));P.box(p[0],p[1],p[2],.15,7,.15,p[3],POLE,0);P.box(m[0],p[1]+6.95,m[2],.08,.08,1.9,p[3],POLE);G.lamp.box(q[0],p[1]+6.86,q[2],.28,.08,.6,p[3],W1);
@@ -56,7 +56,5 @@ export function streetSquare(world,Geo,k,ox,oz,{P,Pc,Tr,S},near){const r=world.r
   if(wires.length){const q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(wires,3));const l=new T.LineSegments(q,world.mWire);l.matrixAutoUpdate=false;out.push(l)}
   return{out,folk}}
 // the arch over the finish, and a flat chequered line under it
-export function finishArch(world,Geo,net,at,name){const g=new T.Group(),{x,z,tx,tz,hw}=at,a=Math.atan2(tz,tx),w=hw+1.1,P=new Geo(0,1),y=net.y(x,z),K=lin('#101114');for(const s of[-1,1])P.box(x-tz*s*w,y-.6,z+tx*s*w,.34,7.2,.34,a,K);P.box(x,y+5.2,z,.3,.14,2*w,a,K);P.box(x,y+6.5,z,.3,.14,2*w,a,K);const m0=P.mesh(world.mProp,3);g.add(m0);
-  const c=document.createElement('canvas');c.width=1024;c.height=160;const k=c.getContext('2d');k.fillStyle='#f4f2ec';k.fillRect(0,0,1024,160);for(let j=0;j<32;j++){k.fillStyle=j%2?'#111':'#fff';k.fillRect(j*32,0,32,14);k.fillRect(j*32,146,32,14)}k.fillStyle='#111';k.textAlign='center';k.textBaseline='middle';k.font='800 96px "Saira Extra Condensed","Arial Narrow",Arial,sans-serif';k.fillText(('FINISH   '+name).toUpperCase(),512,84,980);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;const m=new T.MeshStandardMaterial({map:t,roughness:.6});
-  for(const s of[1,-1]){const b=new T.Mesh(new T.PlaneGeometry(2*w-.3,1.2),m);b.position.set(x-s*tx*.17,y+5.92,z-s*tz*.17);b.rotation.y=Math.atan2(-s*tx,-s*tz);g.add(b)}
-  const F=new Geo(0,1);for(let q=0;q<2;q++)for(let i=0;i<14;i++){const p=(u,v)=>{const X=x+tx*u-tz*v,Z=z+tz*u+tx*v;return[X,net.y(X,Z)+.05,Z]},v0=-hw+hw*2*i/14,v1=v0+hw*2/14,u0=q*.6-.6;F.quad(p(u0,v0),p(u0,v1),p(u0+.6,v1),p(u0+.6,v0),null,(i+q)%2?lin('#17181a'):lin('#dddbd4'),UP)}g.add(F.mesh(world.mPaint,2));world.root.add(g);return g}
+export function finishArch(world,Geo,net,at){const{x,z,tx,tz,hw}=at,o=gate(world,Geo,{...at,y:net.y(x,z),hw:hw-.4},{m:0,laps:1},(X,Z)=>net.y(X,Z)),g=o.g;o.set('finish');
+  const F=new Geo(0,1);for(let q=0;q<2;q++)for(let i=0;i<14;i++){const p=(u,v)=>{const X=x+tx*u-tz*v,Z=z+tz*u+tx*v;return[X,net.y(X,Z)+.05,Z]},v0=-hw+hw*2*i/14,v1=v0+hw*2/14,u0=q*.6-.6;F.quad(p(u0,v0),p(u0,v1),p(u0+.6,v1),p(u0+.6,v0),null,(i+q)%2?lin('#17181a'):lin('#dddbd4'),UP)}g.add(F.mesh(world.mPaint,2));return g}

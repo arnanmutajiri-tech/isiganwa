@@ -1,4 +1,4 @@
-// The shortcut with a ramp: it goes through a building site that we made up (no real site and no company), under an
+// The way with a ramp: it goes through a building site that we made up (no real site and no company), under an
 // unfinished house, up a wooden ramp and over a bed of loose sand. Who jumps far enough misses the sand.
 import * as T from '../vendor/three.js';
 import {clamp,lerp,hash} from './route.js';
@@ -65,7 +65,7 @@ export function jumpSite(world,Geo,F,add,glow){
   // ---- boards with arrows
   const board=(d,text,places)=>{const m=new T.MeshStandardMaterial({map:arrows(d,text),roughness:.6,vertexColors:true,emissive:0xffffff,emissiveIntensity:0});m.emissiveMap=m.map;m.userData.glow=.5;glow.push(m);const S=new Geo(1,1);for(const[x,y,z,a,w,h]of places){const nx=-Math.cos(a),nz=-Math.sin(a),ux=-Math.sin(a),uz=Math.cos(a),c=(u,v,o)=>[x+ux*u+nx*o,y+v,z+uz*u+nz*o];for(const u of[-w*.36,w*.36])bar(P,c(u,-.5,-.06),c(u,h+1,-.06),.08,C.steel);S.quad(c(-w/2,1,.04),c(w/2,1,.04),c(w/2,1+h,.04),c(-w/2,1+h,.04),[0,0,1,1],[1,1,1],[nx,0,nz]);P.quad(c(w/2,1,0),c(-w/2,1,0),c(-w/2,1+h,0),c(w/2,1+h,0),null,C.steel,[-nx,0,-nz])}add(S.mesh(m,1))};
   const main=(i,l)=>{i=r.w(i);return[r.x[i]-r.tz[i]*l,r.y[i],r.z[i]+r.tx[i]*l,Math.atan2(r.tz[i],r.tx[i])]},fl=(m,l)=>{const p=at(m,l,floor(m,l));return[...p,ang(m)]};
-  board(side,'SHORTCUT',[[...main(F.a+15,side*(r.hw+3.8)),5,2.5]]);
+  board(side,'JUMP',[[...main(F.a+15,side*(r.hw+3.8)),5,2.5]]);
   board(0,'',[[...fl(L-20,F.hw+3.4),2,1.6],[...fl(L-20,-F.hw-3.4),2,1.6]]);
   board(0,'JUMP',[[...fl(L-46,(F.hw+3.2)*-side),2.8,1.4]]);
   // ---- light at night

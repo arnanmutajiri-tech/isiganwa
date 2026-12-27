@@ -59,7 +59,7 @@ export class Tips{
     if(m.ammo[1]&&g==='ingabo'&&m.hp<80&&!m.shield&&old('aid',12)){this.used.shield=r.t;return['Put up your shield.',ph?'shield':'aid','aid']}
     if(m.ammo[0]&&a&&(a.s-m.s)*st<near&&old('hit',14))return[h==='umuyaga'?'Blow away the cars next to you.':'Shoot the car in front.','hit'];
     if(m.ammo[0]&&h!=='umuyaga'&&b&&(m.s-b.s)*st<60&&old('rear',26))return['Someone is behind you. Look back and shoot.','rear'];
-    if(m.ammo[1]&&g==='vuba'&&Math.abs(r.r.k[r.r.w(Math.round(m.s)+12)])<.004&&old('aid',14))return['The road is straight. Use your boost.','aid'];
+    if(m.ammo[1]&&g==='vuba'&&!r.car.loose&&!m.fk&&[2,6,10,14,18,22,26,30].every(d=>Math.abs(r.r.k[r.r.w(Math.round(m.s)+d)])<.004)&&old('aid',14))return['The road is straight. Use your boost.','aid'];
     if(!m.ammo[0]&&!m.ammo[1]&&old('got',10))return['Drive through the lights to fill your powers.','steer','got'];return null}
   tick(dt,I){if(this.on>0){this.on-=dt;if(this.on<=0){this.card.close();this.rest=5}return}this.rest-=dt;if(this.rest>0||!this.race.me.alive)return;const p=this.pick();if(!p){this.rest=.4;return}this.k=p[2]||p[1];if(this.used[this.k]==null||this.k!=='dodge')this.used[this.k]=this.race.t;this.on=4;this.card.show('',p[0],p[1])}
   close(){this.card.close()}

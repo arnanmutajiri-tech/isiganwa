@@ -85,7 +85,7 @@ export class Net{
     e=F.e;n===e.a&&(n!==e.b||F.at<e.len/2)?go(e,0,F.at):go(e,e.len,F.at);return P}
 }
 // puts the streets on a route: no second roads and shortcuts then, because those streets are part of the net
-export function openStreets(r,d){r.forks=[];const N=r.net=new Net(r,d);for(let c=0;c<r.nch;c++){r.str[c]=[];r.bld[c]=r.bld[c].filter(b=>b.lm||N.pen(b.x,b.z).e>Math.min(b.a,b.b)/2)}
+export function openStreets(r,d){r.forks=[];r.gap=null;const N=r.net=new Net(r,d);for(let c=0;c<r.nch;c++){r.str[c]=[];r.bld[c]=r.bld[c].filter(b=>b.lm||N.pen(b.x,b.z).e>Math.min(b.a,b.b)/2)}
   r.open.fill(0);for(const[a,b,s]of r.real&&r.real.open||[])for(let i=a;i<=b;i++)r.open[r.w(i)*2+(s>0?1:0)]=1;
   r.nearF=new Uint8Array(r.n);r.mouths=[new Uint8Array(r.n*2),new Uint8Array(r.n*2)];
   for(let j=0;j<r.n*2;j++){const i=j>>1,k=r.w(i+1),t=j%2/2,x=lerp(r.x[i],r.x[k],t),z=lerp(r.z[i],r.z[k],t);for(const s of[-1,1]){const l=s*(r.hw+1.2),q=N.lane(x-r.tz[i]*l,z+r.tx[i]*l);if(q&&q.d<q.f.hw+1.4){r.mouths[s>0?1:0][j]=1;r.open[i*2+(s>0?1:0)]=1;for(let m=-5;m<=5;m++)r.nearF[r.w(i+m)]=1}}}

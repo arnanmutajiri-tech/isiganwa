@@ -1,5 +1,6 @@
 // A route: a real road (centre line + height), the hills around it, and what stands beside it.
 import {ramp,makeForks,forkGround} from './forks.js';
+import {openEdges} from './rough.js';
 const dec=(s,T)=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new T(u.buffer)};
 export const clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t, smooth=(a,b,v)=>{v=clamp((v-a)/(b-a),0,1);return v*v*(3-2*v)};
 export const hash=(a,b=0)=>{let h=Math.imul(a|0,374761393)+Math.imul(b|0,668265263)|0;h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296};
@@ -34,15 +35,15 @@ export class Route{
     const b=dec(d.bd,Int16Array);for(let j=0;j<d.nb;j++){const o=j*7,i=g(b[o]),k=rev?hi-b[o]:b[o]-lo;if(k<0||k>=n)continue;
       this.bld[k/this.CH|0].push({x:this.x[k]+b[o+1]/10,z:this.z[k]+b[o+2]/10,a:b[o+3]/10,b:b[o+4]/10,r:b[o+5]/1000,h:b[o+6]/10,id:b[o]*31+b[o+1]+b[o+2]*7,k})}
     if(d.real){const B=dec(d.real.b,Int16Array);for(let i=0;i<d.real.nb;i++){const o=i*10;if(B[o+9]>450)continue;const x=B[o]/10,z=B[o+1]/10,q=this.nearest(x,z,3);if(q)this.bld[q.i/this.CH|0].push({x,z,a:B[o+2]/10,b:B[o+3]/10,r:B[o+4]/1000,h:B[o+5]/10,id:0,lm:1,k:q.i})}}
-    this.open=new Uint8Array(n*2);
+    this.open=new Uint8Array(n*2);this.street=new Uint8Array(n*2);
     for(const s of d.s){const p=[];for(let i=1;i<s.length;i+=2)p.push(s[i]-this.ox,s[i+1]-this.oz);
       let q=null;for(let i=0;i<p.length&&!q;i+=2)q=this.nearest(p[i],p[i+1],5);
       if(!q)q=this.nearest(p[0],p[1],6);if(!q)continue;
       if(!d.real||s[0])this.str[q.i/this.CH|0].push({w:s[0]?3.4:2.3,p,main:s[0]});
-      for(const e of[0,p.length-2]){const t=this.nearest(p[e],p[e+1],1);if(t&&Math.abs(t.lat)<this.hw+6)for(let j=-1;j<=1;j++)this.open[this.w(t.i+j)*2+(t.lat>0?1:0)]=1}}
+      for(const e of[0,p.length-2]){const t=this.nearest(p[e],p[e+1],1);if(t&&Math.abs(t.lat)<this.hw+6)for(let j=-1;j<=1;j++)this.open[this.w(t.i+j)*2+(t.lat>0?1:0)]=this.street[this.w(t.i+j)*2+(t.lat>0?1:0)]=1}}
     // sides without trees, bushes and walls, such as in front of a market: [first, last, side]
     if(!rev)for(const[a,b,s]of d.real&&d.real.open||[])for(let i=a;i<=b;i++)this.open[this.w(i)*2+(s>0?1:0)]=1;
-    this.forks=[];if(!rev&&this.loop)makeForks(this,d);
+    this.forks=[];if(!rev&&this.loop)makeForks(this,d);openEdges(this,d.id);
     // how built-up each part of the road is (0 countryside, 1 town)
     this.town=new Float32Array(this.nch);for(let c=0;c<this.nch;c++){let q=0;for(let j=-1;j<=1;j++)q+=(this.bld[c+j]||[]).length;this.town[c]=this.city?1:clamp((q-14)/22,0,1)}
   }
@@ -55,6 +56,8 @@ export class Route{
   // o remembers which road it was on: o.f is 0 on the main road, or the number of a second road (see forks.js), with o.j its point there
   on(x,z,i,o={}){
     if(this.net)return this.net.on(x,z,i,o);
+    o=this.lane0(x,z,i,o);o.far=0;return this.rough&&o.out>3.5?this.rough.lay(o,x,z):o}
+  lane0(x,z,i,o){
     if(!this.forks.length){this.fit(this,x,z,i,o);o.f=0;o.hw=this.hw;o.out=Math.abs(o.lat)-this.hw;return o}
     const t=this.tmp||(this.tmp={});let F=this.forks[(o.f||0)-1];
     if(F){this.fit(F,x,z,o.j??0,o);const j=o.s,q=o.i,first=j<14,last=j>F.n-15;o.near=first||last?F.id:0;o.out=Math.abs(o.lat)-F.hw;

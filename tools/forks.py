@@ -56,5 +56,5 @@ if __name__=='__main__':
             out.append(dict(a=a-6,b=b+6,hw=hw,len=round(l,1),name=name,x=[round(v*100) for v in q[:,0]],z=[round(v*100) for v in q[:,1]]));print(id,a,b,'loop',round((b-a+12)*j['len']/n),'m, second road',round(l),'m',name,dict((k,round(v)) for k,v in names.items()))
         for a,b,hw,lip in JUMPS.get(id,[]):
             k=round(math.dist((X[a],Z[a]),(X[b],Z[b]))/4);p=[(X[i],Z[i]) for i in range(a-6,a)]+[(X[a]+(X[b]-X[a])*t/k,Z[a]+(Z[b]-Z[a])*t/k) for t in range(k+1)]+[(X[i],Z[i]) for i in range(b+1,b+7)];q,l=smooth(p,4,20)
-            out.append(dict(a=a-6,b=b+6,hw=hw,len=round(l,1),name='Shortcut',jump=dict(lip=lip,up=17,h=1.75,sand=20),site=13,x=[round(v*100) for v in q[:,0]],z=[round(v*100) for v in q[:,1]]));print(id,a,b,'loop',round((b-a+12)*j['len']/n),'m, shortcut',round(l),'m')
+            out.append(dict(a=a-6,b=b+6,hw=hw,len=round(l,1),name='Jump',jump=dict(lip=lip,up=17,h=1.75,sand=20),site=13,x=[round(v*100) for v in q[:,0]],z=[round(v*100) for v in q[:,1]]));print(id,a,b,'loop',round((b-a+12)*j['len']/n),'m, shortcut',round(l),'m')
         j['forks']=out;json.dump(j,open(f,'w'),separators=(',',':'),ensure_ascii=False)
