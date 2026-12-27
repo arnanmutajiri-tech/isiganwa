@@ -36,6 +36,8 @@ In Cloudflare: Workers & Pages, Create application, GitHub, pick this repository
 ## Off the road and back
 
 - **Open places** (`src/rough.js`): where a side street, a market or a square begins, a car can leave the road, drive over the real ground and join the road again further on. Walls, houses, poles and trees stay solid: they are found by cutting through the drawn shapes at the height of a bumper. A cut can leave out about 400 m of road at most, so a race stays a race.
+- **Ways between the houses** (`tools/ways.py`): the tool looks along every road for free ground between houses, walls and trees that leads out again somewhere else, and writes those places into `data/<road>.json` as `ways`. Run it again when things beside a road change. A car goes through only when the driver really turns that way, so a slide in a bend stays on the road.
+- **Standing still** (`src/physics.js`): with no pedal pressed a stopped car stays where it is, also on a hill.
 - **The gates** (`src/gate.js`): the banner over the start shows the way from 0 to the finish, then the lap, then FINISH.
 - Check: `python3 tools/rough-test.py 4` drives off and back at every fourth open place of all roads.
 

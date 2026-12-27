@@ -12,14 +12,18 @@ const NEAR={'zaria-loop':[[568,-515,62]],'musanze-loop':[[-719,-527,260]],'gisen
 // where the map has a street but a house or a wall stands: [step, side]
 const SHUT={'zaria-loop':[[223,0]],'rugunga-loop':[[847,0]],'kimihurura-loop':[[696,1]],'rwandex-loop':[[141,1]],'final-loop':[[1622,0]]};
 const LON=111320*Math.cos(1.75*Math.PI/180);
-// where the edge of the road is open: r.gap has a 1 for every step and side that a car can pass
+// where the edge of the road is open: r.gap has a 1 (or a 2) for every step and side that a car can pass
 export function openEdges(r,id){
   r.quiet=[...QUIET.map(([a,b,m])=>[(a-29.7)*LON-r.ox,-(b+1.72)*110574-r.oz,m]),...NEAR[id]||[]];r.shutBox=BOX[id]||null;
   r.most=Math.round(Math.min(400/r.step,r.n*.17)); // the longest piece of road that a cut can leave out, in steps
   r.gap=new Uint8Array(r.n*2);if(!r.mouths)r.mouths=[new Uint8Array(r.n*2),new Uint8Array(r.n*2)];const track=r.real&&r.real.track||[];
   for(let i=0;i<r.n;i++)for(const s of[0,1]){if(!r.open[i*2+s]||track.some(t=>i>=t[0]-1&&i<=t[1]&&(t[2]>0?1:0)===s))continue;const l=(s?1:-1)*(r.hw+6),x=r.x[i]-r.tz[i]*l,z=r.z[i]+r.tx[i]*l;if(quiet(r,x,z)>0)continue;if((SHUT[id]||[]).some(q=>q[1]===s&&Math.abs(q[0]-i)<4))continue;r.gap[i*2+s]=1;
     // the kerb goes down where a street begins, and stays in front of a market or a square
-    if(r.street[i*2+s])for(const j of[i*2,i*2+1])r.mouths[s][j]=1}}
+    if(r.street[i*2+s])for(const j of[i*2,i*2+1])r.mouths[s][j]=1}
+  // the ways between houses, trees and walls (found by tools/ways.py): a 2, for a driver who really turns that way
+  for(const[a,b,S]of r.real&&r.real.ways||[]){const s=S>0?1:0;for(let i=a-1;i<=b+1;i++){const k=r.w(i)*2+s;if(!r.gap[k]&&!(r.nearF&&r.nearF[k>>1]))r.gap[k]=2}
+    // a narrow one gets a lowered kerb, so that it can be seen
+    if(b-a<4)for(let i=a;i<=b;i++)for(const j of[r.w(i)*2,r.w(i)*2+1])if(r.gap[r.w(i)*2+s]===2)r.mouths[s][j]=1}}
 // how far inside a place that stays closed; below 0 = outside all of them
 function quiet(r,x,z,o){let b=-1e9;for(const[a,c,m]of r.quiet){const dx=x-a,dz=z-c,d=Math.hypot(dx,dz)||1;if(m-d>b){b=m-d;if(o){o.nx=-dx/d;o.nz=-dz/d}}}const B=r.shutBox;if(B){const e=[x-B[0],B[2]-x,z-B[1],B[3]-z],k=e.indexOf(Math.min(...e));if(e[k]>b){b=e[k];if(o){o.nx=[1,-1,0,0][k];o.nz=[0,0,1,-1][k]}}}return b}
 const SOFT=new Set(['mTuft','mFlower','mPool','mLamp','mTer','mFar','mRoad','mSide','mStreet','mTrack','mSoil','mPaint','mWire','mKerb']),C=4;

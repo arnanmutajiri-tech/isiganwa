@@ -77,12 +77,13 @@ export class Car{
       if(pen>0&&o.near){const t=this.r.other(this.p.x+a.x,this.p.z+a.z,o),e=t?Math.abs(t.lat)-t.hw-rim:1e9;if(e<pen){pen=e;lat=t.lat;tx=t.tx;tz=t.tz}}
       // where a street or a square begins the edge is open, and a car that went out there is free until it is back
       if(pen>0&&open){if(!this.loose&&!o.f){const k=2*this.r.w(o.i+Math.round((o.tx*a.x+o.tz*a.z)/this.r.step))+(lat>0?1:0);if(open[k]){// only for a driver who turns that way: a car that slides along the edge stays on the road
-          const e=lat>0?1:-1,out=v=>(-v.x*o.tz+v.z*o.tx)*e;if(out(fwd)>.2||out(this.v)>.2*vlen+.3)this.loose=true}}if(this.loose){out=1;continue}}
+          const e=lat>0?1:-1,out=v=>(-v.x*o.tz+v.z*o.tx)*e;if(open[k]===2?out(fwd)>.3&&this.steer*e>-.02:out(fwd)>.2||out(this.v)>.2*vlen+.3)this.loose=true}}if(this.loose){out=1;continue}}
       if(pen>0){const s=Math.sign(lat);this.push(a,tz*s,-tx*s,pen,tx,tz)}}
     if(this.loose){if(!out){this.loose=false;this.long=0}else if(this.r.rough){const R=this.r.rough;R.touch(this.p,fwd.x/Math.hypot(fwd.x,fwd.z),fwd.z/Math.hypot(fwd.x,fwd.z),(x,z,nx,nz,d)=>this.push(this.A.set(x,0,z),nx,nz,d,-nz,nx));const l=R.limit(this.p.x,this.p.z,this.lm||(this.lm={}));if(l.e>0)this.push(this.A.set(0,0,0),l.nx,l.nz,Math.min(l.e,.3),-l.nz,l.nx);if(this.long){const i=this.i,x=this.r.x[i]-this.p.x,z=this.r.z[i]-this.p.z,d=Math.hypot(x,z)||1;this.push(this.A.set(0,0,0),x/d,z/d,.08,-z/d,x/d)}}}
     // move
     this.v.addScaledVector(this.F,dt/S.mass);const lm=this.M.applyQuaternion(this.qi=(this.qi||new T.Quaternion()).copy(q).invert());this.w.add(this.A.set(lm.x*dt/S.inertia.x,lm.y*dt/S.inertia.y,lm.z*dt/S.inertia.z).applyQuaternion(q));this.w.multiplyScalar(1-dt*.35);
-    if(sp<.5&&vlen<.6&&this.thr<.05&&(this.brk>.05||inp.hold)){this.v.multiplyScalar(1-dt*20);this.w.multiplyScalar(1-dt*8)}
+    // a car that stands still with no pedal pressed stays where it is, also on a hill
+    if(sp<.5&&vlen<.6&&this.thr<.05&&(this.brk>.05||inp.hold||inp.gas<.05&&inp.brake<.05)){this.v.multiplyScalar(1-dt*20);if(vlen<.2){this.v.x*=.3;this.v.z*=.3}this.w.multiplyScalar(1-dt*8)}
     this.p.addScaledVector(this.v,dt);const wq=this.wq=(this.wq||new T.Quaternion()).set(this.w.x*dt/2,this.w.y*dt/2,this.w.z*dt/2,0).multiply(q);q.x+=wq.x;q.y+=wq.y;q.z+=wq.z;q.w+=wq.w;q.normalize();
     if(up.y<.35||this.p.y<o.y-1||!isFinite(this.p.x)||this.pn&&this.pn.e>6)this.home()}
 }
