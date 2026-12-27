@@ -33,6 +33,12 @@ A 3D racing game on real Rwandan roads. No build step: open `index.html` through
 ## Switching on the online rooms
 In Cloudflare: Workers & Pages, Create application, GitHub, pick this repository. Worker name `isiganwa-rooms`, deploy command `npx wrangler deploy --config server/wrangler.jsonc`, no build command. Save and Deploy. Then put the `workers.dev` address in `src/config.js`, and the site's address in `SITES` in `server/wrangler.jsonc`. With Settings, Builds connected to this repository, every push to `main` updates the server too. A new road also needs its length in `ROADS` in `server/core.js` (a loop also goes in `LOOPS`). Roads marked `off` in `src/main.js` are kept but not shown on the menu.
 
+## Two roads, a shortcut and a living street
+- **Second roads** (`src/forks.js`, `src/fork-road.js`, made by `tools/forks.py`): on eleven loops a real side street leaves the race road and joins it again, fourteen in all. Both ways reach the same finish line, and some are shorter. Places along a second road are counted in the same numbers as the main road, so laps and ranks stay right. Computer drivers choose a road at every junction, friends see which one you took, and every second row of lights lies on the other road.
+- **The shortcut** (`src/jump-site.js`): on the Zaria Court road a way leads through an invented building site, up a wooden ramp and over a bed of loose sand. At about 75 km/h or more you fly over the sand; slower cars land in it and lose time.
+- **Fuller streets** (`src/world.js`): compound walls where homes stand near the road, big shade trees, and concrete poles with wires on most roads. A friend's driving game showed us how much these do for the feel of a Kigali street; all of it is our own work.
+- **People and motos** (`src/life.js`): people walk, motos ride along the edge. People jump clear before a car can reach them. A moto that is touched wobbles, is pushed aside and rides on, and the car slows down. Nobody is ever hurt.
+
 ## Phones
 
 The game is always shown sideways. On a phone `src/start.js` puts the game in a frame and turns the frame when the phone is held upright, so rotation lock doesn't matter. Open `index.html?game` to get the game without the frame. Check with `python3 tools/phone-test.py` (`LIVE=1` for the real site).

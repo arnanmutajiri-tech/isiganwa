@@ -14,3 +14,11 @@ for(const[n,a,b]of[['zaria-loop'],['kcc-loop'],['nyarutarama-loop'],['city-loop'
   let vt=60;for(let j=0;j<45;j++){const q=r.w(c.i+j),kk=Math.abs(r.k[q]);const vc=Math.sqrt(7.2/Math.max(kk,1e-4));vt=Math.min(vt,Math.sqrt(vc*vc+2*6*j*r.step))}
   c.step(1/300,{...I,steer:Math.max(-1,Math.min(1,ang*3.2)),gas:v<vt?1:0,brake:v>vt+1?.8:0});t+=1/300;let d=c.i-pi;if(d<-r.n/2)d+=r.n;if(d>r.n/2)d-=r.n;prog+=d;pi=c.i;top=Math.max(top,v);if(c.hit>.3&&t-lastHit>1){hits++;lastHit=t}}
  console.log(n,r.length|0,'m in',t.toFixed(0),'s, average',(prog*r.step/t*3.6).toFixed(0),'km/h, top',(top*3.6).toFixed(0),'hits',hits,'resets',resets,'done',prog>=goal-r.startI,`(${Date.now()-t1} ms)`)}
+
+// the second roads: drive on to each, along it and back on to the loop, then once past it on the main road
+for(const n of['zaria-loop','kcc-loop','nyarutarama-loop','city-loop','pele-loop','nyamirambo-main','kimihurura-loop','rwandex-loop','musanze-loop','gisenyi-loop','kimironko-loop','final-loop']){const r=load(n);
+ for(const F of r.forks)for(const go of[F.id,0]){const c=new Car(r);c.reset(F.a-12<6?6:F.a-12);let t=0,hits=0,last=-9,s=c.o.s,on=0,jump=0,py=c.p.y,back=0,steep=0,lift=0;
+  while(s<F.b+12&&t<200){const v=Math.max(c.speed,1),A=q=>q>=F.a&&q<F.b?go:0,sc=q=>A(q)?F.scale:1,m=5+v*.5,q1=s+m/r.step*sc(s),T=r.spot(q1,0,A(q1)),f=c.f||{x:r.tx[c.i],z:r.tz[c.i]},dx=T.x-c.p.x,dz=T.z-c.p.z,ang=Math.atan2(f.x*dz-f.z*dx,f.x*dx+f.z*dz);
+   let vt=45;for(let d=0;d<90;d+=4){const q=s+d/r.step*sc(s),k=Math.abs(A(q)?F.k[Math.max(0,Math.min(F.n-1,Math.round(F.j(q))))]:r.k[r.w(Math.round(q))]);vt=Math.min(vt,Math.sqrt(6.5/Math.max(k,1e-4)+11*d))}
+   c.step(1/300,{...I,steer:Math.max(-1,Math.min(1,ang*3.2)),gas:v<vt?1:0,brake:v>vt+1?.8:0});t+=1/300;let d=c.o.s-s;d-=Math.round(d/r.n)*r.n;jump=Math.max(jump,Math.abs(d));s+=d;if(c.o.f)on++;lift=Math.max(lift,Math.abs(c.p.y-py));py=c.p.y;steep=Math.max(steep,Math.abs(c.o.g));if(c.hit>.3&&t-last>1){hits++;last=t}}
+  console.log(n,F.name,go?'second road':'main road  ',Math.round(go?F.len:(F.b-F.a)*r.step),'m in',t.toFixed(1),'s hits',hits,'on it',(on/300).toFixed(1),'s jump in s',jump.toFixed(2),'steepest',steep.toFixed(2),'done',s>=F.b+12)}}
