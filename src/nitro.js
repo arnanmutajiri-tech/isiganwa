@@ -9,7 +9,7 @@ export const prize=(place,skill)=>([0,4,3,2][place]||1)+skill;
 // how long a full tank lasts in seconds, how hard it pushes in m/s², how fast it fills
 export const tune=(up={})=>{const k=n=>1+(up[n]||0)*PARTS[n].add;return{secs:3*k('tank'),push:10*k('push'),fill:k('fill')}};
 // what each thing puts into the tank; 1 is full
-export const GIVES={light:.35,pass:.16,jump:.25,drift:.2,tow:.09,rest:.03};
+export const GIVES={light:.35,pass:.16,jump:.25,drift:.2,tow:.09,smash:.04,knock:.12,rest:.03};
 // two arrows, drawn on a 100 x 100 square
 export function icon(x,s=1){x.save();x.scale(s,s);x.lineJoin=x.lineCap='round';x.lineWidth=9;for(const o of[0,22,44]){x.beginPath();x.moveTo(18+o,26);x.lineTo(38+o,50);x.lineTo(18+o,74);x.stroke()}x.restore()}
 const canvasTex=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'));const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t};

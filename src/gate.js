@@ -30,4 +30,4 @@ export function gate(world,Geo,q,d,ground){const g=new T.Group(),{x,y,z,tx,tz,hw
   const[kb,tb]=tex(2048,384),[k1,t1]=tex(256,512),[k2,t2]=tex(256,512),mat=t=>{const m=new T.MeshStandardMaterial({map:t,roughness:.6,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.28});return m},M=[mat(tb),mat(t1),mat(t2)];
   for(const f of[1,-1]){const put=(m,l,h,w,H)=>{const[X,Z]=at(l),b=new T.Mesh(new T.PlaneGeometry(w,H),m);b.position.set(X-f*tx*.19,y+h,Z-f*tz*.19);b.rotation.y=Math.atan2(-f*tx,-f*tz);g.add(b)};put(M[0],0,7.05,2*L-.3,3.3);for(const s of[-1,1])put(M[s*f<0?1:2],s*(L+E)/2,5.6,E-L-.3,3.6)}
   let was='';const set=(how,lap=1)=>{const key=how+lap+d.m+d.laps;if(key===was)return;was=key;const o={...d,lap};banner(kb,how,o);poster(k1,how,o,-1);poster(k2,how,o,1);for(const t of[tb,t1,t2])t.needsUpdate=true};
-  world.root.add(g);return{g,d,set}}
+  g.userData.firm=1;world.root.add(g);return{g,d,set}}

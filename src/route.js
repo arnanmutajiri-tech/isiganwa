@@ -1,6 +1,7 @@
 // A route: a real road (centre line + height), the hills around it, and what stands beside it.
-import {ramp,makeForks,forkGround} from './forks.js';
+import {ramp,makeForks,forkGround,nearFork} from './forks.js';
 import {openEdges} from './rough.js';
+import {raise,clearDeck,wider} from './bridge.js';
 const dec=(s,T)=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new T(u.buffer)};
 export const clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t, smooth=(a,b,v)=>{v=clamp((v-a)/(b-a),0,1);return v*v*(3-2*v)};
 export const hash=(a,b=0)=>{let h=Math.imul(a|0,374761393)+Math.imul(b|0,668265263)|0;h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296};
@@ -43,7 +44,7 @@ export class Route{
       for(const e of[0,p.length-2]){const t=this.nearest(p[e],p[e+1],1);if(t&&Math.abs(t.lat)<this.hw+6)for(let j=-1;j<=1;j++)this.open[this.w(t.i+j)*2+(t.lat>0?1:0)]=this.street[this.w(t.i+j)*2+(t.lat>0?1:0)]=1}}
     // sides without trees, bushes and walls, such as in front of a market: [first, last, side]
     if(!rev)for(const[a,b,s]of d.real&&d.real.open||[])for(let i=a;i<=b;i++)this.open[this.w(i)*2+(s>0?1:0)]=1;
-    this.forks=[];if(!rev&&this.loop)makeForks(this,d);openEdges(this,d.id);
+    this.forks=[];if(!rev&&this.loop)raise(this,d.id);if(!rev&&this.loop)makeForks(this,d);openEdges(this,d.id);if(this.bridge)clearDeck(this);
     // how built-up each part of the road is (0 countryside, 1 town)
     this.town=new Float32Array(this.nch);for(let c=0;c<this.nch;c++){let q=0;for(let j=-1;j<=1;j++)q+=(this.bld[c+j]||[]).length;this.town[c]=this.city?1:clamp((q-14)/22,0,1)}
   }
@@ -55,7 +56,7 @@ export class Route{
   // exact place on the road near point number i: how far along, how far to the side (+ is right), height.
   // o remembers which road it was on: o.f is 0 on the main road, or the number of a second road (see forks.js), with o.j its point there
   on(x,z,i,o={}){
-    if(this.net)return this.net.on(x,z,i,o);
+    if(this.net){this.net.on(x,z,i,o);o.far=0;return this.rough&&o.out>3.5?this.rough.lay(o,x,z):o}
     o=this.lane0(x,z,i,o);o.far=0;return this.rough&&o.out>3.5?this.rough.lay(o,x,z):o}
   lane0(x,z,i,o){
     if(!this.forks.length){this.fit(this,x,z,i,o);o.f=0;o.hw=this.hw;o.out=Math.abs(o.lat)-this.hw;return o}
@@ -63,7 +64,7 @@ export class Route{
     if(F){this.fit(F,x,z,o.j??0,o);const j=o.s,q=o.i,first=j<14,last=j>F.n-15;o.near=first||last?F.id:0;o.out=Math.abs(o.lat)-F.hw;
       if(o.near){this.fit(this,x,z,first?F.a+6:F.b-6,t,9);const e=Math.abs(t.lat)-this.hw;if(j<=.02||j>=F.n-1.02||Math.abs(t.lat)<Math.abs(o.lat)-.6){Object.assign(o,t);o.f=0;o.hw=this.hw;o.near=F.id;o.out=Math.min(e,o.out);return o}o.out=Math.min(e,o.out);o.y=lerp(t.y,o.y,smooth(this.hw,this.hw+8,Math.abs(t.lat)))}
       o.j=q;o.s=F.s(j);o.i=this.w(Math.round(o.s));o.hw=F.hw;return o}
-    this.fit(this,x,z,i,o);o.f=0;o.hw=this.hw;o.out=Math.abs(o.lat)-this.hw;o.near=this.nearF[o.i];
+    this.fit(this,x,z,i,o);o.f=0;o.hw=this.hw;o.out=Math.abs(o.lat)-this.hw;if(this.bridge)o.out-=wider(this,o);o.near=this.nearF[o.i];
     if(o.near&&Math.abs(o.lat)>1.5){F=this.forks[o.near-1];this.fit(F,x,z,o.i<(F.a+F.b)/2?6:F.n-7,t,9);const e=Math.abs(t.lat)-F.hw;if(t.s>.05&&t.s<F.n-1.05){const m=Math.min(e,o.out);if(e<1.6){const y=lerp(o.y,t.y,smooth(this.hw,this.hw+8,Math.abs(o.lat)));o.y=t.y=y}if(Math.abs(t.lat)<Math.abs(o.lat)-.6){Object.assign(o,t);o.f=F.id;o.j=t.i;o.near=F.id;o.s=F.s(t.s);o.i=this.w(Math.round(o.s));o.hw=F.hw}o.out=m}}
     return o}
   // how far a point is over the edge of the other road at a junction, and which way back; null if there is no other road
@@ -72,6 +73,8 @@ export class Route{
   spot(s,lat,f,o={}){if(this.net&&f)return this.net.spot(s,lat,f,o);const F=this.forks[f-1],P=F||this,v=F?clamp(F.j(this.loop?F.a+(((s-F.a)%this.n)+this.n)%this.n:s),0,F.n-1.001):s,a=Math.floor(v),t=v-a,i=P.w(a),j=P.w(a+1),tx=lerp(P.tx[i],P.tx[j],t),tz=lerp(P.tz[i],P.tz[j],t),x=lerp(P.x[i],P.x[j],t)-tz*lat,z=lerp(P.z[i],P.z[j],t)+tx*lat;this.fit(P,x,z,i,o);return{x,z,y:o.y,tx:o.tx,tz:o.tz,g:o.g,i:F?this.w(Math.round(s)):o.i,j:o.i}}
   // the second road or the open street with this number
   lane(f){return(this.net?this.net.P:this.forks)[f-1]||null}
+  // the second road (or the upper road of a bridge) that a car off the road has come to, or null; y is the height of the car
+  join(x,z,y){if(this.net)return null;const k=this.onDeck&&this.onDeck(x,z,-.5)&&this.nearest(x,z,2);if(k&&Math.abs(this.y[k.i]+.55-y)<1.3)return{f:0,i:k.i,j:0};if(!this.forks.length)return null;const q=nearFork(this,x,z);if(!q||q.d>q.f.hw-.3||Math.abs(q.f.y[q.i]+.55-y)>1.3||q.i<2||q.i>q.f.n-3)return null;return{f:q.f.id,j:q.i,i:this.w(Math.round(q.f.s(q.i)))}}
   // which second road passes a place s, or 0
   forkAt(s){if(!this.forks.length)return 0;s=this.w(Math.floor(s));for(const F of this.forks)if(s>=F.a&&s<F.b)return F.id;return 0}
   fit(P,x,z,i,o,R=5){
@@ -92,7 +95,7 @@ export class Route{
   dp(i,j){const o=this.bm.get((i>>4)*65536+(j>>4));return o===undefined?NaN:this.bh[o+(j&15)*16+(i&15)]/5}
   farAt(x,z){const f=this.far;x=clamp((x-f.x)/f.st,0,f.nx-1.01);z=clamp((z-f.z)/f.st,0,f.nz-1.01);const i=x|0,j=z|0,u=x-i,v=z-j,h=this.farH,o=j*f.nx+i;return((h[o]*(1-u)+h[o+1]*u)*(1-v)+(h[o+f.nx]*(1-u)+h[o+f.nx+1]*u)*v)/5}
   // ground height beside the road: flat next to it, then cut or bank into the real hill
-  ground(x,z,q){q=q||this.nearest(x,z,2);const h=this.side(x,z,q);if(this.net)return this.net.ground(x,z,h,q);return this.forks.length?forkGround(this,x,z,h,q?q.d:999):h}
+  ground(x,z,q){q=q||this.nearest(x,z,2);const h=this.side(x,z,q);if(this.net)return this.net.ground(x,z,h,q);return this.forks.length?forkGround(this,x,z,h,q&&!(this.deck&&this.deck[q.i])?q.d:999):h}
   side(x,z,q){const h=this.dem(x,z);if(!q)return h;const e=this.hw+(this.city?9:7),t=smooth(e,e+34,q.d);if(t>=1)return h;
-    const y=this.y[q.i]+((x-this.x[q.i])*this.tx[q.i]+(z-this.z[q.i])*this.tz[q.i])*(this.y[this.w(q.i+1)]-this.y[this.w(q.i-1)])/(2*this.step);return lerp(y-.12-.25*(1-smooth(this.hw+3,e,q.d)),h,t)}
+    const Y=this.gy||this.y,y=Y[q.i]+((x-this.x[q.i])*this.tx[q.i]+(z-this.z[q.i])*this.tz[q.i])*(Y[this.w(q.i+1)]-Y[this.w(q.i-1)])/(2*this.step);return lerp(y-.12-.25*(1-smooth(this.hw+3,e,q.d)),h,t)}
 }

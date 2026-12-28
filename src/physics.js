@@ -1,6 +1,7 @@
 // The car: a 1,150 kg body on four sprung wheels, with real tyre grip curves, gears and an engine.
 import * as T from '../vendor/three.js';
 import {clamp,lerp} from './route.js';
+import {wider} from './bridge.js';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),G=9.81;
 export const SPEC={mass:1180,inertia:V(1500,1750,480),wheelbase:2.58,track:1.54,cg:.47,front:1.22,R:.325,
   rest:.30,k:[36000,32000],c:[3300,3000],arb:[13000,10000],
@@ -17,6 +18,10 @@ export class Car{
   reset(i,lat=0,f=0,back=0){const r=this.r;if(!(r.net&&f)){i=r.w(Math.round(i));this.i=i}const s=r.spot(i,lat,f);if(back){s.tx*=-1;s.tz*=-1;s.g*=-1}const tx=s.tx,tz=s.tz;this.p.set(s.x,s.y+SPEC.cg+.02,s.z);
     const f1=V(tx,s.g,tz).normalize(),R=V().crossVectors(f1,V(0,1,0)).normalize(),U=V().crossVectors(R,f1);
     this.q.setFromRotationMatrix(new T.Matrix4().makeBasis(R,U,f1.negate()));this.v.set(0,0,0);this.w.set(0,0,0);this.gear=2;this.steer=0;this.drift=this.held=0;this.loose=false;this.long=0;for(const h of this.wh){h.om=0;h.ci=this.i;h.pc=0;h.o.f=f;h.o.j=s.j}this.o.f=f;this.o.j=s.j;this.r.on(this.p.x,this.p.z,this.i,this.o)}
+  // free, off the road: which piece of the road is the nearest one, has the car come to another road, or has it to go back?
+  roam(){const r=this.r,p=this.p,m=this.o.out>6&&!r.net?r.nearest(p.x,p.z,4)||r.nearest(p.x,p.z,11):null;if(m){let d=Math.abs(m.i-this.i);if(r.loop)d=Math.min(d,r.n-d);/* a cut may save some way, but not half a lap */this.long=d>r.most?1:0;if(!this.long)this.i=m.i;else if(m.d<r.hw+1&&!(r.deck&&r.deck[m.i])){this.home();this.returned='long';return}}
+    if(r.rough){const w=r.rough.lost(p);if(w){this.home();this.returned=w;return}}
+    const f=r.join&&r.join(p.x,p.z,p.y);if(f){this.loose=false;this.i=f.i;this.o.f=f.f;this.o.j=f.j;for(const h of this.wh){h.o.f=f.f;h.o.j=f.j;h.ci=f.i}}}
   // back on the street it was on, the same way round
   home(){const o=this.o,f=o.f||0,N=this.r.net;if(!N){this.reset(this.i,clamp(o.lat||0,-3,3),f);return}const back=this.f&&this.f.x*o.tx+this.f.z*o.tz<0?1:0;this.pn=null;this.reset(f?clamp(o.s,1,this.r.lane(f).n-2):o.i,(back?-1:1)*o.hw*.3,f,back)}
   shift(d){const n=clamp(this.gear+d,0,7);if(n===this.gear||this.shiftT>0)return;if(n===0&&this.speed>2)return;this.gear=n;this.shiftT=.16;this.shifted=d}
@@ -61,7 +66,7 @@ export class Car{
     this.F.set(0,-S.mass*G,0);this.M.set(0,0,0);if(spin)this.M.addScaledVector(up,-spin*S.inertia.y);const turned=this.drift||0;let ms=0;const drag=S.drag*this.v.length();this.F.addScaledVector(this.v,-drag);this.F.y-=S.down*vf*vf;
     const vlen=this.v.length();
     // off the road, the nearest part of it is the one that counts
-    if(this.loose&&(this.o.out>6)&&(this.look=(this.look||0)+1)%10===0){const m=this.r.nearest(this.p.x,this.p.z,4);if(m){let d=Math.abs(m.i-this.i);if(this.r.loop)d=Math.min(d,this.r.n-d);/* a cut may save some way, but not half a lap */this.long=d>this.r.most?1:0;if(!this.long)this.i=m.i}}
+    if(this.loose&&(this.look=(this.look||0)+1)%10===0)this.roam();
     // springs
     for(const h of W){h.mw=(h.mw||V()).copy(h.m).applyQuaternion(q);const px=this.p.x+h.mw.x,py=this.p.y+h.mw.y,pz=this.p.z+h.mw.z,o=this.r.on(px,pz,this.loose&&!h.o.f?this.i:h.ci,h.o);h.ci=o.i;const al=Math.abs(o.lat),out=o.out;
       let y=o.y-Math.min(1.5,Math.max(0,out))*.02;h.surf=out>.15?1:0;if(h.surf)y+=o.far?0:this.r.city?.07:Math.sin(px*1.9)*Math.cos(pz*2.3)*.022;else y+=Math.sin(o.s*5.1+al)*.0025;
@@ -84,20 +89,22 @@ export class Car{
       const cut=this.help&&!clutchSlow(sp)&&h.slip>.22&&this.thr>.1?.45:1,stiff=dt*S.R*S.R*ds/den;let om=h.om+(dt*(drvT*cut-Fx*S.R))/(I+stiff);const db=dt*bt/(I+stiff*.6);om=Math.abs(om)<=db?(bt>0?0:om):om-Math.sign(om)*db;h.om=om;h.rot+=om*dt}
     this.maxSlip=ms;
     // stay inside the road edge: barriers, walls and banks
-    const o=this.r.on(this.p.x,this.p.z,this.i,this.o);this.i=o.i;const rim=o.wall!=null?o.wall-.35:this.r.city?1.35:2.1;this.hit*=1-dt*5;const open=this.r.gap;let out=0;
-    for(let c=0;c<4;c++){const a=this.A.set(c%2?S.box[0]:-S.box[0],0,c<2?-S.box[1]:S.box[2]).applyQuaternion(q),lx=-o.tz*a.x+o.tx*a.z,N=this.r.net&&this.r.net.pen(this.p.x+a.x,this.p.z+a.z,this.pn||(this.pn={}));let lat=o.lat+lx,pen=N?N.e:Math.abs(lat)-o.hw-rim,tx=o.tx,tz=o.tz;if(N&&pen>0){lat=1;tx=N.nz;tz=-N.nx}
+    const o=this.r.on(this.p.x,this.p.z,this.i,this.o);this.i=o.i;const rim=o.wall!=null?o.wall-.35:this.r.city?1.35:2.1;this.hit*=1-dt*5;const open=this.r.gap,R0=this.r;let out=0;
+    if(R0.posts&&!o.f&&!this.loose)for(const q of R0.posts)if(Math.abs(q[0]-o.i)<2){const x=this.p.x-q[2],z=this.p.z-q[3],u=x*fwd.x+z*fwd.z,v=x*right.x+z*right.z;if(Math.abs(u)<2.1&&Math.abs(v)<1.05){const s=Math.sign(v)||1,side=1.05-Math.abs(v)<2.1-Math.abs(u);side?this.push(this.A.set(-x,0,-z),right.x*s,right.z*s,1.05-Math.abs(v),fwd.x,fwd.z):this.push(this.A.set(-x,0,-z),fwd.x*Math.sign(u),fwd.z*Math.sign(u),2.1-Math.abs(u),right.x,right.z)}}
+    for(let c=0;c<4;c++){const a=this.A.set(c%2?S.box[0]:-S.box[0],0,c<2?-S.box[1]:S.box[2]).applyQuaternion(q),lx=-o.tz*a.x+o.tx*a.z,N=this.r.net&&this.r.net.pen(this.p.x+a.x,this.p.z+a.z,this.pn||(this.pn={}));let lat=o.lat+lx,pen=N?N.e:Math.abs(lat)-o.hw-rim-(R0.bridge&&!o.f&&!this.loose?wider(R0,{i:o.i,lat}):0),tx=o.tx,tz=o.tz;if(N&&pen>0){lat=1;tx=N.nz;tz=-N.nx}
       // at a junction the other road is open too
       if(pen>0&&o.near){const t=this.r.other(this.p.x+a.x,this.p.z+a.z,o),e=t?Math.abs(t.lat)-t.hw-rim:1e9;if(e<pen){pen=e;lat=t.lat;tx=t.tx;tz=t.tz}}
-      // where a street or a square begins the edge is open, and a car that went out there is free until it is back
-      if(pen>0&&open){if(!this.loose&&!o.f){const k=2*this.r.w(o.i+Math.round((o.tx*a.x+o.tz*a.z)/this.r.step))+(lat>0?1:0);if(open[k]){// only for a driver who turns that way: a car that slides along the edge stays on the road
-          const e=lat>0?1:-1,out=v=>(-v.x*o.tz+v.z*o.tx)*e;if(open[k]===2?out(fwd)>.3&&this.steer*e>-.02:out(fwd)>.2||out(this.v)>.2*vlen+.3)this.loose=true}}if(this.loose){out=1;continue}}
+      // the edge of the road is open: a car that went out there is free until it is back on a road
+      if(pen>0&&(open||N&&R0.rough)){if(!this.loose&&N)this.loose=true;if(!this.loose){const k=2*this.r.w(o.i+Math.round((o.tx*a.x+o.tz*a.z)/this.r.step))+(lat>0?1:0);if(o.f||open[k]){this.loose=true;if(o.f){const m=this.r.nearest(this.p.x,this.p.z,4);if(m)this.i=m.i;o.f=0;for(const h of W){h.o.f=0;h.ci=this.i}}}}if(this.loose){out=1;continue}}
       if(pen>0){const s=Math.sign(lat);this.push(a,tz*s,-tx*s,pen,tx,tz)}}
-    if(this.loose){if(!out){this.loose=false;this.long=0}else if(this.r.rough){const R=this.r.rough;R.touch(this.p,fwd.x/Math.hypot(fwd.x,fwd.z),fwd.z/Math.hypot(fwd.x,fwd.z),(x,z,nx,nz,d)=>this.push(this.A.set(x,0,z),nx,nz,d,-nz,nx));const l=R.limit(this.p.x,this.p.z,this.lm||(this.lm={}));if(l.e>0)this.push(this.A.set(0,0,0),l.nx,l.nz,Math.min(l.e,.3),-l.nz,l.nx);if(this.long){const i=this.i,x=this.r.x[i]-this.p.x,z=this.r.z[i]-this.p.z,d=Math.hypot(x,z)||1;this.push(this.A.set(0,0,0),x/d,z/d,.08,-z/d,x/d)}}}
+    if(this.loose){if(!out){this.loose=false;this.long=0}else if(this.r.rough){const R=this.r.rough;R.touch(this.p,fwd.x/Math.hypot(fwd.x,fwd.z),fwd.z/Math.hypot(fwd.x,fwd.z),(x,z,nx,nz,d,s)=>R.broke(this,s,this.p.x+x,this.p.z+z,nx,nz)||this.push(this.A.set(x,0,z),nx,nz,d,-nz,nx));const l=R.limit(this.p.x,this.p.z,this.lm||(this.lm={}));if(l.e>0)this.push(this.A.set(0,0,0),l.nx,l.nz,Math.min(l.e,.3),-l.nz,l.nx);
+      // water slows the car down, the deeper the more
+      if(R.r.lk||R.r.ponds){const Y=R.wet(this.p.x,this.p.z),d=Y===null?0:clamp(Y-this.p.y+.45,0,1);this.wade=d;if(d>0){const k=1-dt*d*2.2;this.v.x*=k;this.v.z*=k}}}}else this.wade=0;
     // move
     this.v.addScaledVector(this.F,dt/S.mass);const lm=this.M.applyQuaternion(this.qi=(this.qi||new T.Quaternion()).copy(q).invert());this.w.add(this.A.set(lm.x*dt/S.inertia.x,lm.y*dt/S.inertia.y,lm.z*dt/S.inertia.z).applyQuaternion(q));this.w.multiplyScalar(1-dt*.35);
     // a car that stands still with no pedal pressed stays where it is, also on a hill
     if(sp<.5&&vlen<.6&&this.thr<.05&&(this.brk>.05||inp.hold||inp.gas<.05&&inp.brake<.05)){this.v.multiplyScalar(1-dt*20);if(vlen<.2){this.v.x*=.3;this.v.z*=.3}this.w.multiplyScalar(1-dt*8)}
     this.p.addScaledVector(this.v,dt);const wq=this.wq=(this.wq||new T.Quaternion()).set(this.w.x*dt/2,this.w.y*dt/2,this.w.z*dt/2,0).multiply(q);q.x+=wq.x;q.y+=wq.y;q.z+=wq.z;q.w+=wq.w;q.normalize();
-    if(up.y<.35||this.p.y<o.y-1||!isFinite(this.p.x)||this.pn&&this.pn.e>6)this.home()}
+    if(up.y<.35||this.p.y<o.y-1||!isFinite(this.p.x)||this.pn&&this.pn.e>6&&!this.loose)this.home()}
 }
 const clutchSlow=v=>v<3;

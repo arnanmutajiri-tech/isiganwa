@@ -5,15 +5,15 @@ import {clamp,lerp,smooth} from './route.js';
 const MOUTH=14; // this many points at both ends belong to the junctions
 export function makeForks(r,d){
   r.forks=[];r.nearF=new Uint8Array(r.n);if(!d.forks)return;
-  for(const f of d.forks){const n=f.x.length,F={id:r.forks.length+1,a:f.a,b:f.b,hw:f.hw,n,name:f.name,len:f.len,step:f.len/(n-1),jump:f.jump||null,site:f.site||0};
+  for(const f of d.forks){const n=f.x.length,F={id:r.forks.length+1,a:f.a,b:f.b,hw:f.hw,n,name:f.name,len:f.len,step:f.len/(n-1),jump:f.jump||null,site:f.site||0,surf:f.surf|0};
     F.x=Float32Array.from(f.x,v=>v/100-r.ox);F.z=Float32Array.from(f.z,v=>v/100-r.oz);F.w=i=>clamp(i,0,n-1);
     F.tx=new Float32Array(n);F.tz=new Float32Array(n);F.k=new Float32Array(n);F.y=new Float32Array(n);F.md=new Float32Array(n);
     for(let i=0;i<n;i++){const a=F.w(i-1),b=F.w(i+1),x=F.x[b]-F.x[a],z=F.z[b]-F.z[a],l=Math.hypot(x,z)||1;F.tx[i]=x/l;F.tz[i]=z/l}
     for(let i=0;i<n;i++){const a=F.w(i-1),b=F.w(i+1);F.k[i]=(F.tx[a]*F.tz[b]-F.tz[a]*F.tx[b])/(2*F.step)}
     // heights: the real ground, evened out like a road, and level with the main road at the junctions
     let y=Float64Array.from({length:n},(_,i)=>r.dem(F.x[i],F.z[i]));for(let q=0;q<14;q++)y=y.map((v,i)=>(y[F.w(i-2)]+2*y[F.w(i-1)]+2*v+2*y[F.w(i+1)]+y[F.w(i+2)])/8);
-    const pin=(i,m)=>{const g=(r.y[r.w(m+1)]-r.y[r.w(m-1)])/(2*r.step);return r.y[m]+((F.x[i]-r.x[m])*r.tx[m]+(F.z[i]-r.z[m])*r.tz[m])*g},P=[];
-    for(let i=0;i<n;i++){const m=r.nearest(F.x[i],F.z[i],3);F.md[i]=m?Math.abs(m.d):99;P.push(m&&(i<MOUTH*2||i>n-1-MOUTH*2)?[pin(i,m.i),1-smooth(r.hw+1,r.hw+34,m.d)]:null)}
+    const pin=(i,m)=>{const Y=r.gy||r.y,g=(Y[r.w(m+1)]-Y[r.w(m-1)])/(2*r.step);return Y[m]+((F.x[i]-r.x[m])*r.tx[m]+(F.z[i]-r.z[m])*r.tz[m])*g},P=[];
+    for(let i=0;i<n;i++){const m=r.nearest(F.x[i],F.z[i],3);F.md[i]=m?Math.abs(m.d):99;P.push(m&&(r.gy||i<MOUTH*2||i>n-1-MOUTH*2)?[pin(i,m.i),1-smooth(r.hw+1,r.hw+(r.gy?90:34),m.d)]:null)}
     for(let i=0;i<n;i++)if(P[i])y[i]=lerp(y[i],P[i][0],P[i][1]);
     // no hill steeper than one in six, except where the main road itself fixes the height
     for(let q=0;q<500;q++)for(let i=1;i<n;i++){const m=F.step*.155,e=y[i]-y[i-1];if(Math.abs(e)>m){const c=(Math.abs(e)-m)*Math.sign(e)/2,u=P[i-1]&&P[i-1][1]>.9,v=P[i]&&P[i][1]>.9;if(u&&v)continue;y[i-1]+=u?0:v?2*c:c;y[i]-=v?0:u?2*c:c}}
@@ -41,6 +41,6 @@ export function ramp(F,o){const J=F.jump,u=o.s*F.step-J.lip;o.sand=u>1.5&&u<J.sa
 // half the width that has to be free: a building site needs more room, except by the junctions
 const room=(F,i)=>F.hw+(F.site&&F.md[i]>24?F.site:0);
 // is a tree, a lamp or a person at this place standing on a second road?
-export const onFork=(r,x,z,m=1)=>{if(!r.forks.length&&!r.net)return false;const q=nearFork(r,x,z);if(q&&q.d<room(q.f,q.i)+m)return true;return r.forks.some(F=>F.jump&&F.see.some(p=>(p[0]-x)**2+(p[1]-z)**2<(m+2.6)**2))};
+export const onFork=(r,x,z,m=1)=>{if(r.onDeck&&r.onDeck(x,z,m))return true;if(!r.forks.length&&!r.net)return false;const q=nearFork(r,x,z);if(q&&q.d<room(q.f,q.i)+m)return true;return r.forks.some(F=>F.jump&&F.see.some(p=>(p[0]-x)**2+(p[1]-z)**2<(m+2.6)**2))};
 // the ground next to a second road: h is the height without it, main how far the main road is
 export function forkGround(r,x,z,h,main){const q=nearFork(r,x,z);if(!q)return h;const F=q.f,e=F.hw+4,t=smooth(e,e+18,q.d);if(t>=1)return h;const g=(F.y[F.w(q.i+1)]-F.y[F.w(q.i-1)])/(2*F.step),y=F.y[q.i]+q.u*g-.12-.18*(1-smooth(F.hw+1.5,e,q.d)),m=1-smooth(r.hw+1,r.hw+8,main);return lerp(y,h,Math.max(t,m))}

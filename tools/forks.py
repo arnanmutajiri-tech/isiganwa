@@ -8,6 +8,8 @@ LIST={'city-loop':[(615,767,3.7,'')],'kimironko-loop':[(423,592,3.6,''),(719,861
  'kcc-loop':[(336,512,3.7,'')],'final-loop':[(29,228,3.6,''),(1276,1402,3.6,'')]}
 # shortcuts over open ground with a ramp: [first step, last step, half width, metres from the start of it to the edge of the ramp]. The building sites are invented.
 JUMPS={'zaria-loop':[(378,467,3.8,142)]}
+# roads told by places beside the main road: [first step, last step, half width, name, [(step, metres to the right)...]]. Kicukiro: down the ramp, under the bridge, round the roundabout and up the other ramp
+VIA={'kicukiro-loop':[(110,217,3.7,'KK 8 Ave',[(112,1.5),(115,6),(119,11.5),(123,13.6),(130,13.8),(140,13.8),(148,13.8),(151.5,12.5),(152.5,8),(152.5,0),(152.5,-19),(153.5,-28),(156.5,-34),(161,-35),(165,-31.5),(170,-25),(176,-21.2),(182,-20.6),(195,-20.6),(203,-19.5),(208,-14),(212,-6.5),(215,-1.5)])]}
 OK={'primary':1,'secondary':1,'tertiary':1,'residential':1.15,'unclassified':1.15,'trunk':1,'living_street':1.3}
 def line(h):
     b=bytes.fromhex(h);t,k=struct.unpack('<II',b[1:9])
@@ -47,13 +49,18 @@ def smooth(p,step=4,R=12):
     k=np.minimum(1,np.minimum(np.arange(len(q)),np.arange(len(q))[::-1])/4)[:,None];q=o*(1-k)+q*k;d=np.r_[0,np.cumsum(np.hypot(*np.diff(q,axis=0).T))];m=max(8,round(d[-1]/step));t=np.linspace(0,d[-1],m+1);return np.c_[np.interp(t,d,q[:,0]),np.interp(t,d,q[:,1])],d[-1]
 if __name__=='__main__':
     S=streets(sys.argv[1:]) if len(sys.argv)>1 else [] # without street files only the shortcuts are made again
-    for id in [*(LIST if S else {}),*JUMPS]:
-        L=LIST.get(id,[])
+    for id in [*(LIST if S else {}),*JUMPS,*VIA]:
+        L=LIST.get(id,[]) if S else []
         f=f'{HERE}/data/{id}.json';j=json.load(open(f));n=j['n'];I=lambda k:np.frombuffer(base64.b64decode(j[k]),'<i4')[:n]/100;X,Z=I('x'),I('z');out=[]
         for a,b,hw,nm in L:
             p,names=path(S,X,Z,a,b,n);r=[(X[i],Z[i]) for i in range(a-6,a)]+p[1:-1]+[(X[i],Z[i]) for i in range(b+1,b+7)];q,l=smooth(r)
             name=nm or max((v for v in names if v.startswith(('K','A','R'))),key=lambda v:names[v],default='');name=name.replace(' Street',' St').replace(' Avenue',' Ave')
             out.append(dict(a=a-6,b=b+6,hw=hw,len=round(l,1),name=name,x=[round(v*100) for v in q[:,0]],z=[round(v*100) for v in q[:,1]]));print(id,a,b,'loop',round((b-a+12)*j['len']/n),'m, second road',round(l),'m',name,dict((k,round(v)) for k,v in names.items()))
+        for a,b,hw,nm,via in VIA.get(id,[]):
+            tx,tz=np.roll(X,-1)-np.roll(X,1),np.roll(Z,-1)-np.roll(Z,1);l=np.hypot(tx,tz);tx/=l;tz/=l
+            def beside(i,o):k=int(i);t=i-k;f=lambda A:A[k]*(1-t)+A[k+1]*t;return(f(X)-f(tz)*o,f(Z)+f(tx)*o)
+            q,l=smooth([(X[i],Z[i]) for i in range(a-6,a+1)]+[beside(*v) for v in via]+[(X[i],Z[i]) for i in range(b,b+7)],4,9)
+            out.append(dict(a=a-6,b=b+6,hw=hw,len=round(l,1),name=nm,x=[round(v*100) for v in q[:,0]],z=[round(v*100) for v in q[:,1]]));print(id,a,b,'loop',round((b-a+12)*j['len']/n),'m, second road',round(l),'m')
         for a,b,hw,lip in JUMPS.get(id,[]):
             k=round(math.dist((X[a],Z[a]),(X[b],Z[b]))/4);p=[(X[i],Z[i]) for i in range(a-6,a)]+[(X[a]+(X[b]-X[a])*t/k,Z[a]+(Z[b]-Z[a])*t/k) for t in range(k+1)]+[(X[i],Z[i]) for i in range(b+1,b+7)];q,l=smooth(p,4,20)
             out.append(dict(a=a-6,b=b+6,hw=hw,len=round(l,1),name='Jump',jump=dict(lip=lip,up=17,h=1.75,sand=20),site=13,x=[round(v*100) for v in q[:,0]],z=[round(v*100) for v in q[:,1]]));print(id,a,b,'loop',round((b-a+12)*j['len']/n),'m, shortcut',round(l),'m')

@@ -1,6 +1,6 @@
 // People and motos that live beside the road: people walk, motos ride along, and they get out of the way.
-// A moto that is touched wobbles and is pushed aside, the car slows down a little, and nobody is ever hurt:
-// people jump clear before a car can reach them.
+// A moto that is touched wobbles and is pushed aside, and the car slows down a little. Some people jump clear; the others
+// go head over heels like in a cartoon, land softly, get up, hop and wave. Nobody is ever hurt.
 // Far away they are part of the street's one big mesh. Close by, that piece is hidden and a moving one takes its place.
 import * as T from '../vendor/three.js';
 import {clamp,lerp,hash} from './route.js';
@@ -30,7 +30,7 @@ export class Life{
   geo(k,q){const P=new this.Geo(0,1);k==='p'?this.w.city.person(P,0,0,0,0,q):moto3(this.w.city,P,q);const m=P.mesh(this.w.mProp,3);return m.geometry}
   // everybody who stands along the road now
   *folk(){for(const c of this.w.chunks.values())if(c.userData.folk)yield*c.userData.folk;if(this.w.forkFolk)yield*this.w.forkFolk;if(this.r.net)for(const c of this.w.cells.values())if(c.userData.folk)yield*c.userData.folk}
-  take(s,e){s.e=e;e.live=s;e.keep=e.cuts.map(([g,a,b])=>part(g,a,b,0));s.m.geometry=this.geo(e.k,e.q);const o=this.r.on(e.x,e.z,e.i,{f:e.f,j:e.j||0});Object.assign(s,{s:o.s,lat:o.lat,f:o.f||0,lat0:o.lat,a:e.a,y:0,h:.13,vy:0,vl:0,vs:0,roll:0,wr:0,spin:0,calm:0,walk:hash(e.q*1e5,4)<.75?1.05+.5*hash(e.q*1e5,5):0,st:hash(e.q*1e5,6)*6});
+  take(s,e){s.e=e;e.live=s;e.keep=e.cuts.map(([g,a,b])=>part(g,a,b,0));s.m.geometry=this.geo(e.k,e.q);const o=this.r.on(e.x,e.z,e.i,{f:e.f,j:e.j||0});Object.assign(s,{s:o.s,lat:o.lat,f:o.f||0,lat0:o.lat,a:e.a,y:0,h:.13,vy:0,vl:0,vs:0,roll:0,wr:0,spin:0,calm:0,walk:hash(e.q*1e5,4)<.75?1.05+.5*hash(e.q*1e5,5):0,st:hash(e.q*1e5,6)*6,tum:null,quick:hash(e.q*1e5,7)<.4});
     const p=Math.cos(e.a)*o.tx+Math.sin(e.a)*o.tz;s.dir=p<0?-1:1;s.m.visible=true}
   free(s){const e=s.e;if(e){e.live=null;e.cuts.forEach(([g,a,b],i)=>part(g,a,b,1,e.keep[i]));e.keep=null}s.e=null;s.m.visible=false;if(s.m.geometry!==this.blank){s.m.geometry.dispose();s.m.geometry=this.blank}}
   at(s,h=0){const q=this.r.spot(s.s,s.lat,s.f,this.o);if(s.f&&!this.r.net&&this.r.forkAt(s.s)!==s.f)s.f=0;return q}
@@ -49,15 +49,22 @@ export class Life{
       // riding motos come towards you or go your way, on the outer edge of the road
       if(r.net)for(const s of this.riders)this.roam(s,own);
       else if(r.loop)for(const s of this.riders){const c=own[s.i%own.length],o=c.o;if(!o)continue;const n=r.n,rel=s.m.visible?((s.s-o.s+n*1.5)%n-n/2)*r.step:-999;if(rel>-70&&rel<330)continue;const h=hash(s.i*31,Math.floor(o.s)+7),d=(s.m.visible?170:40)+h*130;if(r.forkAt(o.s+d/r.step)!==r.forkAt(o.s))continue;const go=h*7%1<.62?1:-1;Object.assign(s,{s:r.w(o.s+d/r.step|0)+.5,f:o.f||0,dir:go,v:7+4*(h*13%1),v0:7+4*(h*13%1),vl:0,roll:0,wr:0,spin:0,calm:0,h:0,vy:0});s.lat=go*((s.f?r.lane(s.f).hw:r.hw)-1);s.m.visible=true}}
-    for(const s of this.people)if(s.e)this.walker(s,dt,cars);
+    for(const s of this.people)if(s.e)this.walker(s,dt,cars,hit);
     for(const s of this.parked)if(s.e)this.bike(s,dt,cars,hit);for(const s of this.riders)if(s.m.visible)this.bike(s,dt,cars,hit)}
   // the nearest car that comes this way: how soon, and how close it will pass
   danger(x,z,cars,ahead){let b=null;for(const c of cars){const dx=x-c.p.x,dz=z-c.p.z,d=Math.hypot(dx,dz);if(d>34)continue;const v=Math.hypot(c.vel.x,c.vel.z);let t=0,m=d;if(v>1.5){const u=(dx*c.vel.x+dz*c.vel.z)/v;if(u<-2.4)continue;t=Math.max(0,u-2.2)/v;m=Math.abs(dx*c.vel.z-dz*c.vel.x)/v}if(t<ahead&&(!b||t<b.t))b={t,m,d,v,c}}return b}
-  walker(s,dt,cars){const r=this.r,M=s.m,u=M.material.userData.u,hw=()=>s.f?r.lane(s.f).hw:r.hw,side=Math.sign(s.lat)||1;let q=this.at(s);const k=this.danger(q.x,q.z,cars,1.1);
-    if(k&&s.vy===0&&s.h<=.14&&(k.v>3?k.m<2.1&&(k.t<.75||k.m<1.5):k.d<2)&&Math.abs(s.lat)<hw()+RIM-.1){s.vy=2.7;s.vl=side*4.4;s.calm=2.6;s.from=k.c}
+  // through the air with a somersault, a slide on the back, up again with a hop, and a wave
+  tumble(s,dt){const r=this.r,M=s.m,u=M.material.userData.u,B=s.tum;B.t+=dt;s.h+=s.vy*dt;s.vy-=9.8*dt;let pitch;if(s.h<=.13){s.h=.13;if(!B.down){B.down=B.t;if(s.vy<-3)s.vy*=-.3;else s.vy=0}else s.vy=0;const f=Math.exp(-dt*4);s.vs*=f;s.vl*=f}
+    s.s+=s.vs*dt*B.sp;s.lat+=s.vl*dt;const m=this.rim(s)+(r.net?0:2.5);s.lat=clamp(s.lat,-m,m);if(r.net&&s.f)s.s=clamp(s.s,.5,r.lane(s.f).n-1.5);
+    const full=B.n*6.283-1.45,air=.95;if(!B.down)pitch=full*clamp(B.t/air,0,1);else{const t=B.t-B.down;pitch=lerp(full*clamp(B.down/air,0,1),full,clamp(t*5,0,1));if(t>1)pitch=lerp(full,B.n*6.283,clamp((t-1)*2,0,1));if(t>1.5&&!B.hop){B.hop=1;s.vy=2.6}if(t>2.3){s.tum=null;s.calm=2.4;s.from=B.c;s.vs=s.vl=0}}
+    const q=this.at(s);u.uGo.value=1.5;u.uWk.value=!B.down?Math.sin(B.t*22)*.9:B.t-B.down<1?Math.sin(B.t*14)*.35*(1-(B.t-B.down)):B.hop?Math.sin(B.t*16)*.7:.1;
+    // turn round the hips, not round the feet
+    const c=.86,a=s.a,sn=Math.sin(pitch),cs=Math.cos(pitch),low=c-.62*Math.abs(sn);M.position.set(q.x+Math.cos(a)*c*sn,q.y+s.h+low-c*cs,q.z+Math.sin(a)*c*sn);M.rotation.set(0,-a,pitch)}
+  walker(s,dt,cars,hit){const r=this.r,M=s.m,u=M.material.userData.u,hw=()=>s.f?r.lane(s.f).hw:r.hw,side=Math.sign(s.lat)||1;if(s.tum){this.tumble(s,dt);return}let q=this.at(s);const k=this.danger(q.x,q.z,cars,1.1);
+    if(k&&s.vy===0&&s.h<=.14&&(k.v>3?k.m<2.1&&(k.t<.75||k.m<1.5):k.d<2)&&Math.abs(s.lat)<hw()+RIM-.1&&s.quick){s.vy=2.7;s.vl=side*4.4;s.calm=2.6;s.from=k.c}
     if(s.vy||s.h>.14){s.h+=s.vy*dt;s.vy-=9.8*dt;if(s.h<=.13){s.h=.13;s.vy=0;s.vl=0}s.lat+=s.vl*dt}
-    // whatever happens, a car never reaches a person
-    for(const c of cars){const dx=q.x-c.p.x,dz=q.z-c.p.z,d=Math.hypot(dx,dz);if(d<1.75)s.lat+=side*(1.75-d)}
+    // touched by a car that drives: up they go. A slow car just pushes them aside
+    for(const c of cars){const dx=q.x-c.p.x,dz=q.z-c.p.z,fx=c.f?c.f.x:0,fz=c.f?c.f.z:0,u=dx*fx+dz*fz,v=dx*fz-dz*fx,V=Math.hypot(c.vel.x,c.vel.z);if(V>5&&Math.abs(u)<2.6&&Math.abs(v)<1.3&&s.h<1.6){const sc=(s.f?r.lane(s.f).scale:1)/r.step,al=(c.vel.x*q.tx+c.vel.z*q.tz);s.tum={t:0,down:0,c,n:1+(hash(V*10,s.i)*2|0),sp:sc};s.vy=clamp(3.6+V*.07,4,6.2);s.vl=side*clamp(1.5+V*.06,1.6,4);s.vs=clamp(al*.45,-13,13);s.h=Math.max(s.h,.14);hit&&hit(c,.07,q.x,q.z,1);return}const d=Math.hypot(dx,dz);if(d<1.75)s.lat+=side*(1.75-d)}
     {const m=this.rim(s)+(r.net?0:.6);s.lat=clamp(s.lat,-m,m)}if(r.net&&s.f&&(s.s<1||s.s>r.lane(s.f).n-2))s.dir=s.s<1?1:-1;let go=0,face=Math.atan2(q.tz,q.tx)+(s.dir<0?Math.PI:0);
     if(s.calm>0){s.calm-=dt;if(s.from){const t=Math.atan2(s.from.p.z-q.z,s.from.p.x-q.x);face=t}}else if(s.walk){go=1;s.s+=s.dir*s.walk*dt/r.step*(s.f?r.lane(s.f).scale:1);s.lat+=clamp(s.lat0-s.lat,-dt*.6,dt*.6)}
     q=this.at(s);let d=face-s.a;d=Math.atan2(Math.sin(d),Math.cos(d));s.a+=d*Math.min(1,dt*7);s.st+=dt*s.walk*5.2;const air=s.h>.16?1:0;u.uGo.value=lerp(u.uGo.value,air?1.2:go,Math.min(1,dt*9));u.uWk.value=air?.55:Math.sin(s.st)*.42;

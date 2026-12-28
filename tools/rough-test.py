@@ -1,9 +1,9 @@
 # Drives off the road at the places where a street or a square begins, and back onto it.  rough-test.py [every nth place] [road ids]
 import sys,subprocess,time,concurrent.futures as cf
 from playwright.sync_api import sync_playwright
-N=int(sys.argv[1]) if len(sys.argv)>1 else 4;ALL=sys.argv[2:] or ['remera','nyarutarama','kimironko','city','rugunga','musanze','convention','kimihurura','rwandex','kacyiru','pele','biryogo','gisenyi','kivu','final']
+N=int(sys.argv[1]) if len(sys.argv)>1 else 4;ALL=sys.argv[2:] or ['remera','nyarutarama','kimironko','city','rugunga','musanze','convention','kimihurura','rwandex','kacyiru','pele','biryogo','gisenyi','kivu','final','kicukiro']
 JS='''async([id,N])=>{const g=window.game;await g.go({trip:id,mode:'clock',quality:'low',laps:3},20,0,.1);const c=g.car,r=g.route,W=g.world,G=[];
-for(const s of[0,1])for(let i=0;i<r.n;i++)if(r.gap[i*2+s]){const l=G[G.length-1];l&&l[0]===s&&i-l[2]<2?l[2]=i:G.push([s,i,i])}
+for(const s of[0,1])for(let i=0;i<r.n;i++)if(r.gap[i*2+s]){const l=G[G.length-1];l&&l[0]===s&&i-l[2]<2&&i-l[1]<9?l[2]=i:G.push([s,i,i])}
 const R=[];for(let q=0;q<G.length;q+=N){const[s,a,b]=G[q],i=(a+b)>>1,S=s?1:-1;c.reset(i,S*r.hw*.4);for(let k=0;k<400&&(W.update(c.p.x,c.p.z,i,20)>0||k<60);k++);while(W.rough.update(c.p.x,c.p.z,50));
  // go for the free place between the houses and the trees, as a driver would
  const clear=u=>{for(let l=r.hw+1.7;l<r.hw+12;l+=.6){const x=r.x[i]+r.tx[i]*u-r.tz[i]*S*l,z=r.z[i]+r.tz[i]*u+r.tx[i]*S*l;for(let A=Math.floor((x-1.4)/4);A<=Math.floor((x+1.4)/4);A++)for(let C=Math.floor((z-1.4)/4);C<=Math.floor((z+1.4)/4);C++)for(const w of W.rough.map.get(A*65536+C)||[]){const dx=w.c-w.a,dz=w.d-w.b,t=Math.max(0,Math.min(1,((x-w.a)*dx+(z-w.b)*dz)/(dx*dx+dz*dz||1)));if(Math.hypot(x-w.a-dx*t,z-w.b-dz*t)<1.15)return l}}return 99};

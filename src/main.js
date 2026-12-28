@@ -20,7 +20,7 @@ import {open as isOpen,why,unlock,isMaker} from './final.js';
 import {openStreets,Path} from './open-streets.js';
 import {OpenRace} from './open-race.js';
 import {finishArch} from './open-draw.js';
-import {Dots,PARTS,STEPS,PRICE,prize} from './nitro.js';
+import {Dots,GIVES,PARTS,STEPS,PRICE,prize} from './nitro.js';
 import {KEYS,Pad,Half} from './duo.js';
 import {Lesson,Tips} from './coach.js';
 import {Drive,Ghost} from './ghost.js';
@@ -44,6 +44,7 @@ export const TRIPS=[
   {id:'rugunga',file:'rugunga-loop',a:'Murugunga',b:'Valley loop',km:3.6,loop:1,look:'valley',group:'Medium'},
   {id:'kimihurura',file:'kimihurura-loop',a:'Kimihurura',b:'Restaurant street loop',km:5.7,loop:1,look:'leafy',group:'Medium',open:['Kimihurura',16]},
   {id:'rwandex',file:'rwandex-loop',a:'Rwandex',b:'Gikondo flower loop',km:3.9,loop:1,look:'gikondo',group:'Medium'},
+  {id:'kicukiro',file:'kicukiro-loop',a:'Kicukiro',b:'Bridge loop',km:3.2,loop:1,look:'gikondo',group:'Medium'},
   {id:'kacyiru',file:'kacyiru-loop',a:'Kacyiru',b:'Palm avenue loop',km:2.7,loop:1,look:'convention',group:'Medium'},
   {id:'musanze',file:'musanze-loop',a:'Musanze',b:'loop',km:2.8,loop:1,look:'highland',group:'Medium',open:['Musanze',18]},
   {id:'convention',file:'kcc-loop',a:'Convention Centre',b:'Kigali Heights loop',km:2.1,loop:1,look:'convention',group:'Hard'},
@@ -202,7 +203,7 @@ function steering(ask=1){const how=ok=>{inp.useTilt=ok;inp.arrows=opt.steer==='a
 // phones: use the whole screen, sideways, where the browser allows it
 function whole(){if(!phone)return;const d=parent.document,e=d.documentElement,side=()=>{try{parent.screen.orientation.lock('landscape').catch(()=>{})}catch{}};if(d.fullscreenElement||!e.requestFullscreen||matchMedia('(display-mode:fullscreen),(display-mode:standalone)').matches){side();return}e.requestFullscreen({navigationUI:'hide'}).then(side,()=>{})}
 function drive(){snd.start();steering();if(phone)easier();const friends=room&&goMsg;if(opt.mode==='friends'&&!friends)return;endRace();if(opt.mode==='duo'){startDuo();return}document.body.classList.toggle('final',!!trip().final&&opt.mode!=='clock');if(route.net&&!aim()){park();dropArch()}else if(opt.mode==='clock'){route.laps=laps();park();rec=new Drive(car,opt.car);const g=mem.get(`drive.${opt.trip}.${kind()}`,null);if(g)ghost=new Ghost(scene,g)}else if(trip().final){finalRace(friends);return}else{const p=friends?goMsg.players:null;if(route.net){dropArch();const g=aim(),q=route.net.spot(g.s,0,g.f,{});arch=finishArch(world,Geo,route.net,{...q,hw:route.net.P[g.f-1].hw})}route.laps=lesson?40:laps();race=new(route.net?OpenRace:Race)({aim:aim(),scene,route,car,kind:opt.car,lesson,ai:SKILLS[friends?1:opt.skill],rivals:lesson?2:5,up:lesson||friends?{}:garageOf().up,seed:friends?goMsg.seed:1+Math.random()*9999|0,friends:p&&p.filter(q=>q.id!==room.you),myId:p?room.you:'me',myName:p?p.find(q=>q.id===room.you).name:'You',send:p?m=>net.send(m):null,on:raceNews});settle();const c={race,car,phone:inp.touch.on};if(lesson){document.body.classList.add('lesson');coach=new Lesson({...c,say:t=>hud.warn(t),done:taught});race.want=o=>coach.want(o);race.beside=o=>o===coach.front&&!!coach.step?.front}else if(!friends&&opt.skill===0)coach=new Tips(c)}goMsg=null;cps=[];clock=0;
-  hud.race(race,phone);banners(-1);state='count';document.body.dataset.state='drive';count=3.6;time=0;done=false;lapS=0;wrong=0;hud.start();hud.msg('');snap(1);if(race)warm()}
+  hud.race(race,phone);banners(-1);if(route.rough)route.rough.smash.mend();state='count';document.body.dataset.state='drive';count=3.6;time=0;done=false;lapS=0;wrong=0;hud.start();hud.msg('');snap(1);if(race)warm()}
 // kinds of material that some roads only show halfway: lit signs, fronts, painted parts without a picture, and the water of a fountain
 let extra=null;function extras(){if(extra)return extra;extra=new T.Group();const g=new T.PlaneGeometry(.01,.01),map=new T.DataTexture(new Uint8Array(4).fill(255),1,1);map.colorSpace=T.SRGBColorSpace;map.needsUpdate=true;g.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(12).fill(1),3));
   for(const o of[{map,emissiveMap:map,emissive:0xffffff,transparent:true,alphaTest:.3},{map,emissiveMap:map,emissive:0xffffff,transparent:true,alphaTest:.3,side:T.DoubleSide},{map,emissiveMap:map,emissive:0xffffff,side:T.DoubleSide},{map,emissiveMap:map,emissive:0xffffff,vertexColors:true},{map,emissiveMap:map,emissive:0xffffff,vertexColors:true,alphaTest:.5,side:T.DoubleSide},{map,vertexColors:true},{vertexColors:true}])for(const receiveShadow of[true,false]){const m=new T.Mesh(g,new T.MeshStandardMaterial(o));m.receiveShadow=receiveShadow;m.frustumCulled=false;extra.add(m)}
@@ -227,7 +228,7 @@ function startDuo(){
   const two=new Car(route);two.wet=car.wet;car.auto=two.auto=true;
   race=new(route.net?OpenRace:Race)({aim:aim(),scene,route,car,kind:opt.car,myName:'Player 1',duo:{car:two,kind:opt.car2,name:'Player 2',color:'#d3222b'},seed:1+Math.random()*9999|0,on:duoNews});settle(car);settle(two);
   duo=race.own.map((c,i)=>({c,car:c.car,model:i?model2:model,pad:new Pad(KEYS[i]),half:halves[i],...eye()}));document.body.classList.add('duo');
-  hud.race(race,phone);banners(-1);state='count';document.body.dataset.state='drive';count=3.6;time=0;done=false;hud.start();hud.msg('');size()}
+  hud.race(race,phone);banners(-1);if(route.rough)route.rough.smash.mend();state='count';document.body.dataset.state='drive';count=3.6;time=0;done=false;hud.start();hud.msg('');size()}
 function duoNews(w,a,b,c){const p=c&&duo&&duo.find(p=>p.c===c);
   if(w==='got')chime(.12);if(w==='nitro'){const q=b||a;snd.nitro(q.me?.8:.3)}if(w==='gain'&&p)p.half.gain(a,b);
   if(w==='home'&&p){p.half.say(race.own.every(o=>o===c||o.end==null)?'You won!':'You made it!');snd.beep(880,.5)}}
@@ -310,9 +311,12 @@ function camera(dt){
   first=false;setFov((view===2?66:view===1?68:60)+clamp(sp/60,0,1)*(view===0?15:9))}
 function setFov(v){if(cam.aspect<1)v*=1.2;fov+=(v-fov)*.12;if(Math.abs(cam.fov-fov)>.05){cam.fov=fov;cam.updateProjectionMatrix()}}
 // people and motos beside the road; touching a moto costs a little speed
-function alive(dt){const L=world&&world.life;if(!L)return;const S=solo[0];if(!race){racers();S.car=car}L.update(dt,race?race.all:solo,race?race.own.map(own):[own(S)],bump)}
+// water, or too far away: the car is on the road again. And what it broke on the way
+const BACK={water:'Too deep! Back on the road',far:'Back on the road',long:'Back on the road'};
+function wild(c,say){if(c.returned){say(BACK[c.returned]);if(c.returned==='water')snd.splash();c.returned=null}if(c.broke){snd.crack(clamp(c.v.length()/30,.35,1));const m=race&&race.own.find(o=>o.car===c);if(m&&state==='drive')m.give(GIVES.smash,'Smash');c.broke=0}}
+function alive(dt){if(route.rough)route.rough.smash.tick(dt);if(state!=='menu'){if(duo)for(const p of duo)wild(p.car,t=>p.half.say(t));else wild(car,t=>{hud.toast(t);snap()})}const L=world&&world.life;if(!L)return;const S=solo[0];if(!race){racers();S.car=car}L.update(dt,race?race.all:solo,race?race.own.map(own):[own(S)],bump)}
 const own=c=>({p:c.p,f:c.car.f,o:c.car.o});
-function bump(c,k){const b=c.car;if(!b)return;b.v.multiplyScalar(1-k*.55);if(b.hit<k)b.hit=k}
+function bump(c,k,x,z,who){if(who)snd.boing();const b=c.car;if(!b)return;b.v.multiplyScalar(1-k*.55);if(b.hit<k)b.hit=k}
 function logic(dt){
   inp.update(dt);const s=state;let I=inp;if(s==='menu'||s==='load')I={gas:0,brake:0,steer:Math.sin(orbit*2)*.0,hand:0,hold:1};
   if(s==='count'){countdown(dt);I={gas:0,brake:0,steer:inp.steer,analog:inp.analog,hand:0,hold:1};}
@@ -330,7 +334,7 @@ function onScreen(){if(!race||!race.final||!world.screen)return;const o=race.ord
 // the words on the gates: the whole way before the start, then the lap, then the finish
 function banners(lap){if(trip().final)evening(lap);document.body.dataset.go=lap<0?'wait':'';if(world)world.tell(route.net?race&&race.left||0:route.length*route.laps,route.laps,lap)}
 // tells the driver once in a race that there are two roads ahead
-function twoRoads(){for(const F of route.forks){const d=(F.a+6-car.i)*route.step;if(d>20&&d<130&&!car.o.f&&!logic['f'+F.id]){logic['f'+F.id]=1;hud.toast(F.jump?`A jump on the ${F.side>0?'right':'left'}. Go fast over the ramp`:`Two roads ahead: ${F.name||'the side road'} is on the ${F.side>0?'right':'left'}`)}}}
+function twoRoads(){for(const F of route.forks){if(!F.jump)continue;const d=(F.a+6-car.i)*route.step;if(d>20&&d<130&&!car.o.f&&!logic['f'+F.id]){logic['f'+F.id]=1;hud.toast(`A jump on the ${F.side>0?'right':'left'}. Go fast over the ramp`)}}}
 function prog(p){ // a lap only counts if the whole loop was driven
   const f=clamp(p/route.n,0,1),l=logic.lap||0;if(Math.abs(f-l)<.2)logic.lap=f;if(time<1){logic.lap=0;logic.n=0}if(cps.length<9&&((logic.n||0)+logic.lap)/route.laps>=(cps.length+1)/10)cps.push(time);if(time>5&&f<.6)banners(logic.n||0);if(logic.lap>.82&&f<.18&&p>=0&&time>5){logic.lap=f;logic.n=(logic.n||0)+1;if(logic.n>=route.laps){logic.n=route.laps-1;logic.lap=1;finish()}else if(!lesson){const l=logic.n+1;hud.msg(l===route.laps?'Last lap':'Lap '+l);if(trip().final)evening(l-1);snd.beep(660,.2);setTimeout(()=>hud.msg(''),1400)}}}
 // sun, sky and rain follow the car that is being drawn
