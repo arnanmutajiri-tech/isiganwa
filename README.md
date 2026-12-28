@@ -1,7 +1,8 @@
 # Isiganwa
 A 3D racing game on real Rwandan roads. No build step: open `index.html` through any web server.
 
-- `src/` the game. `world.js` draws the roads, `physics.js` the car, `race.js` and `powers.js` the races and power-ups, `net.js` the online rooms, `duo.js` two players on one computer, `places.js` the real buildings, `city.js` the real neighbourhood: every house with its true shape, height and roof colour.
+- `src/` the game. `world.js` draws the roads, `physics.js` the car, `race.js` and `nitro.js` the races and the nitro, `net.js` the online rooms, `duo.js` two players on one computer, `places.js` the real buildings, `city.js` the real neighbourhood: every house with its true shape, height and roof colour.
+- **Racing only.** Nitro is the one extra. A tank fills by drifting, jumping, passing close, driving in the wind of a rival and through the yellow lights (`GIVES` in `src/nitro.js`). Races against the computer earn bottles that buy a bigger tank, a stronger push or faster filling (`PARTS`, `PRICE`). With friends and with 2 players everybody's nitro is the same, and the clock has none. The version with six powers (fireball, lightning and so on) is commit `d1e4350`.
 - `tools/street-pics.py` and `tools/city-atlas.py` cut the shops, homes, flats, paving and moto taxi out of Arnan's pictures.
 - `server/` the online rooms and leaderboard (Cloudflare Workers, free plan). `src/config.js` holds its address.
 - `data/` roads, hills and buildings from OpenStreetMap contributors and Overture Maps (ODbL). Building heights: Google Open Buildings 2.5D (CC BY 4.0). Trees: Meta and WRI canopy height map (CC BY 4.0). Land and roof colours: contains modified Copernicus Sentinel data 2026.

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Isiganwa</title>
-<meta name="claude:search" content="A 3D driving game on real Rwandan roads. Fifteen real roads from Zaria Court to Gisenyi, all open from the start, two grand finals in racing cars that you open by racing well, with a short lesson and beginner, intermediate and hard races. Choose the time of day and weather, and choose one of five cars and race it against others with glowing power-ups on the road, race a friend on one keyboard with a split screen, or drive against the clock. Keyboard, game controller or touch. Arcade racing game, kart-style power-ups, time trial.">
+<meta name="claude:search" content="A 3D driving game on real Rwandan roads. Fifteen real roads from Zaria Court to Gisenyi, all open from the start, two grand finals in racing cars that you open by racing well, with a short lesson and beginner, intermediate and hard races. Choose the time of day and weather, and choose one of five cars and race it against others with nitro that you earn by drifting, jumping and close passes, race a friend on one keyboard with a split screen, or drive against the clock. Keyboard, game controller or touch. Arcade racing game with nitro and drifting, time trial.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="description" content="Race on fifteen real roads of Rwanda in 3D, from Zaria Court in Kigali to Lake Kivu in Gisenyi, then reach the finals in Kigali and Bugesera. Play alone, online with friends, or with two players on one computer. Free, on phone and computer.">
 <link rel="canonical" href="https://isiganwa.vercel.app/">
@@ -49,7 +49,7 @@
 </main>
 <aside id="card">
   <div class="stripe"></div>
-  <div id="mode" data-opt="mode" role="group" aria-label="Kind of race"><button type="button" value="power">Power race</button><button type="button" value="open">Open streets</button><button type="button" value="friends">Friends</button><button type="button" value="duo" class="nt">2 players</button><button type="button" value="clock">Clock</button><button type="button" value="tour">Tour</button></div>
+  <div id="mode" data-opt="mode" role="group" aria-label="Kind of race"><button type="button" value="power">Race</button><button type="button" value="open">Open streets</button><button type="button" value="friends">Friends</button><button type="button" value="duo" class="nt">2 players</button><button type="button" value="clock">Clock</button><button type="button" value="tour">Tour</button></div>
   <img id="pic" class="pic" alt="" hidden>
   <p id="fromto"><b id="from"></b><b id="dest"></b></p>
   <div id="goal" hidden><p>Finish at</p><div data-opt="goal" role="group" aria-label="Where the race ends"></div></div>
@@ -59,13 +59,13 @@
   <p id="skillt">Choose your level</p>
   <div id="skill" data-opt="skill" role="group" aria-label="How hard"><button type="button" value="0">Beginner</button><button type="button" value="1">Intermediate</button><button type="button" value="2">Hard</button></div>
   <div id="cars" class="cars"><p><span id="carw">Your car</span>: <span id="carn"></span></p><div data-opt="car" role="group" aria-label="Your car"><button type="button" value="umusambi"><img src="assets/car-umusambi.webp" alt="" width="240" height="120">Umusambi</button><button type="button" value="ingwe"><img src="assets/car-ingwe.webp" alt="" width="240" height="120">Ingwe</button><button type="button" value="kagoma"><img src="assets/car-kagoma.webp" alt="" width="240" height="120">Kagoma</button><button type="button" value="ingagi"><img src="assets/car-ingagi.webp" alt="" width="240" height="120">Ingagi</button><button type="button" value="intashya"><img src="assets/car-intashya.webp" alt="" width="240" height="120">Intashya</button></div></div>
-  <div id="kit" class="kit"><p id="k1">Your attack</p><div data-opt="hit" role="group" aria-label="Your attack"><button type="button" value="umuriro">Fireball</button><button type="button" value="inkuba">Lightning</button><button type="button" value="umuyaga">Wind</button></div><p id="k2">Your help</p><div data-opt="aid" role="group" aria-label="Your help"><button type="button" value="vuba">Boost</button><button type="button" value="ingabo">Shield</button><button type="button" value="garage">Repair</button></div></div>
-  <div id="kit2" class="kit" hidden><div class="cars"><p>Player 2’s car: <span id="carn2"></span></p><div data-opt="car2" role="group" aria-label="Player 2’s car"><button type="button" value="umusambi"><img src="assets/car-umusambi.webp" alt="" width="240" height="120">Umusambi</button><button type="button" value="ingwe"><img src="assets/car-ingwe.webp" alt="" width="240" height="120">Ingwe</button><button type="button" value="kagoma"><img src="assets/car-kagoma.webp" alt="" width="240" height="120">Kagoma</button><button type="button" value="ingagi"><img src="assets/car-ingagi.webp" alt="" width="240" height="120">Ingagi</button><button type="button" value="intashya"><img src="assets/car-intashya.webp" alt="" width="240" height="120">Intashya</button></div></div><p>Player 2 starts with</p><div data-opt="hit2" role="group" aria-label="Player 2 attack"><button type="button" value="umuriro">Fireball</button><button type="button" value="inkuba">Lightning</button><button type="button" value="umuyaga">Wind</button></div><p>and this help</p><div data-opt="aid2" role="group" aria-label="Player 2 help"><button type="button" value="vuba">Boost</button><button type="button" value="ingabo">Shield</button><button type="button" value="garage">Repair</button></div></div>
+  <div class="shop" role="group" aria-label="Nitro upgrades"></div>
+  <div id="kit2" class="kit" hidden><div class="cars"><p>Player 2’s car: <span id="carn2"></span></p><div data-opt="car2" role="group" aria-label="Player 2’s car"><button type="button" value="umusambi"><img src="assets/car-umusambi.webp" alt="" width="240" height="120">Umusambi</button><button type="button" value="ingwe"><img src="assets/car-ingwe.webp" alt="" width="240" height="120">Ingwe</button><button type="button" value="kagoma"><img src="assets/car-kagoma.webp" alt="" width="240" height="120">Kagoma</button><button type="button" value="ingagi"><img src="assets/car-ingagi.webp" alt="" width="240" height="120">Ingagi</button><button type="button" value="intashya"><img src="assets/car-intashya.webp" alt="" width="240" height="120">Intashya</button></div></div></div>
   <p id="meta"><span id="lv"></span><span id="dist"></span><span id="best"></span></p>
   <div id="friends" hidden>
     <p id="off">Racing with friends is switched off right now.</p>
     <div id="rjoin"><label for="name">Your name</label><input id="name" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Name on your car"><button id="make" type="button">Make a room</button><form id="jform"><label for="code">Or join with a code</label><input id="code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Code, 5 letters"><button type="submit">Join</button></form></div>
-    <div id="rin"><p>Room <b id="rcode"></b></p><ul id="rlist"></ul><div data-opt="shoot" role="group" aria-label="Powers in this race"><button type="button" value="1">Shoot each other</button><button type="button" value="0">Just racing</button></div><p id="rwait"></p><div class="row"><button id="rlink" type="button">Copy the link</button><button id="rleave" type="button">Leave</button></div></div>
+    <div id="rin"><p>Room <b id="rcode"></b></p><ul id="rlist"></ul><p id="rwait"></p><div class="row"><button id="rlink" type="button">Copy the link</button><button id="rleave" type="button">Leave</button></div></div>
     <p id="rnote" role="status"></p>
   </div>
   <p id="offnote" hidden></p>
@@ -80,9 +80,8 @@
   <canvas id="map" width="440" height="440"></canvas>
   <div id="speed"><div id="rev"></div><div class="v"><span id="gear">1</span><span id="kmh">0</span><small>km/h</small></div></div>
   <div id="place"><b id="pos">1</b><span id="posn"></span><div id="gaps"></div></div>
-  <div id="power"><div id="hp"><i id="hpb"></i></div><div id="slots"><div class="slot"><i></i><kbd>Q</kbd><b></b><span></span><div class="alt"><kbd>1</kbd><em></em><em></em></div></div><div class="slot"><i></i><kbd>E</kbd><b></b><span></span><div class="alt"><kbd>2</kbd><em></em><em></em></div></div></div></div>
   <div id="nitro" hidden><span>Nitro</span><kbd>E</kbd><div><i></i></div></div>
-  <div id="warn"></div><div id="hurt"></div>
+  <div id="gain"></div><div id="warn"></div>
   <div id="coach" hidden><small id="cstep"></small><p id="ctext"></p><div id="ckeys"></div></div>
   <div id="msg"></div><div id="wrong" hidden>Wrong way</div>
 </div>
@@ -92,13 +91,11 @@
   <div id="tarrows"><button id="tleft" type="button" aria-label="Steer left"><svg viewBox="0 0 40 40"><path d="M26 6 11 20l15 14z"/></svg></button><button id="tright" type="button" aria-label="Steer right"><svg viewBox="0 0 40 40"><path d="m14 6 15 14-15 14z"/></svg></button></div>
   <button id="thand" type="button">Hand<br>brake</button><button id="tbrake" type="button">Brake</button><button id="tgas" type="button">Gas</button><button id="tback" type="button">Look<br>back</button>
   <button id="tnitro" type="button">Nitro<i></i></button>
-  <div id="thits" class="tpow"><button id="p-umuriro" type="button" value="umuriro" aria-label="Fireball"></button><button id="p-inkuba" type="button" value="inkuba" aria-label="Lightning"></button><button id="p-umuyaga" type="button" value="umuyaga" aria-label="Wind blast"></button><i></i><i></i><i></i></div>
-  <div id="taids" class="tpow"><button id="p-vuba" type="button" value="vuba" aria-label="Boost"></button><button id="p-ingabo" type="button" value="ingabo" aria-label="Shield"></button><button id="p-garage" type="button" value="garage" aria-label="Repair"></button><i></i><i></i><i></i></div>
 </div>
 <div id="tools"><button id="brace" type="button">Race now</button><button id="bview" type="button">View</button><button id="breset" type="button">Reset</button><button id="bpause" type="button">Pause</button></div>
 
 <section id="pause" class="panel"><div class="stripe"></div><h2>Paused</h2><button id="resume" type="button">Keep driving</button><div data-opt="steer" role="group" aria-label="Phone steering" class="tonly"><button type="button" value="wheel">Wheel</button><button type="button" value="arrows">Arrows</button><button type="button" value="tilt">Tilt phone</button></div><button id="prest" type="button">Start again</button><button id="pmenu" type="button">Choose another road</button><button class="full" type="button">Full view</button></section>
-<section id="done" class="panel"><div class="stripe"></div><img id="dpic" class="pic" alt="" hidden><h2 id="dn"></h2><p id="dmed" hidden></p><p id="dt"></p><p id="db"></p><p id="da"></p><ol id="board" hidden></ol><button id="next" type="button" hidden>Next level</button><button id="again" type="button">Drive it again</button><button id="dmenu" type="button">Choose another road</button></section>
+<section id="done" class="panel"><div class="stripe"></div><img id="dpic" class="pic" alt="" hidden><h2 id="dn"></h2><p id="dmed" hidden></p><p id="dt"></p><p id="db"></p><p id="da"></p><ol id="board" hidden></ol><div class="shop" role="group" aria-label="Nitro upgrades" hidden></div><button id="next" type="button" hidden>Next level</button><button id="again" type="button">Drive it again</button><button id="dmenu" type="button">Choose another road</button></section>
 <div id="title" aria-hidden="true"><small></small><b></b><span></span></div>
 <div id="gate" aria-hidden="true"><i></i><i></i><p></p></div>
 <div id="toast" role="status"></div>

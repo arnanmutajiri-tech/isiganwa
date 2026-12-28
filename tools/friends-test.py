@@ -22,10 +22,8 @@ try:
     for g in G: g.keyboard.down('ArrowUp')
     a.wait_for_timeout(7000);R="game.race.all.map(c=>[c.name,+c.s.toFixed(1),Math.round(c.v*3.6)])"
     print('screen 1',a.evaluate(R));print('screen 2',c.evaluate(R))
-    # one attacks the other
-    A="(()=>{const r=game.race,o=r.all.find(c=>!c.me);return o.id})()";ids=[a.evaluate("game.race.me.s"),c.evaluate("game.race.me.s")];back,front=(a,c) if ids[0]<ids[1] else (c,a);back.evaluate(A)
-    for k in ['umuyaga','umuriro','inkuba']: back.evaluate(f"game.race.me.kit[0]='{k}';game.race.me.ammo=[1,1]");back.keyboard.press('q');back.wait_for_timeout(1500)
-    print('front car health after the attack',front.evaluate("[game.race.me.hp,game.race.me.wreck]"),'seen by the other',back.evaluate("game.race.all.find(c=>!c.me).hp"))
+    # nitro on one screen is seen on the other
+    a.evaluate("game.race.me.fuel=1");a.keyboard.down('e');a.wait_for_timeout(900);print('nitro',a.evaluate("[game.race.me.boost>0,+game.race.me.fuel.toFixed(2)]"),'seen by the other',c.evaluate("game.race.all.find(c=>!c.me).boost>0"));a.keyboard.up('e')
     a.screenshot(path='/tmp/f2.png');c.screenshot(path='/tmp/f3.png')
     for g in G: g.keyboard.up('ArrowUp')
     if LIVE:
@@ -38,9 +36,9 @@ try:
         a.evaluate('window.__hold=0');c.evaluate('window.__hold=0');a.wait_for_timeout(1500);a.screenshot(path='/tmp/f4.png');c.screenshot(path='/tmp/f5.png');print('both finished, results on both screens')
         a.click('#again')
         for g in G: g.wait_for_function("game.state==='menu'",timeout=9000)
-        a.wait_for_function('!document.querySelector("#go").disabled',timeout=9000);a.click('[data-opt=shoot] button[value="0"]');c.wait_for_function('game.opt.shoot===0',timeout=9000);a.screenshot(path='/tmp/f6.png');a.click('#go')
+        a.wait_for_function('!document.querySelector("#go").disabled',timeout=9000);a.screenshot(path='/tmp/f6.png');a.click('#go')
         for g in G: g.wait_for_function("game.state==='drive'",timeout=60000)
-        print('second race started, powers',[g.evaluate('game.race.power') for g in G])
+        print('second race started')
     else:
         r=a.evaluate("fetch('http://localhost:8787/time',{method:'POST',body:JSON.stringify({road:'zaria.0',time:90,cp:[9,18,27,36,45,54,63,72,81],dev:'a1b2c3d4e5f6g7h8',name:'Keza'})}).then(r=>r.json())");print('leaderboard save',r,a.evaluate("fetch('http://localhost:8787/top?road=zaria.0').then(r=>r.json())"))
     c.close();a.wait_for_function('game.race.all.length===1',timeout=9000);print('leaving is noticed');print('errors',bad)

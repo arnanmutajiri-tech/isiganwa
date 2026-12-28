@@ -2,7 +2,7 @@
 // grid, and afterwards the podium with the cup, drums, confetti and the flag of Rwanda.
 import * as T from '../vendor/three.js';
 import {clamp,lerp,smooth,hash} from './route.js';
-import {Dots} from './powers.js';
+import {Dots} from './nitro.js';
 import {flagTex,imigongoTex,signTex} from './track.js';
 const V=(...a)=>new T.Vector3(...a),col=h=>new T.Color(h),SMOKE=[col('#1f9be0'),col('#ffd21f'),col('#25a04c')],std=(c,o={})=>new T.MeshStandardMaterial({color:c,roughness:.55,...o});
 const add=(g,geo,m,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);g.add(o);return o};

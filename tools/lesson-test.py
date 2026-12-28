@@ -29,18 +29,15 @@ try:
                   for k,v in(('ArrowLeft',-1),('ArrowRight',1)):
                       if phone:g.evaluate(f"game.inp.touch.held=true;game.inp.touch.steer={v}");g.wait_for_function(f"game.coach.{'L' if v<0 else 'R'}||game.coach.i>1",timeout=20000);g.evaluate("game.inp.touch.held=false")
                       else:g.keyboard.down(k);g.wait_for_function(f"game.coach.{'L' if v<0 else 'R'}||game.coach.i>1",timeout=20000);g.keyboard.up(k)
-                  g.evaluate("window.free=0")
-              if n=='4':down('q','#p-umuriro');up('q','#p-umuriro')
-              if n=='5':down('z','#tback');g.wait_for_function('game.coach.held>.5||game.coach.i>4',timeout=20000);g.screenshot(path=f'{out}/lessonback.jpg',type='jpeg',quality=80)
-              if n=='6':
-                  g.wait_for_timeout(300);down('q','#p-umuriro');up('q','#p-umuriro');g.wait_for_timeout(300);up('z','#tback')
-              if n=='8':down('e','#p-vuba');up('e','#p-vuba')
-              if n=='9':
-                  print('  powers before',g.evaluate('game.race.me.kit'))
-                  for k,v in(('1','#p-inkuba'),('2','#p-ingabo')):down(k,v);up(k,v);g.wait_for_timeout(1500 if phone else 0)
-                  print('  powers after',g.evaluate('game.race.me.kit'));g.wait_for_timeout(300);g.screenshot(path=f'{out}/changed.jpg',type='jpeg',quality=80)
-          if t[0][:1]=='7' and 'close' in g.evaluate("document.querySelector('#warn').textContent+''").lower()+'x':pass
-          if t[0][:1]=='7':g.evaluate("game.race.balls.length?(window.free=1,game.inp.steer=0):0")
+                  g.evaluate("window.free=0;game.inp.touch.held=false")
+              if n in'46':down('e','#tnitro');g.wait_for_function(f"game.coach.i!={int(n)-1}||game.coach.pause>0",timeout=60000);up('e','#tnitro')
+              if n=='5':
+                  g.evaluate("window.free=1;game.inp.touch.held=true;game.inp.touch.steer=.9");down(' ','#thand')
+                  if not phone:g.keyboard.down('ArrowRight')
+                  g.wait_for_function("game.coach.i!=4||game.coach.pause>0",timeout=170000);up(' ','#thand')
+                  if not phone:g.keyboard.up('ArrowRight')
+                  g.evaluate("window.free=0;game.inp.touch.held=false")
+              if n=='7':down('z','#tback');g.wait_for_function("game.coach.over||game.coach.held>.5",timeout=20000);g.screenshot(path=f'{out}/lessonback.jpg',type='jpeg',quality=80);g.wait_for_function("game.coach.over||game.coach.pause>0||game.coach.i!=6",timeout=20000);up('z','#tback')
           g.wait_for_timeout(120)
       print('after the lesson:',g.evaluate("[game.state,document.querySelector('#dn').textContent,document.querySelector('#next').textContent,localStorage.getItem('isiganwa.learned')]"),'took',round(time.time()-t0),'s');g.screenshot(path=f'{out}/lessondone.jpg',type='jpeg',quality=80)
     if not phone:
