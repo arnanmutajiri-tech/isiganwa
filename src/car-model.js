@@ -17,6 +17,11 @@ const archY=(z,side)=>{if(side<.55)return 0;let b=0;for(const c of[FW,RW]){const
 function grid(nu,nv,fn,closeU=true){const p=[],uv=[],ix=[];for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){const q=fn(i/nu,j/nv,i,j);p.push(q[0],q[1],q[2]);uv.push(i/nu,j/nv)}
   const w=nu+1;for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=j*w+i;ix.push(a,a+w,a+1,a+1,a+w,a+w+1)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();
   if(closeU){const n=g.attributes.normal;for(let j=0;j<=nv;j++){const a=j*w,b=a+nu,x=n.getX(a)+n.getX(b),y=n.getY(a)+n.getY(b),z=n.getZ(a)+n.getZ(b),l=Math.hypot(x,y,z)||1;n.setXYZ(a,x/l,y/l,z/l);n.setXYZ(b,x/l,y/l,z/l)}}return g}
+// a wheel that turns fast is seen as a soft disc, not as single spokes
+const BLUR={};let hazeT=null;
+function haze(kind,col){if(!hazeT){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,0,64,64,64);for(const[p,l,a]of[[0,150,0],[.17,150,0],[.24,170,.9],[.42,205,.72],[.60,175,.62],[.74,215,.7],[.90,235,.86],[.96,120,.9],[1,60,0]])g.addColorStop(p,`rgba(${l},${l},${l},${a})`);x.fillStyle=g;x.fillRect(0,0,128,128);hazeT=new T.CanvasTexture(c);hazeT.colorSpace=T.SRGBColorSpace}
+  return BLUR[kind]||(BLUR[kind]=new T.MeshStandardMaterial({map:hazeT,color:col,metalness:.6,roughness:.4,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide}))}
+export const spin=v=>{const o=clamp((v-7)/16,0,1)*.92;for(const k in BLUR)BLUR[k].opacity=o};
 // outline steps, packed closely round the wheel arches
 const TS=(()=>{const a=[];const N=2400;let last=-1;for(let i=0;i<=N;i++){const t=i/N,[x,z]=outline(t,W,L),zz=z+MID;const s=Math.abs(x)/W;let near=1e9;for(const c of[FW,RW])near=Math.min(near,Math.abs(Math.abs(zz-c)-Ra));const step=s>.55&&near<.05?.0008:s>.55&&near<.3?.004:.009;if(t-last>=step||i===N){a.push(t);last=t}}a[0]=0;a[a.length-1]=1;return a})();
 const skin=(t,y,off=0)=>{const[x,z]=outline(t,1,1);const zz=z*L+MID,k=flank(y,zz);const e=off;return[x*(W*k+e),y,z*(L*lerp(k,1,.5)+e)+MID]};
@@ -62,8 +67,8 @@ export function buildCar(q={}){if(q.kind===RACER)return buildFormula(q);const ki
     add(patch(m(.372),m(.452),u=>lerp(.745,.755,u),u=>lerp(.85,.835,u),.008,24,3),black);add(patch(m(.376),m(.449),u=>lerp(.815,.808,u),u=>lerp(.838,.824,u),.013,24,1),tail);add(patch(m(.376),m(.42),.757,.778,.013,14,1),tail);add(patch(m(.425),m(.447),.76,.785,.013,8,1),revm);
     // door lines, sill, handles, mirrors
     const zt=z=>{let b=0,bd=9;for(let i=0;i<6000;i++){const t=.1+.3*i/6000,d=Math.abs(outline(t,W,L)[1]+MID-z);if(d<bd){bd=d;b=t}}return b};
-    for(const z of[-.60,.44]){add(patch(m(zt(z-.0045)),m(zt(z+.0045)),.29,.925,.0015,1,10),dark)}add(patch(m(zt(RW-.3045)),m(zt(RW-.2955)),.72,.94,.0015,1,6),dark);
-    add(patch(m(zt(-.60)),m(zt(.80)),.288,.293,.0015,20,1),dark);
+    for(const z of[-.60,.44]){add(patch(m(zt(z-.0045)),m(zt(z+.0045)),.29,.925,.0045,1,44),dark)}add(patch(m(zt(RW-.3045)),m(zt(RW-.2955)),.72,.94,.0045,1,20),dark);
+    add(patch(m(zt(-.60)),m(zt(.80)),.286,.294,.0045,40,1),dark);
     for(const z of[.22,.98]){const h=add(new T.CapsuleGeometry(.013,.13,4,8),paint);h.rotation.x=Math.PI/2;h.position.set(s*(W+.004),.835,z)}
     const mm=add(new T.SphereGeometry(.1,20,14),black);mm.scale.set(1.05,.62,.72);mm.position.set(s*.93,1.0,-.50);const arm=add(new T.BoxGeometry(.12,.025,.06),black);arm.position.set(s*.84,.965,-.48);
     const mg=add(new T.CircleGeometry(.075,20),chrome);mg.scale.set(1.15,.68,1);mg.position.set(s*.93,1.0,-.425);mg.castShadow=false;
@@ -102,6 +107,7 @@ export function buildCar(q={}){if(q.kind===RACER)return buildFormula(q);const ki
     for(let k=0;k<WH.n;k++){const m=add(spoke,rim,spin);m.rotation.order='YXZ';m.rotation.y=s*Math.PI/2;const w=new T.Group();spin.add(w);w.rotation.x=k*Math.PI*2/WH.n;w.add(m);m.position.x=s*.068;m.scale.set(1.14*WH.t,1.14,1)}
     const cp=add(new T.CylinderGeometry(.045,.045,.03,20),rim,spin);cp.rotation.z=Math.PI/2;cp.position.x=s*.085;
     const disc=add(new T.CylinderGeometry(.155,.155,.022,36),new T.MeshStandardMaterial({color:0x8a8d90,metalness:.9,roughness:.35}),spin);disc.rotation.z=Math.PI/2;disc.position.x=s*.01;const cal=add(new T.BoxGeometry(.05,.13,.085),red,h);cal.position.set(s*.02,.03,(i<2?1:-1)*.125);
+    const hz=add(new T.CircleGeometry(.238,40),haze(kind,WH.col),spin);hz.rotation.y=Math.PI/2;hz.position.x=s*.094;hz.castShadow=false;hz.renderOrder=1;
     h.spin=spin;spin.scale.set(WH.w,big,big);g.add(h);return h});
   const lift=WH.R-SPEC.R; // a bigger wheel stands higher
   // the body is drawn from the ground up; physics measures from the centre of weight
