@@ -21,9 +21,16 @@ ff=smoothstep(fogNear,fogFar,fd);
 #if (${lit}) && NUM_DIR_LIGHTS>0
 float sg=max(dot(normalize(-vViewPosition),directionalLights[0].direction),0.);sg*=sg;sg*=sg;vec3 sc=directionalLights[0].color*(1.-smoothstep(.25,.75,dot(viewMatrix[1].xyz,directionalLights[0].direction)));
 fc+=sc*sg*.09;ff=max(ff,sg*min(.3,.12*length(sc))*(1.-exp(-fd*.006)));
+// the clouds throw their shade on the hills, by day
+{float hi=smoothstep(.55,.75,dot(viewMatrix[1].xyz,directionalLights[0].direction));if(hi>0.&&vFogDepth>60.){vec2 w=(cameraPosition+(vec4(-vViewPosition,0.)*viewMatrix).xyz).xz*.0031;w+=.9*sin(w.yx*1.7+vec2(.4,2.1));float c=sin(w.x)*sin(w.y*1.13+.6)+.35*sin(w.x*2.7+1.)*sin(w.y*2.3);gl_FragColor.rgb*=1.-.30*hi*smoothstep(.12,.55,c)*smoothstep(60.,260.,vFogDepth);}}
 #endif
 gl_FragColor.rgb=mix(gl_FragColor.rgb,fc,ff);}
 #endif`;
+
+// ---- film colours: a soft curve, shadows a little cooler, lights a little warmer, and fuller greens and reds.
+// It is part of turning light into colour, so it costs nothing extra and phones get it too
+T.ShaderChunk.tonemapping_pars_fragment=T.ShaderChunk.tonemapping_pars_fragment.replace(/vec3 CustomToneMapping\( vec3 color \) \{ return color; \}/,`vec3 CustomToneMapping(vec3 color){vec3 x=ACESFilmicToneMapping(color);x=mix(x,x*x*(3.-2.*x),.16);float l=dot(x,vec3(.25,.65,.10)),hi=max(x.r,max(x.g,x.b)),lo=min(x.r,min(x.g,x.b));
+x=mix(vec3(l),x,1.+.13*(1.-smoothstep(.0,.75,hi-lo)));x+=x*(1.-x)*mix(vec3(-.045,.0,.055),vec3(.050,.012,-.050),smoothstep(.04,.5,l));return clamp(x,0.,1.);}`);
 
 // ---- shared by the road and the cars
 export const U={
@@ -116,15 +123,15 @@ export class Mirror{
   constructor(R){this.R=R;this.cam=new T.PerspectiveCamera();this.rt=null;this.off=false;this.t=0;this.f=60}
   size(w,h){this.w=Math.max(2,Math.min(960,w>>1));this.h=Math.max(2,Math.round(this.w*h/w));if(this.rt)this.rt.setSize(this.w,this.h)}
   // point p on the road, rise g along the direction tx, tz
-  draw(scene,cam,world,p,tx,tz,g){const R=this.R,v=this.cam;if(!this.rt){this.rt=new T.WebGLRenderTarget(this.w,this.h,{type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});}
+  draw(scene,cam,world,p,tx,tz,g,lake){const R=this.R,v=this.cam,W=world.water;if(!this.rt){this.rt=new T.WebGLRenderTarget(this.w,this.h,{type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});}
     const n=V(-tx*g,1,-tz*g).normalize(),c=V().setFromMatrixPosition(cam.matrixWorld),d=V().subVectors(p,c);if(d.dot(n)>0)return false;const pos=d.clone().reflect(n).negate().add(p),
       q=new T.Matrix4().extractRotation(cam.matrixWorld),look=V(0,0,-1).applyMatrix4(q).add(c),aim=V().subVectors(p,look).reflect(n).negate().add(p);v.position.copy(pos);v.up.set(0,1,0).applyMatrix4(q).reflect(n);v.lookAt(aim);v.far=cam.far;v.updateMatrixWorld();v.projectionMatrix.copy(cam.projectionMatrix);v.projectionMatrixInverse.copy(cam.projectionMatrixInverse);
     U.uTM.value.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(v.projectionMatrix).multiply(v.matrixWorldInverse);
     // cut away what lies below the road
     const pl=new T.Plane().setFromNormalAndCoplanarPoint(n,p.clone().addScaledVector(n,-.12)).applyMatrix4(v.matrixWorldInverse),k=new T.Vector4(pl.normal.x,pl.normal.y,pl.normal.z,pl.constant),e=v.projectionMatrix.elements,
       s=new T.Vector4((Math.sign(k.x)+e[8])/e[0],(Math.sign(k.y)+e[9])/e[5],-1,(1+e[10])/e[14]);k.multiplyScalar(2/k.dot(s));e[2]=k.x;e[6]=k.y;e[10]=k.z+1;e[14]=k.w;
-    const road=world.mRoad,auto=R.shadowMap.autoUpdate,rt=R.getRenderTarget(),mir=U.uMir.value;road.visible=world.mPool.visible=false;if(under)under.m.visible=false;R.shadowMap.autoUpdate=false;U.tMir.value=U.none;U.uMir.value=0;
-    R.setRenderTarget(this.rt);R.clear();R.render(scene,v);R.setRenderTarget(rt);road.visible=true;world.mPool.visible=world.night>0;if(under)under.m.visible=true;R.shadowMap.autoUpdate=auto;U.tMir.value=this.rt.texture;U.uMir.value=mir;return true}
+    if(W)W.visible=false;const road=world.mRoad,auto=R.shadowMap.autoUpdate,rt=R.getRenderTarget(),mir=U.uMir.value;road.visible=!!lake;world.mPool.visible=false;if(under)under.m.visible=false;R.shadowMap.autoUpdate=false;U.tMir.value=U.none;U.uMir.value=0;
+    R.setRenderTarget(this.rt);R.clear();R.render(scene,v);R.setRenderTarget(rt);road.visible=true;if(W)W.visible=true;world.mPool.visible=world.night>0;if(under)under.m.visible=true;R.shadowMap.autoUpdate=auto;U.tMir.value=this.rt.texture;U.uMir.value=mir;return true}
 }
 
 // ---- ambient occlusion: corners, gaps and the ground under things get less light. Half size, High only
