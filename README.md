@@ -87,3 +87,7 @@ The road in front of BK Arena (`src/arena-road.js`), the arena's front, the pave
 **Google**: `about.html` is a plain page that search engines can read (the game itself is a picture drawn by code). `robots.txt` and `sitemap.xml` point to it. When the roads change, change the list on that page too.
 
 **Lake, sky and film colours**: `src/water.js` is the lake (waves on every setting, a real mirror image on High, drawn every second picture). `look.js` holds the film colours (`CustomToneMapping`, also on phones) and the cloud shade on the hills. High and 4K have shadows further away (`far` in `Q`) and a sharper picture. Wheels turn into a soft disc at speed (`spin` in `car-model.js`), dirt roads throw up red dust, leaves let light through, and in bends the street blurs sideways (High).
+
+## On a television
+
+`start.js` recognises a television (or open the page with `#tv`; `#notv` takes it back). Then `src/remote.js` runs the whole game with a remote: arrows and OK in the menu, and while driving the car speeds up by itself, left and right steer, OK or up is nitro, down brakes and Back pauses. If the arrows move a pointer on that television, the car goes where the pointer is. Graphics are Medium at most and step down by themselves, and materials and pictures get ready one at a time (`prepare` in `main.js`), because a television's browser closes a page that is silent for too long. Test: `python3 tools/tv-test.py`.

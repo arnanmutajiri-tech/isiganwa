@@ -2,8 +2,14 @@
 // This page then only holds a frame. The game runs inside the frame, and the frame is turned with it, so inside
 // everything (touches, sizes, layout) works as on a phone that lies on its side. Computers skip all of this.
 (()=>{
-  if(window!==parent||location.search==='?game'||!matchMedia('(pointer:coarse)').matches){
-    const main=new URL('main.js',document.currentScript.src).href;addEventListener('DOMContentLoaded',()=>import(main));return}
+  // a television: by its name, by an Android without a touch screen, or because somebody opened the page with #tv (#notv takes it back)
+  let tv=/SMART-?TV|SmartTV|Tizen|Web0S|webOS|NetCast|BRAVIA|AQUOS|SHARP|HbbTV|VIDAA|Hisense|Android ?TV|Google ?TV|CrKey|\bAFT[A-Z]|TV Safari|TV Bro|PuffinTV|; ?TV\b/i.test(navigator.userAgent)&&!/Mobile/.test(navigator.userAgent)||/Android/.test(navigator.userAgent)&&!/Mobile/.test(navigator.userAgent)&&!navigator.maxTouchPoints;
+  try{const h=location.hash;if(h==='#tv'||h==='#notv')localStorage.setItem('isiganwa.tv',h==='#tv'?'1':'0');const k=localStorage.getItem('isiganwa.tv');if(k)tv=k==='1';
+    // these buttons exist only on a television's remote
+    if(!tv&&k!=='0')addEventListener('keydown',e=>{if(e.keyCode===461||e.keyCode===10009||e.keyCode>=37&&e.keyCode<=40&&!e.code&&!e.key){localStorage.setItem('isiganwa.tv','1');location.reload()}})}catch(e){}
+  window.tv=tv;if(tv)document.documentElement.classList.add('tv');
+  if(tv||window!==parent||location.search==='?game'||!matchMedia('(pointer:coarse)').matches){
+    const main=new URL('main.js',document.currentScript.src).href;addEventListener('DOMContentLoaded',()=>import(main).catch(e=>{if(!tv)throw e;const p=document.querySelector('#ls');p.textContent='This TV’s browser is too old for the game. Open it on a phone or a computer, or update the TV.';p.style.visibility='visible'}));return}
   const root=document.documentElement;root.classList.add('shell');
   addEventListener('DOMContentLoaded',()=>{
     const el=(t,o)=>Object.assign(document.createElement(t),o),f=el('iframe',{id:'game',title:'Isiganwa',src:'index.html?game'+location.hash,allow:'fullscreen; autoplay; clipboard-write; gamepad; accelerometer; gyroscope; screen-wake-lock'}),edge=el('div',{id:'edge'});
