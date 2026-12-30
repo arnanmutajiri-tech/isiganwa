@@ -83,7 +83,7 @@ if(phone&&!mem.get('sharp',0)){opt.quality='medium';mem.set('sharp',1)} // phone
 if(!PAINTS.includes(opt.paint))opt.paint=PAINTS[0];if(!Array.isArray(opt.others))opt.others=['','','','',''];if(opt.mode==='tour'){opt.trip=tour.road(opt.skill);opt.laps=0}
 if(opt.mode==='open'&&!TRIPS.some(t=>t.id===opt.trip&&t.open))opt.trip='remera';
 if(!TRIPS.some(t=>t.id===opt.trip&&!t.off)){opt.trip='remera';opt.swap=0}if(![1,2,3].includes(opt.laps))opt.laps=opt.mode==='tour'?goodLaps(TRIPS.find(t=>t.id===opt.trip)):1;if(!SKILLS[opt.skill])opt.skill=0;opt.car=kindOf(opt.car);opt.car2=kindOf(opt.car2);if(!TIMES[opt.time]||opt.time==='golden')opt.time='day';if(!Q[opt.quality])opt.quality='medium';if(phone&&opt.quality==='ultra')opt.quality='high';
-if(tv){if(opt.quality!=='low')opt.quality=!mem.get('options',0)&&(navigator.deviceMemory||9)<=2?'low':'medium';opt.gears='auto';document.body.classList.add('tv')} // Medium at most, so that a television keeps up
+if(tv){if(opt.quality!=='low')opt.quality=!mem.get('options',0)&&(navigator.deviceMemory||9)<=2||window.tvLight?'low':'medium';opt.gears='auto';document.body.classList.add('tv')} // Medium at most, so that a television keeps up
 
 let R,scene,cam,sun,hemi,dome,composer,fx,bloom,pm,tex={},route,world,car,model,rain,ghostT=0,state='load',view=mem.get('view',0),fov=62,shake=0,camP=V(),camL=V(),t0=0,time=0,count=0,lapS=0,done=false,wrong=0,mute=mem.get('mute',false),lights=null,orbit=0,back=0,envT=null,race=null,clock=0,cps=[],roster=null,room=null,guest=false,goMsg=null,sent=0,coach=null,lesson=false;
 const snd=new Sound(),hud=new Hud(),cache={};
@@ -91,9 +91,9 @@ const inp=new Input((a,e)=>act(a,e)),net=new Net(m=>heard(m));
 let dev=mem.get('device',null);if(!dev){dev=[...crypto.getRandomValues(new Uint8Array(16))].map(v=>(v%36).toString(36)).join('');mem.set('device',dev)}
 
 function initGL(){
-  R=new T.WebGLRenderer({canvas:$('#c'),antialias:true,powerPreference:'high-performance'});R.toneMapping=T.CustomToneMapping;/* film colours, in look.js */R.shadowMap.type=T.PCFShadowMap;R.info.autoReset=false;if(tv)R.debug.checkShaderErrors=false;
+  R=new T.WebGLRenderer({canvas:$('#c'),antialias:!window.tvLight,powerPreference:'high-performance'});R.toneMapping=T.CustomToneMapping;/* film colours, in look.js */R.shadowMap.type=T.PCFShadowMap;R.info.autoReset=false;if(tv)R.debug.checkShaderErrors=false;
   // a computer without a real graphics card starts on Medium. Anyone can choose another setting, and that is kept
-  if(!phone&&!mem.get('options',0)){const g=R.getContext(),x=g.getExtension('WEBGL_debug_renderer_info'),card=x?String(g.getParameter(x.UNMASKED_RENDERER_WEBGL)):'';if(/SwiftShader|llvmpipe|Basic Render|Intel(?!.*\bArc\b)/i.test(card))opt.quality='medium'}
+  if(!weak&&!mem.get('options',0)){const g=R.getContext(),x=g.getExtension('WEBGL_debug_renderer_info'),card=x?String(g.getParameter(x.UNMASKED_RENDERER_WEBGL)):'';if(/SwiftShader|llvmpipe|Basic Render|Intel(?!.*\bArc\b)/i.test(card))opt.quality='medium'}
   scene=new T.Scene();cam=new T.PerspectiveCamera(62,1,.06,32000);sun=new T.DirectionalLight(0xffffff,3);sun.castShadow=true;scene.add(sun,sun.target);hemi=new T.HemisphereLight(0xcfe0ff,0x5a4a36,.5);scene.add(hemi);
   dome=new T.Mesh(new T.SphereGeometry(1,48,24),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,depthTest:false,fog:false,uniforms:{map:{value:null},has:{value:0},az:{value:0},top:{value:new T.Color()},hor:{value:new T.Color()},night:{value:0},det:D.tDet,puff:{value:0},sd:{value:V(0,1,0)},sc:{value:new T.Color()},env:{value:0}},
     vertexShader:'varying vec3 d;void main(){d=normalize(position);vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.);gl_Position=p.xyww;}',
@@ -125,7 +125,7 @@ function racingCar(){const m=cars.racer||(cars.racer=buildCar({kind:RACER,mine:1
 function changeCar(){const F=!!trip().final;if(F||model.kind!==opt.car){const m=F?racingCar():garage(0,opt.car);if(m===model)return;scene.remove(model.group);scene.add(m.group);model=m}if(room)net.send({t:'car',k:opt.car})}
 const shapeAll=(i=0)=>setTimeout(()=>{if(i>=KINDS.length){if(state==='menu'&&trip().final)readyRacer();return}if(state==='menu')ready(KINDS[i++]);shapeAll(i)},350);
 // phones have very fine screens, so they get more pixels. `res` goes down by itself if the phone can't keep up
-let res=1;const PPX={low:1.25,medium:2,high:2},px=()=>tv?Math.min(devicePixelRatio||1,1920/innerWidth)*res:!phone&&opt.quality==='ultra'?fourK():Math.min(devicePixelRatio||1,phone?PPX[opt.quality]*res:Q[opt.quality].px);
+const res0=tv?window.tvLight?.55:.8:1;let res=res0,good=0;const PPX={low:1.25,medium:2,high:2},px=()=>tv?Math.min(devicePixelRatio||1,1920/innerWidth)*res:!phone&&opt.quality==='ultra'?fourK():Math.min(devicePixelRatio||1,phone?PPX[opt.quality]*res:Q[opt.quality].px);
 function size(){const w=innerWidth,h=innerHeight;R.setPixelRatio(px());R.setSize(w,h,false);composer.setPixelRatio(px());composer.setSize(w,h);mirror.size(Math.round(w*px()),Math.round(h*px()));cam.aspect=w/h;cam.updateProjectionMatrix()}
 async function loadTex(){const L=new T.TextureLoader(),one=(k,f,srgb=1,rep=1)=>new Promise(r=>L.load(base+'assets/'+f,t=>{if(srgb)t.colorSpace=T.SRGBColorSpace;if(rep)t.wrapS=t.wrapT=T.RepeatWrapping;tex[k]=t;hud.load();r()},undefined,()=>{tex[k]=null;hud.load();r()}));
   await Promise.all([one('road','road.jpg'),one('roadN','road-n.jpg',0),one('grass','grass.jpg'),one('fields','fields.jpg'),one('dirt','dirt.jpg'),one('paving','paving.jpg'),one('roof','roof.jpg'),one('brick','brick.jpg'),one('facades','facades.jpg',1,0),one('city','city.webp',1,0),one('cityM','city-m.webp',0,0),one('plants','plants.webp',1,0),one('sky-sunrise','sky-sunrise.jpg',1,0),one('sky-day','sky-day.jpg',1,0),one('sky-sunset','sky-sunset.jpg',1,0),one('sky-rain','sky-rain.jpg',1,0)])}
@@ -374,6 +374,7 @@ function draw(dt){
 let last=0,fps=60,slow=0;
 function frame(n){requestAnimationFrame(frame);R.info.reset();const dt=Math.min(.05,(n-last)/1000||.016),raw=(n-last)/1000;last=n;if(!car||!world||state==='load'||window.__hold||held)return;
   if(duo){if(state!=='pause'){logicDuo(dt);duo.forEach((p,i)=>world.update(p.car.p.x,p.car.p.z,p.car.i,1,i));drawDuo(dt)}}else if(state!=='pause'||room){if(show||cool!=null)showtime(dt);logic(dt);const e=replay&&replay.on&&replay.me;e?world.update(e.x,e.z,replay.best.i,1):world.update(car.p.x,car.p.z,car.i,1);draw(dt)}band();snd.update(car,view===2&&!show,wetNow(),!mute&&(state==='drive'||state==='count'||state==='done'||state==='show'));
+  if(tv&&good<90&&++good===90)try{localStorage.removeItem('isiganwa.tvtry')}catch{}
   if(weak){if(raw<(tv?3:.5)&&(state==='drive'&&time>2||tv&&state==='menu'))pace(raw);return}
   // if the device can't keep up, step the graphics down once
   if(raw<.5&&state==='drive'){fps+=(1/Math.max(raw,.004)-fps)*.03;if(fps<46&&time>4&&(opt.quality==='high'||opt.quality==='ultra')){fx.uniforms.ao.value=0;if(wetNow()||world.water)mirror.off=true}if(fps<(opt.quality==='ultra'?40:29)&&time>4){slow+=dt;if(slow>3){slow=0;fps=45;const k={ultra:'high',high:'medium',medium:'low'}[opt.quality];if(k){opt.quality=k;world.q=grade();world.again();setQuality();hud.toast(`Graphics set to ${k} for a smoother drive`)}}}else slow=0}}
@@ -381,11 +382,11 @@ function frame(n){requestAnimationFrame(frame);R.info.reset();const dt=Math.min(
 // (some phones hold everything at 30 pictures a second to save battery), go back to the sharp picture
 const P2={t:0,n:0,was:0,idle:0,stop:0};
 function pace(raw){const p=P2;if(p.stop)return;p.t+=raw;p.n++;if(p.t<2)return;const f=p.n/p.t;p.t=p.n=0;if(f>=48){p.was=0;return}
-  if(p.was&&f<p.was*1.06){if(++p.idle>1){p.idle=0;p.was=0;res=1;if(f<27)simpler();else{p.stop=1;size()}return}}else p.idle=0;p.was=f;
-  if(res>.6){res*=.85;size()}else simpler()}
+  if(p.was&&f<p.was*1.06){if(++p.idle>1){p.idle=0;p.was=0;res=res0;if(f<27)simpler();else{p.stop=1;size()}return}}else p.idle=0;p.was=f;
+  if(res>(tv?.45:.6)){res*=.85;size()}else simpler()}
 // simpler graphics rebuild everything, which stops a phone for a moment, so that waits for the menu or the next start
 function simpler(){P2.stop=1;P2.next={high:'medium',medium:'low'}[opt.quality]}
-function easier(){const k=P2.next;Object.assign(P2,{t:0,n:0,was:0,idle:0,stop:0,next:null});if(!k||!world)return;opt.quality=k;mem.set('options',opt);hud.sync();res=1;world.q=grade();world.again();setQuality()}
+function easier(){const k=P2.next;Object.assign(P2,{t:0,n:0,was:0,idle:0,stop:0,next:null});if(!k||!world)return;opt.quality=k;mem.set('options',opt);hud.sync();res=res0;world.q=grade();world.again();setQuality()}
 // ---- friends
 const roadKey=()=>`${opt.trip}.${kind()}`;
 async function showTop(){const k=roadKey();hud.top(null);if(!online||opt.mode!=='clock')return;const t=await top(k);if(k===roadKey()&&opt.mode==='clock')hud.top(t)}
