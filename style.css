@@ -242,3 +242,5 @@ footer{right:calc(34px + var(--sr));bottom:14px;font-size:13px;max-width:calc(10
 @media(min-width:1500px) and (min-height:800px){.tv :is(#menu,#card,.panel,#tools,#toast,#top,#speed,#place,#warn,#gain,#map,#wrong,#nitro){zoom:1.35}.tv #menu{bottom:auto;height:calc(100vh/1.35);padding-top:20px}.tv #card{max-height:calc((100vh - 70px)/1.35);bottom:44px}.tv footer{font-size:15px;max-width:calc(100vw - 660px)}}
 @media(min-height:621px){.tv :is(#more,#optsok){display:none!important}}
 .tv :is(#opts,#skill,#laps,.cars,#goal) [aria-pressed=true]:focus{outline-color:var(--y);outline-offset:-5px}
+#nokeys{display:none}.tv.nokeys #nokeys,.tv .nokeys #nokeys{display:block;margin-top:10px;font-size:14px;color:var(--y)}
+.tv body[data-state=drive],.tv body[data-state=drive] *{cursor:none!important}
