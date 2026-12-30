@@ -9,7 +9,7 @@
     if(!tv)try{const g=document.createElement('canvas').getContext('webgl'),x=g.getExtension('WEBGL_debug_renderer_info');tv=/Mali|Adreno|PowerVR|VideoCore/i.test(x?g.getParameter(x.UNMASKED_RENDERER_WEBGL):'');const l=g.getExtension('WEBGL_lose_context');if(l)l.loseContext()}catch(e){}}
   try{const h=location.hash;if(h==='#tv'||h==='#notv')localStorage.setItem('isiganwa.tv',h==='#tv'?'1':'0');const k=localStorage.getItem('isiganwa.tv');if(k)tv=k==='1';
     // these buttons exist only on a television's remote
-    if(!tv&&k!=='0')addEventListener('keydown',e=>{if(e.keyCode===461||e.keyCode===10009||e.keyCode>=37&&e.keyCode<=40&&!e.code&&!e.key){localStorage.setItem('isiganwa.tv','1');location.reload()}})}catch(e){}
+    if(!tv&&k!=='0')addEventListener('keydown',e=>{if(e.keyCode===461||e.keyCode===10009||e.keyCode>=37&&e.keyCode<=40&&!e.code&&!e.key){localStorage.setItem('isiganwa.tv','1');if(localStorage.getItem('isiganwa.tv')==='1')location.reload()}})}catch(e){}
   window.tv=tv;if(tv)document.documentElement.classList.add('tv');
   // if the game froze last time, a television gets the light version from now on. The mark goes away once the picture runs well (main.js), or when the page is left
   if(tv)try{const S=localStorage;if(S.getItem('isiganwa.tvtry'))S.setItem('isiganwa.tvlight','1');S.setItem('isiganwa.tvtry','1');window.tvLight=!!S.getItem('isiganwa.tvlight');addEventListener('pagehide',()=>S.removeItem('isiganwa.tvtry'))}catch(e){}

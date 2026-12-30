@@ -278,13 +278,14 @@ const PLACE=['','first','second','third','fourth','fifth','sixth'];
 // the tour chooses the road and the laps
 function stage(){const id=tour.road(opt.skill);opt.mode='tour';hud.sync();if(opt.trip===id&&route&&state!=='load'){opt.laps=goodLaps(trip());setLaps();return}opt.trip=id;opt.swap=0;opt.laps=goodLaps(trip());mem.set('options',opt);hud.sync();loadTrip()}
 // ---- offline: everything is saved after the first visit, and a newer version takes over at the menu
-let newer=false;function fresh(){offline.more();if(newer&&!room&&!(document.activeElement&&document.activeElement.matches('input')))parent.location.reload()}
+let newer=false;const again=()=>{if(!tv)return true;const n=Date.now(),w=mem.get('tvnew',0);if(n-w<6e5)return false;mem.set('tvnew',n);return mem.get('tvnew',0)===n}; // a television never opens the page again and again
+function fresh(){offline.more();if(newer&&!room&&!(document.activeElement&&document.activeElement.matches('input'))&&again())parent.location.reload()}
 const keep=()=>offline.start(()=>{newer=true;if(!window.ok||state==='menu')fresh()});if(offline.saved)keep();
 // lap times set without internet wait here for the leaderboard
 async function sendTimes(){if(!online||!navigator.onLine)return;const w=mem.get('waiting',{});for(const k in w){if(await post(w[k])===null)break;delete w[k]}mem.set('waiting',w)}
 function later(e){const w=mem.get('waiting',{});if(!w[e.road]||e.time<w[e.road].time)w[e.road]=e;mem.set('waiting',w)}
 for(const e of['online','offline'])addEventListener(e,()=>{hud.sync();if(e==='online'){sendTimes().then(showTop);offline.check()}});
-function nextLevel(id){if(mem.get('gate',0)===id){mem.set('gate',0);gateOpens(TRIPS.find(t=>t.id===id))}if(id==='lesson'){lesson=false;drive();return}if(id==='again')tour.restart(opt.skill);if(id==='again'||id==='stage'){endRace();stage();if(state==='done')toMenu();return}opt.trip=id;opt.laps=goodLaps(trip());mem.set('options',opt);endRace();if(newer){parent.location.reload();return}loadTrip()}
+function nextLevel(id){if(mem.get('gate',0)===id){mem.set('gate',0);gateOpens(TRIPS.find(t=>t.id===id))}if(id==='lesson'){lesson=false;drive();return}if(id==='again')tour.restart(opt.skill);if(id==='again'||id==='stage'){endRace();stage();if(state==='done')toMenu();return}opt.trip=id;opt.laps=goodLaps(trip());mem.set('options',opt);endRace();if(newer&&again()){parent.location.reload();return}loadTrip()}
 // the golden gate opens once for every final
 function gateOpens(t){const g=$('#gate');g.querySelector('p').textContent=t.a;g.classList.add('on');snd.start();snd.beep(660,.3);setTimeout(()=>snd.beep(990,.7),900);setTimeout(()=>g.classList.remove('on'),4600)}
 addEventListener('hashchange',()=>{if(/^#k-/i.test(location.hash))location.reload()});
